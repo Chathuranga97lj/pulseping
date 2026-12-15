@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Target presets with colored dots, grouped as Global (Google, Cloudflare, Google DNS, YouTube, Fast.com), Sri Lanka (Hutch, Dialog, SLT-Mobitel, Airtel) and Custom.
+- Three saved Custom URL slots.
+- An address box showing exactly what is being probed for the selected preset and mode.
+- A Target submenu in the tray menu for quick switching.
+
+### Changed
+- Changing the target or mode while running now restarts the probes instead of being blocked.
+- Mode moved next to Interval.
+- Settings now store `TargetId` and `Custom1-3`. An existing v1.0.0 custom target moves to Custom URL 1 automatically.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

@@ -7,13 +7,30 @@ namespace PulsePing
 {
     class AppSettings
     {
-        public string Target = "https://www.google.com/generate_204";
+        public string TargetId = TargetPreset.DefaultId;
+        public string[] Custom = { "", "", "" };   // Custom URL 1-3
         public int Mode = 0;            // 0 = HTTP HEAD, 1 = ICMP ping
         public int IntervalMs = 5000;
         public int TimeoutMs = 3000;
         public bool MinimizeToTray = true;
         public bool AutoStart = false;
         public bool KeepAwake = false;
+
+        public TargetPreset Preset
+        {
+            get { return TargetPreset.Find(TargetId); }
+        }
+
+        /// <summary>The address actually probed for the selected preset and mode (empty if a custom slot is blank).</summary>
+        public string EffectiveTarget
+        {
+            get
+            {
+                TargetPreset p = Preset;
+                if (p.IsCustom) return (Custom[p.CustomSlot - 1] ?? "").Trim();
+                return Mode == 1 ? p.IcmpHost : p.HttpUrl;
+            }
+        }
 
         static string Dir
         {
@@ -31,6 +48,7 @@ namespace PulsePing
             try
             {
                 if (!File.Exists(FilePath)) return s;
+                string legacyTarget = null;
                 foreach (string line in File.ReadAllLines(FilePath))
                 {
                     int i = line.IndexOf('=');
@@ -40,7 +58,11 @@ namespace PulsePing
                     int n;
                     switch (k)
                     {
-                        case "Target": if (v.Length > 0) s.Target = v; break;
+                        case "TargetId": if (v.Length > 0) s.TargetId = TargetPreset.Find(v).Id; break;
+                        case "Custom1": s.Custom[0] = v; break;
+                        case "Custom2": s.Custom[1] = v; break;
+                        case "Custom3": s.Custom[2] = v; break;
+                        case "Target": legacyTarget = v; break;   // v1.0.0 settings
                         case "Mode": if (int.TryParse(v, out n) && (n == 0 || n == 1)) s.Mode = n; break;
                         case "IntervalMs": if (int.TryParse(v, out n) && n >= 1000 && n <= 600000) s.IntervalMs = n; break;
                         case "TimeoutMs": if (int.TryParse(v, out n) && n >= 500 && n <= 30000) s.TimeoutMs = n; break;
@@ -48,6 +70,13 @@ namespace PulsePing
                         case "AutoStart": s.AutoStart = v == "1"; break;
                         case "KeepAwake": s.KeepAwake = v == "1"; break;
                     }
+                }
+
+                // v1.0.0 stored one free-text target. Keep a non-default one as Custom URL 1.
+                if (!string.IsNullOrEmpty(legacyTarget) && legacyTarget != "https://www.google.com/generate_204" && s.Custom[0].Length == 0)
+                {
+                    s.Custom[0] = legacyTarget;
+                    s.TargetId = "custom1";
                 }
             }
             catch { }
@@ -61,7 +90,10 @@ namespace PulsePing
                 Directory.CreateDirectory(Dir);
                 File.WriteAllLines(FilePath, new string[]
                 {
-                    "Target=" + Target,
+                    "TargetId=" + TargetId,
+                    "Custom1=" + Custom[0],
+                    "Custom2=" + Custom[1],
+                    "Custom3=" + Custom[2],
                     "Mode=" + Mode,
                     "IntervalMs=" + IntervalMs,
                     "TimeoutMs=" + TimeoutMs,

@@ -13,7 +13,11 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 - **Two probe modes**
   - **HTTP HEAD**: asks a web server for headers only (under 1 KB per probe). Works on every network.
   - **ICMP Ping**: classic ping with true round-trip times. Some networks block it.
-- **Any target**: a URL, host name, IP address or your game server.
+- **Target presets** with one click:
+  - **Global**: Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com
+  - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
+  - **Custom URL 1-3**: save your own URLs, IPs or game servers.
+- **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
 - **Adjustable interval**: 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
 - **Live stats** over the last 120 probes: last, average, min and max latency, jitter and packet loss.
 - **Live graph**, with failed probes marked in red.
@@ -73,6 +77,7 @@ src/PulsePing/
   Prober.cs                    HTTP HEAD / ICMP probe and timing
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
   StartupHelper.cs             "Start with Windows" (HKCU Run key)
+  TargetPreset.cs              Built-in target presets (edit here to add more)
   Theme.cs                     Colors, fonts, formatting helpers
   LogEntry.cs                  Log line model
   Controls/StatTile.cs         Stat tile control
@@ -89,6 +94,8 @@ src/PulsePing/
 Ideas for future versions. Contributions are welcome.
 
 - [ ] Monitor several targets at once and compare them
+- [ ] Auto-detect the current mobile operator and pick its preset
+- [ ] More carrier presets for other countries
 - [ ] Export the log or stats to CSV
 - [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Choose which network adapter or interface to probe from

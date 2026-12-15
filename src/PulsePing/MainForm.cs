@@ -25,15 +25,6 @@ namespace PulsePing
         {
             "1 s   (Turbo)", "2 s", "5 s   (Recommended)", "10 s", "15 s", "30 s", "60 s   (Light)"
         };
-        static readonly string[] HttpPresets =
-        {
-            "https://www.google.com/generate_204",
-            "https://www.cloudflare.com/cdn-cgi/trace",
-            "https://1.1.1.1",
-            "https://8.8.8.8"
-        };
-        static readonly string[] IcmpPresets = { "1.1.1.1", "8.8.8.8", "www.google.com" };
-
         static readonly string AppVersion = "v" + Application.ProductVersion;
 
         const int WindowSize = 120;
@@ -49,6 +40,9 @@ namespace PulsePing
         int consecutiveFails;
 
         ComboBox cboTarget, cboMode, cboInterval;
+        TextBox txtAddress;
+        string activeTarget;          // address being probed while running
+        int runId;                    // bumped on every start so late results from a previous run are ignored
         Button btnStart;
         Label lblStatus, lblTotals, lblHint;
         StatTile tLast, tAvg, tMin, tMax, tJitter, tLoss;
@@ -56,7 +50,7 @@ namespace PulsePing
         ListBox lstLog;
         CheckBox chkTray, chkStartup, chkAuto, chkAwake;
         NotifyIcon tray;
-        ToolStripMenuItem miToggle;
+        ToolStripMenuItem miToggle, miTargets;
         Icon icoIdle, icoOk, icoBad, appIcon;
 
         public MainForm(bool startHidden)
@@ -190,33 +184,46 @@ namespace PulsePing
             lblStatus.Size = new Size(174, 30);
             Controls.Add(lblStatus);
 
-            // row 1: target + mode
+            // row 1: target preset + the address it probes (editable for custom slots)
             Controls.Add(MakeLabel("Target", 16, 84));
             cboTarget = new ComboBox();
-            cboTarget.DropDownStyle = ComboBoxStyle.DropDown;
+            cboTarget.DropDownStyle = ComboBoxStyle.DropDownList;
             StyleCombo(cboTarget);
+            cboTarget.DrawMode = DrawMode.OwnerDrawFixed;
+            cboTarget.ItemHeight = Theme.UiFont.Height + 8;
+            cboTarget.MaxDropDownItems = TargetPreset.All.Count;
+            cboTarget.Items.AddRange(TargetPreset.All.ToArray());
+            cboTarget.DrawItem += DrawTargetItem;
             cboTarget.Location = new Point(90, 80);
-            cboTarget.Size = new Size(330, 24);
+            cboTarget.Size = new Size(190, 24);
             Controls.Add(cboTarget);
 
-            Controls.Add(MakeLabel("Mode", 436, 84));
-            cboMode = new ComboBox();
-            cboMode.DropDownStyle = ComboBoxStyle.DropDownList;
-            StyleCombo(cboMode);
-            cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping" });
-            cboMode.Location = new Point(490, 80);
-            cboMode.Size = new Size(154, 24);
-            Controls.Add(cboMode);
+            txtAddress = new TextBox();
+            txtAddress.BorderStyle = BorderStyle.FixedSingle;
+            txtAddress.BackColor = Theme.Panel;
+            txtAddress.ForeColor = Theme.Text;
+            txtAddress.Location = new Point(288, 81);
+            txtAddress.Size = new Size(356, 24);
+            Controls.Add(txtAddress);
 
-            // row 2: interval + start
+            // row 2: interval + mode + start
             Controls.Add(MakeLabel("Interval", 16, 120));
             cboInterval = new ComboBox();
             cboInterval.DropDownStyle = ComboBoxStyle.DropDownList;
             StyleCombo(cboInterval);
             cboInterval.Items.AddRange(IntervalNames);
             cboInterval.Location = new Point(90, 116);
-            cboInterval.Size = new Size(200, 24);
+            cboInterval.Size = new Size(150, 24);
             Controls.Add(cboInterval);
+
+            Controls.Add(MakeLabel("Mode", 252, 120));
+            cboMode = new ComboBox();
+            cboMode.DropDownStyle = ComboBoxStyle.DropDownList;
+            StyleCombo(cboMode);
+            cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping" });
+            cboMode.Location = new Point(296, 116);
+            cboMode.Size = new Size(124, 24);
+            Controls.Add(cboMode);
 
             btnStart = new Button();
             btnStart.FlatStyle = FlatStyle.Flat;
@@ -293,11 +300,14 @@ namespace PulsePing
             // events
             cboMode.SelectedIndexChanged += delegate { OnModeChanged(); };
             cboInterval.SelectedIndexChanged += delegate { OnIntervalChanged(); };
-            cboTarget.Leave += delegate { CommitTarget(); };
-            cboTarget.SelectedIndexChanged += delegate { CommitTarget(); };
-            cboTarget.KeyDown += delegate (object s, KeyEventArgs e)
+            cboTarget.SelectedIndexChanged += delegate { OnTargetChanged(); };
+            txtAddress.Leave += delegate { CommitCustomAddress(); };
+            txtAddress.KeyDown += delegate (object s, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CommitTarget(); if (!running) StartPinging(); }
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                CommitCustomAddress();
+                if (!running) StartPinging();
             };
             chkTray.CheckedChanged += delegate { if (loading) return; settings.MinimizeToTray = chkTray.Checked; settings.Save(); };
             chkAuto.CheckedChanged += delegate { if (loading) return; settings.AutoStart = chkAuto.Checked; settings.Save(); };
@@ -339,6 +349,17 @@ namespace PulsePing
             menu.Items.Add("Open PulsePing", null, delegate { ShowFromTray(); });
             miToggle = new ToolStripMenuItem("Start", null, delegate { Toggle(); });
             menu.Items.Add(miToggle);
+            miTargets = new ToolStripMenuItem("Target");
+            foreach (TargetPreset p in TargetPreset.All)
+            {
+                ToolStripMenuItem mi = new ToolStripMenuItem(p.Name);
+                mi.Tag = p.Id;
+                mi.Image = MakeDotImage(p.Dot);
+                mi.Click += delegate (object s, EventArgs e) { SelectPreset((string)((ToolStripMenuItem)s).Tag); };
+                miTargets.DropDownItems.Add(mi);
+            }
+            menu.Items.Add(miTargets);
+            menu.Opening += delegate { RefreshTrayTargets(); };
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, delegate { ExitApp(); });
 
@@ -383,8 +404,8 @@ namespace PulsePing
         {
             loading = true;
             cboMode.SelectedIndex = settings.Mode;
-            FillTargetPresets();
-            cboTarget.Text = settings.Target;
+            cboTarget.SelectedIndex = TargetPreset.All.IndexOf(settings.Preset);
+            UpdateAddressBox();
 
             int best = 0;
             for (int i = 0; i < IntervalValues.Length; i++)
@@ -403,34 +424,134 @@ namespace PulsePing
             ResetStats();
         }
 
-        void FillTargetPresets()
+        void OnTargetChanged()
         {
-            cboTarget.Items.Clear();
-            cboTarget.Items.AddRange(settings.Mode == 1 ? (object[])IcmpPresets : (object[])HttpPresets);
-        }
-
-        void CommitTarget()
-        {
-            if (loading) return;
-            string t = cboTarget.Text.Trim();
-            if (t.Length == 0) return;
-            settings.Target = t;
+            if (loading || cboTarget.SelectedIndex < 0) return;
+            TargetPreset p = TargetPreset.All[cboTarget.SelectedIndex];
+            if (p.Id == settings.TargetId) return;
+            settings.TargetId = p.Id;
             settings.Save();
+            UpdateAddressBox();
+            UpdateHint();
+            if (p.IsCustom && settings.EffectiveTarget.Length == 0)
+            {
+                if (running) StopPinging();
+                txtAddress.Focus();
+                return;
+            }
+            RestartIfRunning();
         }
 
         void OnModeChanged()
         {
             if (loading) return;
             settings.Mode = cboMode.SelectedIndex;
-            string current = cboTarget.Text;
-            loading = true;
-            FillTargetPresets();
-            cboTarget.Text = settings.Mode == 1 ? Prober.ToHost(current) : Prober.ToUrl(Prober.ToHost(current));
-            if (settings.Mode == 0 && Prober.ToHost(current) == "www.google.com")
-                cboTarget.Text = HttpPresets[0];
-            loading = false;
-            CommitTarget();
+            settings.Save();
+            UpdateAddressBox();
             UpdateHint();
+            RestartIfRunning();
+        }
+
+        void SelectPreset(string id)
+        {
+            cboTarget.SelectedIndex = TargetPreset.All.IndexOf(TargetPreset.Find(id));
+            if (TargetPreset.Find(id).IsCustom && settings.EffectiveTarget.Length == 0) ShowFromTray();
+        }
+
+        void CommitCustomAddress()
+        {
+            TargetPreset p = settings.Preset;
+            if (loading || !p.IsCustom) return;
+            string t = txtAddress.Text.Trim();
+            if (t == settings.Custom[p.CustomSlot - 1]) return;
+            settings.Custom[p.CustomSlot - 1] = t;
+            settings.Save();
+            UpdateHint();
+            if (t.Length > 0) RestartIfRunning();
+            else if (running) StopPinging();
+        }
+
+        void RestartIfRunning()
+        {
+            if (!running) return;
+            if (settings.EffectiveTarget == activeTarget) return;
+            Log("Target changed - restarting", Theme.Dim);
+            StopPinging(false);
+            StartPinging();
+        }
+
+        /// <summary>Shows the address that will be probed. Editable only for the custom slots.</summary>
+        void UpdateAddressBox()
+        {
+            bool wasLoading = loading;
+            loading = true;
+            TargetPreset p = settings.Preset;
+            txtAddress.ReadOnly = !p.IsCustom;
+            txtAddress.TabStop = p.IsCustom;
+            txtAddress.ForeColor = p.IsCustom ? Theme.Text : Theme.Dim;
+            txtAddress.Text = p.IsCustom ? settings.Custom[p.CustomSlot - 1] : settings.EffectiveTarget;
+            loading = wasLoading;
+        }
+
+        void RefreshTrayTargets()
+        {
+            foreach (ToolStripItem item in miTargets.DropDownItems)
+            {
+                ToolStripMenuItem mi = item as ToolStripMenuItem;
+                if (mi == null) continue;
+                TargetPreset p = TargetPreset.Find((string)mi.Tag);
+                mi.Checked = p.Id == settings.TargetId;
+                if (p.IsCustom)
+                {
+                    string addr = settings.Custom[p.CustomSlot - 1];
+                    mi.Text = p.Name + (addr.Length > 0 ? "  (" + addr + ")" : "  (not set)");
+                }
+            }
+        }
+
+        void DrawTargetItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+            TargetPreset p = TargetPreset.All[e.Index];
+            bool inEditBox = (e.State & DrawItemState.ComboBoxEdit) != 0;
+            bool selected = (e.State & DrawItemState.Selected) != 0 && !inEditBox;
+            Graphics g = e.Graphics;
+            float s = g.DpiX / 96f;
+
+            using (SolidBrush bg = new SolidBrush(selected ? Theme.Border : Theme.Panel))
+                g.FillRectangle(bg, e.Bounds);
+
+            // divider between groups (Global / Sri Lanka / Custom)
+            if (!inEditBox && e.Index > 0 && TargetPreset.All[e.Index - 1].Group != p.Group)
+                using (Pen sep = new Pen(Theme.Border))
+                    g.DrawLine(sep, e.Bounds.Left + 6, e.Bounds.Top, e.Bounds.Right - 6, e.Bounds.Top);
+
+            float r = 4f * s;
+            float cx = e.Bounds.Left + 10f * s, cy = e.Bounds.Top + e.Bounds.Height / 2f;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (SolidBrush dot = new SolidBrush(p.Dot)) g.FillEllipse(dot, cx - r, cy - r, 2 * r, 2 * r);
+            g.SmoothingMode = SmoothingMode.Default;
+
+            Rectangle textRect = new Rectangle(e.Bounds.Left + (int)(22 * s), e.Bounds.Top,
+                e.Bounds.Width - (int)(22 * s), e.Bounds.Height);
+            TextRenderer.DrawText(g, p.Name, cboTarget.Font, textRect, Theme.Text,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+
+            // group name on the right of the first item in each group
+            if (!inEditBox && (e.Index == 0 || TargetPreset.All[e.Index - 1].Group != p.Group))
+                TextRenderer.DrawText(g, p.Group.ToUpperInvariant(), Theme.SmallFont, textRect, Theme.Dim,
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+
+        static Image MakeDotImage(Color c)
+        {
+            Bitmap b = new Bitmap(16, 16);
+            using (Graphics g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (SolidBrush br = new SolidBrush(c)) g.FillEllipse(br, 4, 4, 8, 8);
+            }
+            return b;
         }
 
         void OnIntervalChanged()
@@ -464,9 +585,15 @@ namespace PulsePing
 
         void UpdateHint()
         {
-            lblHint.Text = settings.Mode == 1
-                ? "ICMP gives true ping times, but some networks and servers block it. Use an IP or host name."
-                : "HTTP HEAD asks only for headers (<1 KB per probe) and works on every network. Any URL or game server.";
+            TargetPreset p = settings.Preset;
+            if (p.IsCustom && settings.EffectiveTarget.Length == 0)
+                lblHint.Text = "Type a URL, host name, IP or game server address in the box, then press Enter.";
+            else if (p.Group == "Sri Lanka")
+                lblHint.Text = "Carrier preset: choose the operator of your SIM or router so the probes stay inside its network.";
+            else if (settings.Mode == 1)
+                lblHint.Text = "ICMP gives true ping times, but some networks and servers block it.";
+            else
+                lblHint.Text = "HTTP HEAD asks only for headers (<1 KB per probe) and works on every network.";
         }
 
         // ---------- start / stop
@@ -479,14 +606,19 @@ namespace PulsePing
 
         void StartPinging()
         {
-            string t = cboTarget.Text.Trim();
+            CommitCustomAddress();
+            string t = settings.EffectiveTarget;
             if (t.Length == 0)
             {
-                if (Visible) MessageBox.Show("Enter a target first (a URL, host name or IP address).", "PulsePing");
+                if (Visible)
+                {
+                    MessageBox.Show("Type an address for " + settings.Preset.Name + " first (a URL, host name or IP).", "PulsePing");
+                    txtAddress.Focus();
+                }
                 return;
             }
-            settings.Target = t;
-            settings.Save();
+            activeTarget = t;
+            runId++;
 
             ResetStats();
             running = true;
@@ -495,12 +627,18 @@ namespace PulsePing
             timer.Start();
             ApplyKeepAwake();
             UpdateRunningUi();
-            Log("Started: " + (settings.Mode == 1 ? "ICMP ping " + Prober.ToHost(t) : "HTTP HEAD " + Prober.ToUrl(t)) +
+            Log("Started: " + settings.Preset.Name + " - " +
+                (settings.Mode == 1 ? "ICMP ping " + Prober.ToHost(t) : "HTTP HEAD " + Prober.ToUrl(t)) +
                 " every " + (settings.IntervalMs / 1000) + " s", Theme.Accent);
             Probe();
         }
 
         void StopPinging()
+        {
+            StopPinging(true);
+        }
+
+        void StopPinging(bool log)
         {
             running = false;
             timer.Stop();
@@ -508,7 +646,7 @@ namespace PulsePing
             UpdateRunningUi();
             tray.Icon = icoIdle;
             SetTrayText("PulsePing — stopped");
-            Log("Stopped", Theme.Dim);
+            if (log) Log("Stopped", Theme.Dim);
         }
 
         void ApplyKeepAwake()
@@ -526,8 +664,6 @@ namespace PulsePing
             btnStart.BackColor = running ? Theme.Bad : Theme.Accent;
             btnStart.ForeColor = running ? Color.White : Color.Black;
             miToggle.Text = running ? "Stop" : "Start";
-            cboTarget.Enabled = !running;
-            cboMode.Enabled = !running;
             if (!running) SetStatus("●  STOPPED", Theme.Dim);
             else if (consecutiveFails >= 3) SetStatus("●  CONNECTION LOST", Theme.Bad);
             else SetStatus("●  RUNNING", Theme.Good);
@@ -552,7 +688,8 @@ namespace PulsePing
             if (!running || busy) return;
             busy = true;
             int mode = settings.Mode;
-            string target = settings.Target;
+            string target = activeTarget;
+            int run = runId;
             int timeout = settings.TimeoutMs;
 
             Task.Run(() => Prober.Run(mode, target, timeout)).ContinueWith(t =>
@@ -569,7 +706,7 @@ namespace PulsePing
                 ui.Post(delegate
                 {
                     busy = false;
-                    if (running && !exiting) OnResult(r);
+                    if (running && !exiting && run == runId) OnResult(r);
                 }, null);
             });
         }
@@ -612,7 +749,7 @@ namespace PulsePing
                 Log(time + "   " + "FAILED".PadLeft(9) + "   " + r.Info, Theme.Bad);
 
             tray.Icon = r.Ok ? icoOk : icoBad;
-            SetTrayText(r.Ok ? "PulsePing — " + Theme.Ms(r.Ms) : "PulsePing — " + r.Info);
+            SetTrayText("PulsePing · " + settings.Preset.Name + " · " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
         }
 
         void ResetStats()
