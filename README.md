@@ -1,0 +1,107 @@
+# PulsePing
+
+**A lightweight network keep-alive and latency monitor for Windows.**
+
+PulsePing sends one tiny request to a server every few seconds. This keeps your connection from going idle and shows you how healthy it is in real time: latency, jitter, packet loss and drop-outs.
+
+It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G radio awake, and brings the same idea to the PC.
+
+![PulsePing screenshot](docs/screenshot.png)
+
+## Features
+
+- **Two probe modes**
+  - **HTTP HEAD**: asks a web server for headers only (under 1 KB per probe). Works on every network.
+  - **ICMP Ping**: classic ping with true round-trip times. Some networks block it.
+- **Any target**: a URL, host name, IP address or your game server.
+- **Adjustable interval**: 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
+- **Live stats** over the last 120 probes: last, average, min and max latency, jitter and packet loss.
+- **Live graph**, with failed probes marked in red.
+- **Activity log**: right-click it to copy or clear.
+- **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
+- **Alerts** when 3 probes in a row fail, and again when the connection comes back.
+- **Start with Windows**: opens minimized to the tray and starts pinging automatically.
+- **Keep PC awake** (optional) while pinging.
+- **Tiny and portable**: a single `.exe` under 100 KB. No installer, no runtime to install, no telemetry.
+
+## Download
+
+Get `PulsePing.exe` from the [Releases](../../releases) page and run it. Windows SmartScreen may warn you because the app isn't code-signed yet. Click **More info**, then **Run anyway**.
+
+## Build from source
+
+You don't need Visual Studio or the .NET SDK. Every Windows 10/11 PC already includes the C# compiler this uses.
+
+```bat
+git clone <this repo>
+cd pulseping
+build.bat
+```
+
+The app is written to `dist\PulsePing.exe`.
+
+**Alternative:** open `src/PulsePing/PulsePing.csproj` in Visual Studio or Rider, or run `dotnet build src/PulsePing`.
+
+## How it works
+
+Each probe runs on a background thread on a fixed timer:
+
+1. **HTTP mode:** sends `HEAD <url>` over a reused keep-alive connection and times it until the response headers arrive. Any HTTP status, even 404, counts as success, because the network path worked.
+2. **ICMP mode:** sends a standard echo request and uses the reported round-trip time.
+3. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
+   - **Jitter** is the average change in latency between consecutive successful probes.
+   - **Loss** is the share of failed probes.
+
+Steady traffic helps in a few ways:
+
+- **Wi-Fi power saving:** stops the adapter from dozing between packets, which causes latency spikes.
+- **USB 4G/5G modems and phone hotspots:** stops the radio from dropping into its idle state.
+- **Routers and firewalls:** keeps NAT entries from timing out.
+
+**Tip:** for the best results on Wi-Fi, also turn off the adapter's power saving:
+
+- **Device Manager:** go to *Network adapters*, open your Wi-Fi adapter's *Properties*, then *Power Management*, and untick *Allow the computer to turn off this device to save power*.
+- **Power Options:** open *Change advanced power settings*, go to *Wireless Adapter Settings*, and set *Power Saving Mode* to *Maximum Performance*.
+
+## Project structure
+
+```
+build.bat                      One-click build (uses the compiler built into Windows)
+src/PulsePing/
+  Program.cs                   Entry point, single-instance guard, --minimized switch
+  MainForm.cs                  Main window, tray icon, scheduling, statistics
+  Prober.cs                    HTTP HEAD / ICMP probe and timing
+  AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
+  StartupHelper.cs             "Start with Windows" (HKCU Run key)
+  Theme.cs                     Colors, fonts, formatting helpers
+  LogEntry.cs                  Log line model
+  Controls/StatTile.cs         Stat tile control
+  Controls/LatencyGraph.cs     Live latency graph control
+  Properties/AssemblyInfo.cs   Version number
+  Resources/app.ico            App icon
+  app.manifest                 DPI awareness, no admin rights needed
+  PulsePing.csproj             For Visual Studio / dotnet build
+.github/workflows/build.yml    CI build; publishes a release on v* tags
+```
+
+## Roadmap
+
+Ideas for future versions. Contributions are welcome.
+
+- [ ] Monitor several targets at once and compare them
+- [ ] Export the log or stats to CSV
+- [ ] One-click toggle for Wi-Fi adapter power saving
+- [ ] Choose which network adapter or interface to probe from
+- [ ] Light theme and a compact always-on-top mini view
+- [ ] Optional TCP-connect probe mode (for game servers that block ping)
+- [ ] Translations (Sinhala, Tamil, ...)
+- [ ] Installer / winget package and code-signed releases
+- [ ] Command-line mode for scripts
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and feature ideas go in [Issues](../../issues).
+
+## License
+
+[MIT](LICENSE)

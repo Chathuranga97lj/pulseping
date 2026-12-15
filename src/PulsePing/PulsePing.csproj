@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    For Visual Studio / Rider / `dotnet build`.
+    You don't need this to build: build.bat in the repo root uses the C# compiler that ships with Windows.
+    LangVersion is pinned to 5 so both build paths keep working - see CONTRIBUTING.md.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>5</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>PulsePing</AssemblyName>
+    <RootNamespace>PulsePing</RootNamespace>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Version lives in Properties\AssemblyInfo.cs so build.bat and the SDK build agree. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lets the project build without the .NET Framework 4.8 Developer Pack installed. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

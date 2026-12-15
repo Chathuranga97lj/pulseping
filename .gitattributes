@@ -1,0 +1,11 @@
+* text=auto
+
+# Windows batch files must keep CRLF line endings to run correctly
+*.bat text eol=crlf
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.manifest text eol=crlf
+
+*.ico binary
+*.png binary
+*.exe binary
