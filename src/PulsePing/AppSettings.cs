@@ -9,12 +9,14 @@ namespace PulsePing
     {
         public string TargetId = TargetPreset.DefaultId;
         public string[] Custom = { "", "", "" };   // Custom URL 1-3
-        public int Mode = 0;            // 0 = HTTP HEAD, 1 = ICMP ping
+        public int Mode = 0;            // 0 = HTTP HEAD, 1 = ICMP ping, 2 = TCP connect
         public int IntervalMs = 5000;
         public int TimeoutMs = 3000;
         public bool MinimizeToTray = true;
         public bool AutoStart = false;
         public bool KeepAwake = false;
+        public bool MonitorGateway = true;
+        public int SpikeThresholdMs = 80;
 
         public TargetPreset Preset
         {
@@ -28,7 +30,9 @@ namespace PulsePing
             {
                 TargetPreset p = Preset;
                 if (p.IsCustom) return (Custom[p.CustomSlot - 1] ?? "").Trim();
-                return Mode == 1 ? p.IcmpHost : p.HttpUrl;
+                if (Mode == Prober.ModeIcmp) return p.IcmpHost;
+                if (Mode == Prober.ModeTcp) return p.TcpTarget;
+                return p.HttpUrl;
             }
         }
 
@@ -64,12 +68,14 @@ namespace PulsePing
                         case "Custom2": s.Custom[1] = v; break;
                         case "Custom3": s.Custom[2] = v; break;
                         case "Target": legacyTarget = v; break;   // v1.0.0 settings
-                        case "Mode": if (int.TryParse(v, out n) && (n == 0 || n == 1)) s.Mode = n; break;
-                        case "IntervalMs": if (int.TryParse(v, out n) && n >= 1000 && n <= 600000) s.IntervalMs = n; break;
+                        case "Mode": if (int.TryParse(v, out n) && (n == 0 || n == 1 || n == 2)) s.Mode = n; break;
+                        case "IntervalMs": if (int.TryParse(v, out n) && n >= 500 && n <= 600000) s.IntervalMs = n; break;
                         case "TimeoutMs": if (int.TryParse(v, out n) && n >= 500 && n <= 30000) s.TimeoutMs = n; break;
                         case "MinimizeToTray": s.MinimizeToTray = v == "1"; break;
                         case "AutoStart": s.AutoStart = v == "1"; break;
                         case "KeepAwake": s.KeepAwake = v == "1"; break;
+                        case "MonitorGateway": s.MonitorGateway = v == "1"; break;
+                        case "SpikeThresholdMs": if (int.TryParse(v, out n) && n >= 20 && n <= 2000) s.SpikeThresholdMs = n; break;
                     }
                 }
 
@@ -103,7 +109,9 @@ namespace PulsePing
                     "TimeoutMs=" + TimeoutMs,
                     "MinimizeToTray=" + (MinimizeToTray ? "1" : "0"),
                     "AutoStart=" + (AutoStart ? "1" : "0"),
-                    "KeepAwake=" + (KeepAwake ? "1" : "0")
+                    "KeepAwake=" + (KeepAwake ? "1" : "0"),
+                    "MonitorGateway=" + (MonitorGateway ? "1" : "0"),
+                    "SpikeThresholdMs=" + SpikeThresholdMs
                 });
                 if (File.Exists(FilePath))
                 {

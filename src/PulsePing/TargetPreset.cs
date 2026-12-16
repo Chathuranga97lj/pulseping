@@ -17,16 +17,18 @@ namespace PulsePing
         public readonly string Group;       // section header drawn above the first item of each group
         public readonly string HttpUrl;     // used in HTTP HEAD mode
         public readonly string IcmpHost;    // used in ICMP Ping mode
+        public readonly string TcpTarget;   // used in TCP Connect mode (host:port)
         public readonly Color Dot;          // colored dot in the dropdown
         public readonly int CustomSlot;     // 1-3 for "Custom URL n", 0 for built-in presets
 
-        TargetPreset(string id, string name, string group, string httpUrl, string icmpHost, Color dot, int customSlot)
+        TargetPreset(string id, string name, string group, string httpUrl, string icmpHost, string tcpTarget, Color dot, int customSlot)
         {
             Id = id;
             Name = name;
             Group = group;
             HttpUrl = httpUrl;
             IcmpHost = icmpHost;
+            TcpTarget = tcpTarget;
             Dot = dot;
             CustomSlot = customSlot;
         }
@@ -46,22 +48,30 @@ namespace PulsePing
         public static readonly List<TargetPreset> All = new List<TargetPreset>
         {
             // Global
-            new TargetPreset("google",     "Google (Default)",      "Global", "https://www.google.com/generate_204", "www.google.com",  Color.FromArgb(66, 133, 244), 0),
-            new TargetPreset("cloudflare", "Cloudflare (1.1.1.1)",  "Global", "https://1.1.1.1",                      "1.1.1.1",         Color.FromArgb(246, 130, 31), 0),
-            new TargetPreset("googledns",  "Google DNS (8.8.8.8)",  "Global", "https://8.8.8.8",                      "8.8.8.8",         Color.FromArgb(52, 168, 83),  0),
-            new TargetPreset("youtube",    "YouTube",               "Global", "https://www.youtube.com",              "www.youtube.com", Color.FromArgb(255, 0, 0),    0),
-            new TargetPreset("fast",       "Fast.com (Netflix)",    "Global", "https://fast.com",                     "fast.com",        Color.FromArgb(229, 9, 20),   0),
+            new TargetPreset("google",     "Google (Default)",      "Global", "https://www.google.com/generate_204", "www.google.com",  "www.google.com:443",  Color.FromArgb(66, 133, 244), 0),
+            new TargetPreset("cloudflare", "Cloudflare (1.1.1.1)",  "Global", "https://1.1.1.1",                      "1.1.1.1",         "1.1.1.1:443",         Color.FromArgb(246, 130, 31), 0),
+            new TargetPreset("googledns",  "Google DNS (8.8.8.8)",  "Global", "https://8.8.8.8",                      "8.8.8.8",         "8.8.8.8:443",         Color.FromArgb(52, 168, 83),  0),
+            new TargetPreset("youtube",    "YouTube",               "Global", "https://www.youtube.com",              "www.youtube.com", "www.youtube.com:443", Color.FromArgb(255, 0, 0),    0),
+            new TargetPreset("fast",       "Fast.com (Netflix)",    "Global", "https://fast.com",                     "fast.com",        "fast.com:443",        Color.FromArgb(229, 9, 20),   0),
+
+            // Valorant regional servers (AWS endpoints in Riot's server cities)
+            new TargetPreset("val_mumbai",    "Valorant \u00b7 Mumbai",    "Valorant", "https://dynamodb.ap-south-1.amazonaws.com",     "dynamodb.ap-south-1.amazonaws.com",     "dynamodb.ap-south-1.amazonaws.com:443",     Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_singapore", "Valorant \u00b7 Singapore", "Valorant", "https://dynamodb.ap-southeast-1.amazonaws.com", "dynamodb.ap-southeast-1.amazonaws.com", "dynamodb.ap-southeast-1.amazonaws.com:443", Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_bahrain",   "Valorant \u00b7 Bahrain",   "Valorant", "https://dynamodb.me-south-1.amazonaws.com",     "dynamodb.me-south-1.amazonaws.com",     "dynamodb.me-south-1.amazonaws.com:443",     Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_hongkong",  "Valorant \u00b7 Hong Kong", "Valorant", "https://dynamodb.ap-east-1.amazonaws.com",      "dynamodb.ap-east-1.amazonaws.com",      "dynamodb.ap-east-1.amazonaws.com:443",      Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_tokyo",     "Valorant \u00b7 Tokyo",     "Valorant", "https://dynamodb.ap-northeast-1.amazonaws.com", "dynamodb.ap-northeast-1.amazonaws.com", "dynamodb.ap-northeast-1.amazonaws.com:443", Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_frankfurt", "Valorant \u00b7 Frankfurt", "Valorant", "https://dynamodb.eu-central-1.amazonaws.com",  "dynamodb.eu-central-1.amazonaws.com",  "dynamodb.eu-central-1.amazonaws.com:443",  Color.FromArgb(255, 70, 85), 0),
 
             // Sri Lankan mobile operators
-            new TargetPreset("hutch",      "Hutch",                 "Sri Lanka", "https://www.hutch.lk",   "www.hutch.lk",   Color.FromArgb(255, 122, 0),  0),
-            new TargetPreset("dialog",     "Dialog",                "Sri Lanka", "https://www.dialog.lk",  "www.dialog.lk",  Color.FromArgb(230, 40, 50),  0),
-            new TargetPreset("mobitel",    "SLT-Mobitel",           "Sri Lanka", "https://www.mobitel.lk", "www.mobitel.lk", Color.FromArgb(0, 102, 204),  0),
-            new TargetPreset("airtel",     "Airtel (Dialog)",       "Sri Lanka", "https://www.airtel.lk",  "www.airtel.lk",  Color.FromArgb(237, 28, 36),  0),
+            new TargetPreset("hutch",      "Hutch",                 "Sri Lanka", "https://www.hutch.lk",   "www.hutch.lk",   "www.hutch.lk:443",   Color.FromArgb(255, 122, 0),  0),
+            new TargetPreset("dialog",     "Dialog",                "Sri Lanka", "https://www.dialog.lk",  "www.dialog.lk",  "www.dialog.lk:443",  Color.FromArgb(230, 40, 50),  0),
+            new TargetPreset("mobitel",    "SLT-Mobitel",           "Sri Lanka", "https://www.mobitel.lk", "www.mobitel.lk", "www.mobitel.lk:443", Color.FromArgb(0, 102, 204),  0),
+            new TargetPreset("airtel",     "Airtel (Dialog)",       "Sri Lanka", "https://www.airtel.lk",  "www.airtel.lk",  "www.airtel.lk:443",  Color.FromArgb(237, 28, 36),  0),
 
             // User-defined
-            new TargetPreset("custom1",    "Custom URL 1",          "Custom", null, null, Color.FromArgb(0, 200, 255), 1),
-            new TargetPreset("custom2",    "Custom URL 2",          "Custom", null, null, Color.FromArgb(0, 200, 255), 2),
-            new TargetPreset("custom3",    "Custom URL 3",          "Custom", null, null, Color.FromArgb(0, 200, 255), 3),
+            new TargetPreset("custom1",    "Custom URL 1",          "Custom", null, null, null, Color.FromArgb(0, 200, 255), 1),
+            new TargetPreset("custom2",    "Custom URL 2",          "Custom", null, null, null, Color.FromArgb(0, 200, 255), 2),
+            new TargetPreset("custom3",    "Custom URL 3",          "Custom", null, null, null, Color.FromArgb(0, 200, 255), 3),
         };
 
         public static TargetPreset Find(string id)

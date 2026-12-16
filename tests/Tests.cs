@@ -18,6 +18,7 @@ namespace PulsePing.Tests
         {
             ToHost();
             ToUrl();
+            ParseHostPort();
             GatewayFailures();
             StartupCommand();
             Presets();
@@ -51,6 +52,31 @@ namespace PulsePing.Tests
             Equal("HTTPS://X.LK", Prober.ToUrl("  HTTPS://X.LK  "), "scheme check ignores case");
         }
 
+        static void ParseHostPort()
+        {
+            string host;
+            int port;
+            Prober.ParseHostPort("1.2.3.4:27015", 443, out host, out port);
+            Equal("1.2.3.4", host, "ParseHostPort IPv4 host");
+            Equal(27015, port, "ParseHostPort IPv4 port");
+
+            Prober.ParseHostPort("dynamodb.ap-south-1.amazonaws.com", 443, out host, out port);
+            Equal("dynamodb.ap-south-1.amazonaws.com", host, "ParseHostPort default host");
+            Equal(443, port, "ParseHostPort default port");
+
+            Prober.ParseHostPort("http://example.com/test", 443, out host, out port);
+            Equal("example.com", host, "ParseHostPort http URL host");
+            Equal(80, port, "ParseHostPort http URL port");
+
+            Prober.ParseHostPort("https://example.com:8443/test", 443, out host, out port);
+            Equal("example.com", host, "ParseHostPort https custom port host");
+            Equal(8443, port, "ParseHostPort https custom port");
+
+            Prober.ParseHostPort("[::1]:7777", 443, out host, out port);
+            Equal("::1", host, "ParseHostPort IPv6 host");
+            Equal(7777, port, "ParseHostPort IPv6 port");
+        }
+
         static void GatewayFailures()
         {
             foreach (int code in new[] { 407, 502, 504 })
@@ -80,11 +106,12 @@ namespace PulsePing.Tests
                 if (p.IsCustom) { custom++; continue; }
                 True(p.HttpUrl != null && p.HttpUrl.StartsWith("https://"), p.Name + " has an https URL");
                 True(!string.IsNullOrEmpty(p.IcmpHost) && p.IcmpHost.IndexOf('/') < 0, p.Name + " has a plain ICMP host");
+                True(!string.IsNullOrEmpty(p.TcpTarget) && p.TcpTarget.IndexOf(':') > 0, p.Name + " has a TCP host:port");
             }
             Equal(3, custom, "three custom slots");
             Equal(TargetPreset.DefaultId, TargetPreset.Find("no-such-id").Id, "unknown id falls back to the default");
-            foreach (string id in new[] { "hutch", "dialog", "mobitel", "airtel" })
-                Equal(id, TargetPreset.Find(id).Id, "carrier preset '" + id + "' exists");
+            foreach (string id in new[] { "val_mumbai", "val_singapore", "val_bahrain", "hutch", "dialog", "mobitel", "airtel" })
+                Equal(id, TargetPreset.Find(id).Id, "preset '" + id + "' exists");
         }
 
         static void EffectiveTarget()
@@ -95,6 +122,8 @@ namespace PulsePing.Tests
             Equal("https://www.hutch.lk", s.EffectiveTarget, "HTTP mode uses the preset URL");
             s.Mode = 1;
             Equal("www.hutch.lk", s.EffectiveTarget, "ICMP mode uses the preset host");
+            s.Mode = 2;
+            Equal("www.hutch.lk:443", s.EffectiveTarget, "TCP mode uses the preset host:port");
             s.TargetId = "custom2";
             s.Custom[1] = "  1.2.3.4:27015 ";
             Equal("1.2.3.4:27015", s.EffectiveTarget, "custom slot is trimmed");
