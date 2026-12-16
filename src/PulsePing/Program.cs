@@ -33,6 +33,8 @@ namespace PulsePing
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                ErrorReporter.Install();
+                StartupHelper.RepairIfMoved();
 
                 bool startHidden = false;
                 foreach (string a in args)

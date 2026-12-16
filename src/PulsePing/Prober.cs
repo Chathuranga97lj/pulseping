@@ -17,6 +17,12 @@ namespace PulsePing
 
     static class Prober
     {
+        static readonly string UserAgent = "PulsePing/" + typeof(Prober).Assembly.GetName().Version.ToString(3);
+
+        // Note: HttpWebRequest.Timeout doesn't cover DNS lookups, which Windows may let run for up
+        // to ~15 s. A probe can therefore take longer than the timeout when DNS is down; that's fine,
+        // because the UI never blocks and the next probe waits until this one finishes.
+
         public static ProbeResult Run(int mode, string target, int timeoutMs)
         {
             ProbeResult r = new ProbeResult();
@@ -66,7 +72,10 @@ namespace PulsePing
             req.ReadWriteTimeout = timeoutMs;
             req.KeepAlive = true;               // reuse the connection, like a real app would
             req.AllowAutoRedirect = false;
-            req.UserAgent = "PulsePing/1.0";
+            req.UserAgent = UserAgent;
+            // Behind a corporate proxy, authenticate with the signed-in Windows account
+            // (like a browser does) instead of failing every probe with HTTP 407.
+            if (req.Proxy != null) req.Proxy.Credentials = CredentialCache.DefaultCredentials;
             req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
 
             Stopwatch sw = Stopwatch.StartNew();
@@ -86,11 +95,21 @@ namespace PulsePing
                 HttpWebResponse er = ex.Response as HttpWebResponse;
                 if (er != null)
                 {
-                    // The server answered (even with an error code), so the network path works.
-                    r.Ok = true;
-                    r.Ms = sw.Elapsed.TotalMilliseconds;
-                    r.Info = "HTTP " + (int)er.StatusCode;
+                    int code = (int)er.StatusCode;
                     er.Close();
+                    if (IsGatewayFailure(code))
+                    {
+                        // A proxy or gateway answered on the server's behalf: the target itself wasn't reached.
+                        r.Ok = false;
+                        r.Info = "HTTP " + code + " (" + GatewayReason(code) + ")";
+                    }
+                    else
+                    {
+                        // The server itself answered (even with an error code), so the network path works.
+                        r.Ok = true;
+                        r.Ms = sw.Elapsed.TotalMilliseconds;
+                        r.Info = "HTTP " + code;
+                    }
                 }
                 else
                 {
@@ -113,7 +132,7 @@ namespace PulsePing
         {
             t = (t ?? "").Trim();
             Uri u;
-            if (t.Contains("://") && Uri.TryCreate(t, UriKind.Absolute, out u)) return u.Host;
+            if (t.Contains("://") && Uri.TryCreate(t, UriKind.Absolute, out u)) return u.DnsSafeHost;   // no [ ] around IPv6
             int slash = t.IndexOf('/');
             if (slash > 0) t = t.Substring(0, slash);
 
@@ -126,6 +145,26 @@ namespace PulsePing
             int colon = t.IndexOf(':');
             if (colon > 0 && colon == t.LastIndexOf(':')) t = t.Substring(0, colon);   // bare IPv6 has several colons: keep it
             return t;
+        }
+
+        /// <summary>
+        /// Status codes sent by a proxy or gateway when it could NOT reach the real server.
+        /// Counting these as successes would hide an outage behind a proxy.
+        /// </summary>
+        public static bool IsGatewayFailure(int statusCode)
+        {
+            return statusCode == 407 || statusCode == 502 || statusCode == 504;
+        }
+
+        static string GatewayReason(int code)
+        {
+            switch (code)
+            {
+                case 407: return "proxy sign-in required";
+                case 502: return "bad gateway";
+                case 504: return "gateway timeout";
+                default: return "gateway error";
+            }
         }
 
         static string Friendly(string status)

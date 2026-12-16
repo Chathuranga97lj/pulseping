@@ -32,14 +32,15 @@ namespace PulsePing
             }
         }
 
-        static string Dir
+        /// <summary>%APPDATA%\PulsePing - settings and the error log live here.</summary>
+        public static string DataDir
         {
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PulsePing"); }
         }
 
         static string FilePath
         {
-            get { return Path.Combine(Dir, "settings.ini"); }
+            get { return Path.Combine(DataDir, "settings.ini"); }
         }
 
         public static AppSettings Load()
@@ -87,8 +88,11 @@ namespace PulsePing
         {
             try
             {
-                Directory.CreateDirectory(Dir);
-                File.WriteAllLines(FilePath, new string[]
+                Directory.CreateDirectory(DataDir);
+                // Write to a temp file first, then swap it in, so a crash or a Windows shutdown in the
+                // middle of saving can't leave an empty or half-written settings file behind.
+                string tmp = FilePath + ".tmp";
+                File.WriteAllLines(tmp, new string[]
                 {
                     "TargetId=" + TargetId,
                     "Custom1=" + Custom[0],
@@ -101,6 +105,12 @@ namespace PulsePing
                     "AutoStart=" + (AutoStart ? "1" : "0"),
                     "KeepAwake=" + (KeepAwake ? "1" : "0")
                 });
+                if (File.Exists(FilePath))
+                {
+                    try { File.Replace(tmp, FilePath, null); }
+                    catch (IOException) { File.Copy(tmp, FilePath, true); File.Delete(tmp); }
+                }
+                else File.Move(tmp, FilePath);
             }
             catch { }
         }

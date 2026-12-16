@@ -42,7 +42,7 @@ cd pulseping
 build.bat
 ```
 
-The app is written to `dist\PulsePing.exe`.
+The app is written to `dist\PulsePing.exe`. Run `test.bat` to build and run the automated tests.
 
 **Alternative:** open `src/PulsePing/PulsePing.csproj` in Visual Studio or Rider, or run `dotnet build src/PulsePing`.
 
@@ -71,22 +71,25 @@ Steady traffic helps in a few ways:
 
 ```
 build.bat                      One-click build (uses the compiler built into Windows)
+test.bat                       Builds and runs the automated tests
 src/PulsePing/
   Program.cs                   Entry point, single-instance guard, --minimized switch
-  MainForm.cs                  Main window, tray icon, scheduling, statistics
+  MainForm.cs                  Main window, tray icon, scheduling, statistics, sleep/wake
   Prober.cs                    HTTP HEAD / ICMP probe and timing
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
-  StartupHelper.cs             "Start with Windows" (HKCU Run key)
+  StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
+  ErrorReporter.cs             Writes unexpected errors to %APPDATA%\PulsePing\error.log
   TargetPreset.cs              Built-in target presets (edit here to add more)
-  Theme.cs                     Colors, fonts, formatting helpers
+  Theme.cs                     Colors, fonts, drawing helpers, dark title bar
   LogEntry.cs                  Log line model
-  Controls/StatTile.cs         Stat tile control
-  Controls/LatencyGraph.cs     Live latency graph control
+  Controls/                    Custom dark controls: StatTile, LatencyGraph, Card, StatusPill,
+                               FlatButton, DarkComboBox, DarkCheckBox
   Properties/AssemblyInfo.cs   Version number
   Resources/app.ico            App icon
   app.manifest                 DPI awareness, no admin rights needed
   PulsePing.csproj             For Visual Studio / dotnet build
-.github/workflows/build.yml    CI build; publishes a release on v* tags
+tests/Tests.cs                 Automated tests (no test framework needed)
+.github/workflows/build.yml    CI build and tests; publishes a release on v* tags
 ```
 
 ## Roadmap
@@ -98,6 +101,10 @@ Ideas for future versions. Contributions are welcome.
 - [x] Target presets (Global, Sri Lankan operators) and three saved custom URLs
 - [x] Quick target switch from the tray menu, with automatic restart while running
 - [x] ICMP accepts `host:port` addresses (the port is ignored), e.g. game servers
+- [x] Count proxy and gateway errors (HTTP 502, 504, 407) as failed probes
+- [x] Repair the "Start with Windows" entry when the `.exe` is moved to another folder
+- [x] Ignore expected failures for a short time after the PC wakes from sleep
+- [x] Automated tests, run on every build
 
 **Planned**
 
@@ -112,8 +119,23 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 - [ ] Command-line mode for scripts
-- [ ] Count proxy and gateway errors (HTTP 502, 504, 407) as failed probes, so an outage behind a proxy isn't hidden
-- [ ] Repair the "Start with Windows" entry when the `.exe` is moved to another folder
+
+## FAQ
+
+**Can PulsePing get me banned in online games?**
+Very unlikely. Anti-cheat systems (Vanguard, BattlEye, Easy Anti-Cheat and others) look for programs that read or change a game's memory, inject code, install drivers or tamper with game traffic. PulsePing does none of these. It never touches the game, needs no admin rights, and only sends its own small requests, like a browser tab in the background. The code is open, so you can check this yourself.
+
+**Does it lower my ping to the game server?**
+No. It stops your connection from going idle, which prevents sudden lag spikes. It can't shorten the route to a server.
+
+**Does it work with a VPN?**
+Yes, and it doesn't add lag: each probe is under 1 KB. With a VPN on, the latency shown includes the VPN detour, and the Sri Lankan carrier presets lose their point because traffic leaves the country through the VPN first. Use Google or Cloudflare with HTTP HEAD mode instead. Steady traffic can also keep some VPNs from stalling when idle.
+
+**Windows SmartScreen warns me about the .exe. Why?**
+The app isn't code-signed yet. Click **More info**, then **Run anyway**, or build it yourself from source with `build.bat`.
+
+**Something went wrong. Where are the logs?**
+Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach that file when you [open an issue](../../issues).
 
 ## Contributing
 
