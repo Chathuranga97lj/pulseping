@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Win32;
 using PulsePing.Controls;
 
 namespace PulsePing
@@ -38,6 +39,8 @@ namespace PulsePing
         bool allowVisible, exiting, running, loading, balloonShown, lostNotified;
         long totalSent, totalFailed;
         int consecutiveFails;
+        DateTime wakeGraceUntil = DateTime.MinValue;   // failures right after the PC wakes up are expected
+        const int WakeGraceSeconds = 30;
 
         ComboBox cboTarget, cboMode, cboInterval;
         TextBox txtAddress;
@@ -74,6 +77,7 @@ namespace PulsePing
             timer.Tick += delegate { Probe(); };
 
             LoadSettingsIntoUi();
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
             if (settings.AutoStart || startHidden) StartPinging();
         }
@@ -136,6 +140,7 @@ namespace PulsePing
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // static event: must unsubscribe
             if (tray != null) tray.Dispose();
             base.OnFormClosed(e);
         }
@@ -160,7 +165,7 @@ namespace PulsePing
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "PulsePing " + AppVersion + " — Network Keep-Alive";
-            ClientSize = new Size(688, 700);
+            ClientSize = new Size(688, 664);   // fits a 1366x768 screen at 100% scaling
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -274,14 +279,14 @@ namespace PulsePing
             graph = new LatencyGraph();
             graph.Capacity = WindowSize;
             graph.Location = new Point(24, 304);
-            graph.Size = new Size(640, 160);
+            graph.Size = new Size(640, 144);
             Controls.Add(graph);
 
             logCard = new Card();
             logCard.Title = "Activity";
             logCard.Note = "Right-click to copy or clear";
-            logCard.Location = new Point(24, 480);
-            logCard.Size = new Size(640, 128);
+            logCard.Location = new Point(24, 464);
+            logCard.Size = new Size(640, 112);
             lstLog = new ListBox();
             lstLog.BorderStyle = BorderStyle.None;
             lstLog.BackColor = Theme.Panel;
@@ -291,7 +296,7 @@ namespace PulsePing
             lstLog.ItemHeight = Theme.MonoFont.Height + Theme.Px(5);
             lstLog.IntegralHeight = false;
             lstLog.Location = new Point(4, 32);
-            lstLog.Size = new Size(630, 90);
+            lstLog.Size = new Size(630, 74);
             lstLog.DrawItem += DrawLogItem;
             lstLog.HandleCreated += delegate { Theme.UseDarkScrollBars(lstLog.Handle); };
             ContextMenuStrip logMenu = new ContextMenuStrip();
@@ -302,10 +307,10 @@ namespace PulsePing
             logCard.Controls.Add(lstLog);
             Controls.Add(logCard);
 
-            chkTray = MakeCheck("Minimize to tray on close", 24, 624);
-            chkStartup = MakeCheck("Start with Windows (runs in tray)", 344, 624);
-            chkAuto = MakeCheck("Start pinging when the app opens", 24, 652);
-            chkAwake = MakeCheck("Keep PC awake while running", 344, 652);
+            chkTray = MakeCheck("Minimize to tray on close", 24, 588);
+            chkStartup = MakeCheck("Start with Windows (runs in tray)", 344, 588);
+            chkAuto = MakeCheck("Start pinging when the app opens", 24, 616);
+            chkAwake = MakeCheck("Keep PC awake while running", 344, 616);
 
             ResumeLayout(false);
             PerformLayout();
@@ -338,6 +343,19 @@ namespace PulsePing
         {
             base.OnLoad(e);
             AlignRows();
+            KeepOnScreen();
+        }
+
+        /// <summary>
+        /// At high display scaling on a small screen the window can be taller than the screen.
+        /// CenterScreen would then push the title bar above the top edge, so pull it back into view.
+        /// </summary>
+        void KeepOnScreen()
+        {
+            Rectangle wa = Screen.FromControl(this).WorkingArea;
+            int x = Math.Max(wa.Left, Math.Min(Left, wa.Right - Width));
+            int y = Math.Max(wa.Top, Math.Min(Top, wa.Bottom - Height));
+            if (x != Left || y != Top) Location = new Point(x, y);
         }
 
         /// <summary>
@@ -555,7 +573,7 @@ namespace PulsePing
             bool inEditBox = (e.State & DrawItemState.ComboBoxEdit) != 0;
             bool selected = (e.State & DrawItemState.Selected) != 0 && !inEditBox;
             Graphics g = e.Graphics;
-            float s = g.DpiX / 96f;
+            float s = Theme.Scale;
 
             using (SolidBrush bg = new SolidBrush(selected ? Theme.Selection : Theme.Panel))
                 g.FillRectangle(bg, e.Bounds);
@@ -636,6 +654,31 @@ namespace PulsePing
         }
 
         // ---------- start / stop
+
+        // ---------- sleep / wake
+
+        void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        {
+            PowerModes mode = e.Mode;
+            ui.Post(delegate
+            {
+                if (!running || exiting) return;
+                if (mode == PowerModes.Suspend)
+                {
+                    Log(DateTime.Now.ToString("HH:mm:ss") + "   PC is going to sleep", Theme.Dim);
+                }
+                else if (mode == PowerModes.Resume)
+                {
+                    // Wi-Fi and mobile links take a few seconds to come back after sleep. Don't raise
+                    // "connection lost" or count those failures; the first successful probe ends this early.
+                    wakeGraceUntil = DateTime.Now.AddSeconds(WakeGraceSeconds);
+                    consecutiveFails = 0;
+                    Log(DateTime.Now.ToString("HH:mm:ss") + "   PC woke up - waiting up to " + WakeGraceSeconds +
+                        " s for the network to reconnect", Theme.Dim);
+                    Probe();
+                }
+            }, null);
+        }
 
         void Toggle()
         {
@@ -756,6 +799,14 @@ namespace PulsePing
 
         void OnResult(ProbeResult r)
         {
+            if (!r.Ok && DateTime.Now < wakeGraceUntil)
+            {
+                // Expected while the network reconnects after sleep: log it, but keep it out of the stats.
+                Log(r.Time.ToString("HH:mm:ss") + "   " + "waiting".PadLeft(9) + "   " + r.Info + " (reconnecting after sleep)", Theme.Dim);
+                return;
+            }
+            if (r.Ok) wakeGraceUntil = DateTime.MinValue;
+
             totalSent++;
             if (r.Ok)
             {

@@ -1,7 +1,6 @@
 # Changelog
 
 All notable changes to this project are documented here.
-
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
@@ -11,14 +10,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Three saved Custom URL slots.
 - An address box showing exactly what is being probed for the selected preset and mode.
 - A Target submenu in the tray menu for quick switching.
+- Automated tests (`test.bat`, `tests/Tests.cs`), run on every build in GitHub Actions.
+- Unexpected errors are written to `%APPDATA%\PulsePing\error.log`, with a message pointing to it, instead of a raw crash dialog.
+- README FAQ covering online games, VPNs, SmartScreen and logs.
 
 ### Changed
 - Changing the target or mode while running now restarts the probes instead of being blocked.
 - Mode moved next to Interval.
 - Settings now store `TargetId` and `Custom1-3`. An existing v1.0.0 custom target moves to Custom URL 1 automatically.
 - Modernized the window: dark title bar, layout on an 8 px grid, rounded stat tiles and cards, a status pill, a flat Start/Stop button with hover and pressed states, dark drop-downs, check boxes and log scrollbar, and a smoother latency graph with a gradient fill. Uses Segoe UI Variable on Windows 11.
+- HTTP 407, 502 and 504 now count as failed probes. These come from a proxy or gateway that couldn't reach the real server, so counting them as successes hid outages.
+- Behind a corporate proxy, probes now sign in with the current Windows account instead of failing with HTTP 407.
+- The User-Agent now includes the real app version.
+- The window is slightly shorter (664 px), so it fits a 1366×768 screen at 100% scaling.
 
 ### Fixed
+- The window no longer opens with its title bar above the top of the screen when it's taller than the screen (high display scaling on small screens).
+- "Start with Windows" is repaired automatically when the `.exe` has been moved or re-downloaded to another folder.
+- After the PC wakes from sleep, failures for up to 30 seconds while the network reconnects no longer trigger "connection lost" or count toward the stats.
+- Settings are saved through a temporary file, so a crash or Windows shutdown mid-save can't leave an empty settings file.
+- ICMP mode no longer keeps the square brackets around an IPv6 address taken from a URL (for example, `http://[::1]/`).
 - Switching between HTTP and ICMP while a custom target is running now restarts the probes, so the stats no longer mix both modes.
 - ICMP mode now ignores a `:port` in the address (for example, `1.2.3.4:27015`) instead of failing every probe.
 - Avg, Min, Max and Jitter now show "—" when no successful probes are left in the window, instead of old values.
