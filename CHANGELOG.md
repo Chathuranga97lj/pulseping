@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Added
 - Target presets with colored dots, grouped as Global (Google, Cloudflare, Google DNS, YouTube, Fast.com), Sri Lanka (Hutch, Dialog, SLT-Mobitel, Airtel) and Custom.
 - Three saved Custom URL slots.
@@ -48,3 +50,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Alerts when the connection is lost (3 failures in a row) and when it comes back.
 - Options for starting with Windows, starting pinging automatically, and keeping the PC awake.
 - One-click `build.bat` that needs no installed SDK, and a GitHub Actions build and release workflow.
+
+[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Chathuranga97lj/pulseping/releases/tag/v1.0.0
