@@ -10,18 +10,22 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 
 ## Features
 
-- **Two probe modes**
+- **Three probe modes**
   - **HTTP HEAD**: asks a web server for headers only (under 1 KB per probe). Works on every network.
   - **ICMP Ping**: classic ping with true round-trip times. Some networks block it.
+  - **TCP Connect**: measures raw TCP handshake RTT (`host:port`) for servers that block ICMP ping.
 - **Target presets** with one click:
   - **Global**: Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com
+  - **Valorant**: Mumbai, Singapore, Bahrain, Hong Kong, Tokyo, Frankfurt, plus a **Regions** check tool to rank them by latency, jitter, and loss before queuing.
   - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
   - **Custom URL 1-3**: save your own URLs, IPs or game servers.
+- **Dual router vs. ISP monitoring**: auto-detects your default router gateway and graphs it alongside your target so you can tell local Wi-Fi/router spikes apart from ISP routing issues.
 - **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
-- **Adjustable interval**: 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
-- **Live stats** over the last 120 probes: last, average, min and max latency, jitter and packet loss.
-- **Live graph**, with failed probes marked in red.
-- **Activity log**: right-click it to copy or clear.
+- **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
+- **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
+- **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
+- **Always-on-top Mini View**: compact draggable overlay with ping, jitter, loss, router ping, and a live sparkline.
+- **Activity log**: right-click it to copy, clear, or **export to CSV**.
 - **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
 - **Alerts** when 3 probes in a row fail, and again when the connection comes back.
 - **Start with Windows**: opens minimized to the tray and starts pinging automatically.
@@ -111,11 +115,12 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [ ] Export the log or stats to CSV
+- [x] Export the log or stats to CSV
 - [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Choose which network adapter or interface to probe from
-- [ ] Light theme and a compact always-on-top mini view
-- [ ] Optional TCP-connect probe mode (for game servers that block ping)
+- [ ] Light theme
+- [x] Compact always-on-top mini view
+- [x] Optional TCP-connect probe mode (for game servers that block ping)
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 - [ ] Command-line mode for scripts
