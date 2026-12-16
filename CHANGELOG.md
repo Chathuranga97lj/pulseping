@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Changing the target or mode while running now restarts the probes instead of being blocked.
 - Mode moved next to Interval.
 - Settings now store `TargetId` and `Custom1-3`. An existing v1.0.0 custom target moves to Custom URL 1 automatically.
+- Modernized the window: dark title bar, layout on an 8 px grid, rounded stat tiles and cards, a status pill, a flat Start/Stop button with hover and pressed states, dark drop-downs, check boxes and log scrollbar, and a smoother latency graph with a gradient fill. Uses Segoe UI Variable on Windows 11.
 
 ## [1.0.0] - 2026-12-15
 

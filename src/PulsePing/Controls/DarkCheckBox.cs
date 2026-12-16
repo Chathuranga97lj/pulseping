@@ -1,0 +1,80 @@
+// A check box drawn to match the dark theme: rounded box, accent fill and a check mark when checked.
+
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace PulsePing.Controls
+{
+    public class DarkCheckBox : CheckBox
+    {
+        bool hover;
+
+        public DarkCheckBox()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+        }
+
+        static float BoxSize { get { return 16 * Theme.Scale; } }
+        static float Gap { get { return 10 * Theme.Scale; } }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            Size ts = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPrefix);
+            return new Size((int)Math.Ceiling(BoxSize + Gap) + ts.Width + 2,
+                Math.Max(ts.Height, (int)Math.Ceiling(24 * Theme.Scale)));
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnCheckedChanged(EventArgs e) { Invalidate(); base.OnCheckedChanged(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float s = Theme.Scale;
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Bg);
+
+            float bs = BoxSize;
+            RectangleF box = new RectangleF(1 * s, (Height - bs) / 2f, bs, bs);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath p = Theme.RoundRect(box, 4 * s))
+            {
+                Color fill = Checked ? (hover ? Theme.Mix(Theme.Accent, Color.White, 0.18f) : Theme.Accent)
+                                     : (hover ? Theme.PanelHover : Theme.Panel);
+                Color border = Checked ? fill : (hover ? Theme.Dim : Theme.BorderHover);
+                using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, p);
+                using (Pen pen = new Pen(border)) g.DrawPath(pen, p);
+            }
+            if (Checked)
+            {
+                using (Pen tick = new Pen(Theme.Bg, 2f * s))
+                {
+                    tick.StartCap = LineCap.Round;
+                    tick.EndCap = LineCap.Round;
+                    tick.LineJoin = LineJoin.Round;
+                    g.DrawLines(tick, new PointF[]
+                    {
+                        new PointF(box.X + bs * 0.26f, box.Y + bs * 0.52f),
+                        new PointF(box.X + bs * 0.43f, box.Y + bs * 0.69f),
+                        new PointF(box.X + bs * 0.75f, box.Y + bs * 0.34f)
+                    });
+                }
+            }
+            if (Focused && ShowFocusCues)
+            {
+                RectangleF fr = RectangleF.Inflate(box, 2.5f * s, 2.5f * s);
+                using (GraphicsPath p = Theme.RoundRect(fr, 6 * s))
+                using (Pen pen = new Pen(Color.FromArgb(160, Theme.Accent), 1.5f * s))
+                    g.DrawPath(pen, p);
+            }
+
+            Rectangle tr = new Rectangle((int)(box.Right + Gap), 0, Width - (int)(box.Right + Gap), Height);
+            TextRenderer.DrawText(g, Text, Font, tr, hover ? Color.White : ForeColor,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+    }
+}
