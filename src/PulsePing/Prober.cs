@@ -116,6 +116,15 @@ namespace PulsePing
             if (t.Contains("://") && Uri.TryCreate(t, UriKind.Absolute, out u)) return u.Host;
             int slash = t.IndexOf('/');
             if (slash > 0) t = t.Substring(0, slash);
+
+            // Drop a ":port" (ping has no ports), e.g. a game server written as 1.2.3.4:27015.
+            if (t.StartsWith("["))
+            {
+                int close = t.IndexOf(']');           // [IPv6] or [IPv6]:port
+                if (close > 1) return t.Substring(1, close - 1);
+            }
+            int colon = t.IndexOf(':');
+            if (colon > 0 && colon == t.LastIndexOf(':')) t = t.Substring(0, colon);   // bare IPv6 has several colons: keep it
             return t;
         }
 

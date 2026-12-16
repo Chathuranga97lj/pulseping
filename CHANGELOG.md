@@ -1,6 +1,7 @@
 # Changelog
 
 All notable changes to this project are documented here.
+
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
@@ -15,6 +16,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Changing the target or mode while running now restarts the probes instead of being blocked.
 - Mode moved next to Interval.
 - Settings now store `TargetId` and `Custom1-3`. An existing v1.0.0 custom target moves to Custom URL 1 automatically.
+
+### Fixed
+- Switching between HTTP and ICMP while a custom target is running now restarts the probes, so the stats no longer mix both modes.
+- ICMP mode now ignores a `:port` in the address (for example, `1.2.3.4:27015`) instead of failing every probe.
+- Avg, Min, Max and Jitter now show "—" when no successful probes are left in the window, instead of old values.
+- Jitter is no longer measured across a failed probe.
+- The first probe after a restart or target change is no longer skipped while an earlier probe is still waiting.
 
 ## [1.0.0] - 2026-12-15
 
