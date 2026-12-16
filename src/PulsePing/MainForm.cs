@@ -35,14 +35,16 @@ namespace PulsePing
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         SynchronizationContext ui;
 
-        bool allowVisible, exiting, running, busy, loading, balloonShown, lostNotified;
+        bool allowVisible, exiting, running, loading, balloonShown, lostNotified;
         long totalSent, totalFailed;
         int consecutiveFails;
 
         ComboBox cboTarget, cboMode, cboInterval;
         TextBox txtAddress;
         string activeTarget;          // address being probed while running
+        int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP)
         int runId;                    // bumped on every start so late results from a previous run are ignored
+        int busyRun;                  // run id of the probe in flight, 0 if none
         Button btnStart;
         Label lblStatus, lblTotals, lblHint;
         StatTile tLast, tAvg, tMin, tMax, tJitter, tLoss;
@@ -474,7 +476,7 @@ namespace PulsePing
         void RestartIfRunning()
         {
             if (!running) return;
-            if (settings.EffectiveTarget == activeTarget) return;
+            if (settings.EffectiveTarget == activeTarget && settings.Mode == activeMode) return;
             Log("Target changed - restarting", Theme.Dim);
             StopPinging(false);
             StartPinging();
@@ -618,6 +620,7 @@ namespace PulsePing
                 return;
             }
             activeTarget = t;
+            activeMode = settings.Mode;
             runId++;
 
             ResetStats();
@@ -685,9 +688,11 @@ namespace PulsePing
 
         void Probe()
         {
-            if (!running || busy) return;
-            busy = true;
-            int mode = settings.Mode;
+            // Only one probe per run at a time. A probe still in flight from an earlier run
+            // must not block the first probe of a new run (its result is discarded anyway).
+            if (!running || busyRun == runId) return;
+            busyRun = runId;
+            int mode = activeMode;
             string target = activeTarget;
             int run = runId;
             int timeout = settings.TimeoutMs;
@@ -705,7 +710,7 @@ namespace PulsePing
 
                 ui.Post(delegate
                 {
-                    busy = false;
+                    if (busyRun == run) busyRun = 0;
                     if (running && !exiting && run == runId) OnResult(r);
                 }, null);
             });
@@ -774,7 +779,7 @@ namespace PulsePing
             double sum = 0, min = double.MaxValue, max = 0, jitterSum = 0, prev = double.NaN;
             foreach (double v in window)
             {
-                if (double.IsNaN(v)) { fails++; continue; }
+                if (double.IsNaN(v)) { fails++; prev = double.NaN; continue; }   // a failure breaks the jitter chain
                 ok++;
                 sum += v;
                 if (v < min) min = v;
@@ -793,12 +798,20 @@ namespace PulsePing
                 tMin.SetValue(Theme.Ms(min), Theme.Text);
                 tMax.SetValue(Theme.Ms(max), Theme.Text);
             }
+            else
+            {
+                // No successful probes left in the window: don't keep showing old numbers.
+                tAvg.SetValue("—", Theme.Text);
+                tMin.SetValue("—", Theme.Text);
+                tMax.SetValue("—", Theme.Text);
+            }
             if (jitterN > 0)
             {
                 double j = jitterSum / jitterN;
                 tJitter.SetValue((j < 10 ? j.ToString("0.0") : j.ToString("0")) + " ms",
                     j < 10 ? Theme.Good : (j < 30 ? Theme.Warn : Theme.Orange));
             }
+            else tJitter.SetValue("—", Theme.Text);
 
             double loss = window.Count > 0 ? fails * 100.0 / window.Count : 0;
             tLoss.SetValue(loss.ToString(loss < 10 ? "0.0" : "0") + " %",

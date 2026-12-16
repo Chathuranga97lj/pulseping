@@ -93,6 +93,14 @@ src/PulsePing/
 
 Ideas for future versions. Contributions are welcome.
 
+**Done**
+
+- [x] Target presets (Global, Sri Lankan operators) and three saved custom URLs
+- [x] Quick target switch from the tray menu, with automatic restart while running
+- [x] ICMP accepts `host:port` addresses (the port is ignored), e.g. game servers
+
+**Planned**
+
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
@@ -104,6 +112,8 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 - [ ] Command-line mode for scripts
+- [ ] Count proxy and gateway errors (HTTP 502, 504, 407) as failed probes, so an outage behind a proxy isn't hidden
+- [ ] Repair the "Start with Windows" entry when the `.exe` is moved to another folder
 
 ## Contributing
 

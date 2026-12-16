@@ -28,3 +28,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Alerts when the connection is lost (3 failures in a row) and when it comes back.
 - Options for starting with Windows, starting pinging automatically, and keeping the PC awake.
 - One-click `build.bat` that needs no installed SDK, and a GitHub Actions build and release workflow.
+
+## [1.0.0] - 2026-12-16
+
+### Fixed
+- Switching between HTTP and ICMP while a custom target is running now restarts the probes, so the stats no longer mix both modes.
+- ICMP mode now ignores a `:port` in the address (for example `1.2.3.4:27015`) instead of failing every probe.
+- Avg, Min, Max and Jitter now show "—" when no successful probes are left in the window, instead of old values.
+- Jitter is no longer measured across a failed probe.
+- The first probe after a restart or target change is no longer skipped while an earlier probe is still waiting.
