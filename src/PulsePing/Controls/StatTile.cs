@@ -8,7 +8,7 @@ namespace PulsePing.Controls
     public class StatTile : Control
     {
         readonly string title;
-        string value = "—";
+        string value = "-";
         Color valueColor = Theme.Text;
 
         public StatTile(string title)

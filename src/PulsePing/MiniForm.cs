@@ -34,12 +34,14 @@ namespace PulsePing
             ShowInTaskbar = false;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
-            Size = new Size(Theme.Px(310), Theme.Px(44));
+            Size = new Size(Theme.Px(304), Theme.Px(40));
 
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(wa.Right - Width - Theme.Px(16), wa.Top + Theme.Px(16));
 
             ContextMenuStrip menu = new ContextMenuStrip();
+            Theme.StyleMenu(menu);
+            menu.ShowImageMargin = false;
             menu.Items.Add("Open PulsePing", null, delegate { if (onOpenMain != null) onOpenMain(); });
             menu.Items.Add("Close Mini View", null, delegate { Hide(); });
             ContextMenuStrip = menu;
@@ -84,7 +86,7 @@ namespace PulsePing
         {
             Graphics g = e.Graphics;
             float s = Theme.Scale;
-            Theme.DrawCard(g, ClientRectangle, Theme.Bg, Theme.Panel, Theme.BorderHover, 8 * s);
+            Theme.DrawCard(g, ClientRectangle, Theme.Bg, Theme.Panel, Theme.BorderHover, 6 * s);
 
             Color dotColor = Theme.Dim;
             if (hasSample)
@@ -97,10 +99,8 @@ namespace PulsePing
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float cy = Height / 2f;
-            float dotR = 4.5f * s;
+            float dotR = 3.5f * s;
             float dotX = 14 * s;
-            using (SolidBrush halo = new SolidBrush(Color.FromArgb(65, dotColor)))
-                g.FillEllipse(halo, dotX - dotR - 2 * s, cy - dotR - 2 * s, (dotR + 2 * s) * 2, (dotR + 2 * s) * 2);
             using (SolidBrush b = new SolidBrush(dotColor))
                 g.FillEllipse(b, dotX - dotR, cy - dotR, dotR * 2, dotR * 2);
 

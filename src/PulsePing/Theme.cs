@@ -4,36 +4,43 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 namespace PulsePing
 {
     static class Theme
     {
-        public static readonly Color Bg = Color.FromArgb(16, 17, 23);
-        public static readonly Color Panel = Color.FromArgb(26, 28, 37);
-        public static readonly Color PanelHover = Color.FromArgb(33, 36, 47);
-        public static readonly Color Selection = Color.FromArgb(44, 49, 66);
-        public static readonly Color Border = Color.FromArgb(46, 49, 63);
-        public static readonly Color BorderHover = Color.FromArgb(74, 79, 99);
-        public static readonly Color Grid = Color.FromArgb(36, 39, 51);
-        public static readonly Color Text = Color.FromArgb(232, 234, 240);
-        public static readonly Color Dim = Color.FromArgb(140, 145, 162);
-        public static readonly Color Accent = Color.FromArgb(0, 200, 255);
-        public static readonly Color Good = Color.FromArgb(56, 217, 120);
-        public static readonly Color Warn = Color.FromArgb(255, 196, 60);
-        public static readonly Color Orange = Color.FromArgb(255, 140, 60);
-        public static readonly Color Bad = Color.FromArgb(240, 82, 82);
-        public static readonly Color GatewayLine = Color.FromArgb(168, 130, 255);
+        public static readonly Color Bg = Color.FromArgb(17, 17, 19);
+        public static readonly Color Panel = Color.FromArgb(24, 24, 27);
+        public static readonly Color SurfaceSubtle = Color.FromArgb(20, 20, 23);
+        public static readonly Color PanelHover = Color.FromArgb(34, 34, 38);
+        public static readonly Color Selection = Color.FromArgb(39, 39, 46);
+        public static readonly Color Border = Color.FromArgb(39, 39, 42);
+        public static readonly Color BorderSubtle = Color.FromArgb(31, 31, 35);
+        public static readonly Color BorderHover = Color.FromArgb(63, 63, 70);
+        public static readonly Color Grid = Color.FromArgb(32, 32, 36);
+        public static readonly Color Text = Color.FromArgb(244, 244, 245);
+        public static readonly Color TextSecondary = Color.FromArgb(161, 161, 170);
+        public static readonly Color Dim = Color.FromArgb(113, 113, 122);
+        public static readonly Color Accent = Color.FromArgb(59, 130, 246);
+        public static readonly Color Danger = Color.FromArgb(220, 38, 38);
+        public static readonly Color Good = Color.FromArgb(34, 197, 94);
+        public static readonly Color Warn = Color.FromArgb(234, 179, 8);
+        public static readonly Color Orange = Color.FromArgb(249, 115, 22);
+        public static readonly Color Bad = Color.FromArgb(239, 68, 68);
+        public static readonly Color GatewayLine = Color.FromArgb(167, 139, 250);
 
         // Segoe UI Variable ships with Windows 11; Windows 10 falls back to Segoe UI.
         public static readonly Font UiFont = MakeFont(9f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI");
         public static readonly Font SmallFont = MakeFont(8f, FontStyle.Regular, "Segoe UI Variable Small", "Segoe UI");
-        public static readonly Font LabelFont = MakeFont(7.5f, FontStyle.Bold, "Segoe UI Variable Small", "Segoe UI");
-        public static readonly Font TileTitleFont = LabelFont;
+        public static readonly Font LabelFont = MakeFont(8f, FontStyle.Bold, "Segoe UI Variable Text Semibold", "Segoe UI Semibold");
+        public static readonly Font SectionFont = MakeFont(8.5f, FontStyle.Bold, "Segoe UI Variable Text Semibold", "Segoe UI Semibold");
+        public static readonly Font TileTitleFont = SmallFont;
         public static readonly Font TileValueFont = MakeFont(15f, FontStyle.Regular, "Segoe UI Variable Display Semib", "Segoe UI Semibold");
-        public static readonly Font HeaderFont = MakeFont(18f, FontStyle.Regular, "Segoe UI Variable Display Semib", "Segoe UI Semibold");
-        public static readonly Font ButtonFont = MakeFont(10f, FontStyle.Regular, "Segoe UI Variable Text Semibold", "Segoe UI Semibold");
-        public static readonly Font MonoFont = MakeFont(9f, FontStyle.Regular, "Cascadia Mono", "Consolas");
+        public static readonly Font TileUnitFont = MakeFont(8.5f, FontStyle.Regular, "Segoe UI Variable Small", "Segoe UI");
+        public static readonly Font HeaderFont = MakeFont(13.5f, FontStyle.Regular, "Segoe UI Variable Display Semib", "Segoe UI Semibold");
+        public static readonly Font ButtonFont = MakeFont(9f, FontStyle.Bold, "Segoe UI Variable Text Semibold", "Segoe UI Semibold");
+        public static readonly Font MonoFont = MakeFont(8.5f, FontStyle.Regular, "Cascadia Mono", "Consolas");
 
         /// <summary>Screen DPI scale (the app is system-DPI aware, so this is fixed for its lifetime).</summary>
         public static readonly float Scale = GetScale();
@@ -49,6 +56,21 @@ namespace PulsePing
         public static string Ms(double ms)
         {
             return (ms < 10 ? ms.ToString("0.0") : ms.ToString("0")) + " ms";
+        }
+
+        public static void MsParts(double ms, out string num, out string unit)
+        {
+            num = ms < 10 ? ms.ToString("0.0") : ms.ToString("0");
+            unit = "ms";
+        }
+
+        public static void StyleMenu(ContextMenuStrip menu)
+        {
+            if (menu == null) return;
+            menu.Renderer = new Controls.DarkMenuRenderer();
+            menu.BackColor = Panel;
+            menu.ForeColor = Text;
+            menu.Font = UiFont;
         }
 
         public static int Px(float logical)
