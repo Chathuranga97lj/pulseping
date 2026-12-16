@@ -1,4 +1,4 @@
-// A small tile showing one statistic (title on top, value below).
+// A rounded tile showing one statistic (small title on top, value below).
 
 using System.Drawing;
 using System.Windows.Forms;
@@ -30,15 +30,18 @@ namespace PulsePing.Controls
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.Clear(Theme.Panel);
-            using (Pen p = new Pen(Theme.Border)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
-            int split = (int)(Height * 0.40);
+            Color outside = Parent != null ? Parent.BackColor : Theme.Bg;
+            Theme.DrawCard(g, ClientRectangle, outside, Theme.Panel, Theme.Border, Theme.Px(8));
+
+            int pad = Theme.Px(12);
+            int titleH = Theme.TileTitleFont.Height;
             TextRenderer.DrawText(g, title.ToUpperInvariant(), Theme.TileTitleFont,
-                new Rectangle(0, 2, Width, split), Theme.Dim,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.Bottom | TextFormatFlags.NoPrefix);
+                new Rectangle(pad, Theme.Px(10), Width - 2 * pad, titleH), Theme.Dim,
+                TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix);
+            int top = Theme.Px(10) + titleH;
             TextRenderer.DrawText(g, value, Theme.TileValueFont,
-                new Rectangle(0, split, Width, Height - split - 2), valueColor,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                new Rectangle(pad - Theme.Px(1), top, Width - 2 * pad, Height - top - Theme.Px(6)), valueColor,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }
     }
 }

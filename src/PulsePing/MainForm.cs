@@ -149,13 +149,18 @@ namespace PulsePing
 
         // ---------- UI construction
 
+        // Layout follows an 8 px grid (in 96-DPI units; the form scales it for the screen):
+        // 24 px window margins, 32 px tall fields, 8 px between related items, 16 px between groups.
+        Card addressCard, logCard;
+        Label lblTargetCaption, lblIntervalCaption, lblModeCaption;
+
         void BuildUi()
         {
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "PulsePing " + AppVersion + " — Network Keep-Alive";
-            ClientSize = new Size(660, 660);
+            ClientSize = new Size(688, 700);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -168,72 +173,70 @@ namespace PulsePing
             title.Text = "PulsePing";
             title.Font = Theme.HeaderFont;
             title.AutoSize = true;
-            title.Location = new Point(14, 8);
+            title.Location = new Point(20, 14);
             Controls.Add(title);
 
             Label sub = new Label();
             sub.Text = "Keeps your connection awake with lightweight periodic requests";
             sub.ForeColor = Theme.Dim;
             sub.AutoSize = true;
-            sub.Location = new Point(17, 44);
+            sub.Location = new Point(24, 52);
             Controls.Add(sub);
 
-            lblStatus = new Label();
-            lblStatus.TextAlign = ContentAlignment.MiddleCenter;
-            lblStatus.BackColor = Theme.Panel;
-            lblStatus.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-            lblStatus.Location = new Point(470, 16);
-            lblStatus.Size = new Size(174, 30);
+            lblStatus = new StatusPill();
+            lblStatus.Font = Theme.LabelFont;
+            lblStatus.Location = new Point(520, 24);
+            lblStatus.Size = new Size(144, 32);
             Controls.Add(lblStatus);
 
             // row 1: target preset + the address it probes (editable for custom slots)
-            Controls.Add(MakeLabel("Target", 16, 84));
-            cboTarget = new ComboBox();
-            cboTarget.DropDownStyle = ComboBoxStyle.DropDownList;
-            StyleCombo(cboTarget);
-            cboTarget.DrawMode = DrawMode.OwnerDrawFixed;
-            cboTarget.ItemHeight = Theme.UiFont.Height + 8;
+            lblTargetCaption = MakeLabel("Target", 24, 102);
+            Controls.Add(lblTargetCaption);
+            DarkComboBox target = new DarkComboBox();
+            target.CustomDraw = true;
+            cboTarget = target;
             cboTarget.MaxDropDownItems = TargetPreset.All.Count;
             cboTarget.Items.AddRange(TargetPreset.All.ToArray());
             cboTarget.DrawItem += DrawTargetItem;
-            cboTarget.Location = new Point(90, 80);
-            cboTarget.Size = new Size(190, 24);
+            cboTarget.Location = new Point(96, 96);
+            cboTarget.Width = 208;
             Controls.Add(cboTarget);
 
+            addressCard = new Card();
+            addressCard.Radius = 4;
+            addressCard.Interactive = true;
+            addressCard.Location = new Point(312, 96);
+            addressCard.Size = new Size(352, 32);
             txtAddress = new TextBox();
-            txtAddress.BorderStyle = BorderStyle.FixedSingle;
+            txtAddress.BorderStyle = BorderStyle.None;
             txtAddress.BackColor = Theme.Panel;
             txtAddress.ForeColor = Theme.Text;
-            txtAddress.Location = new Point(288, 81);
-            txtAddress.Size = new Size(356, 24);
-            Controls.Add(txtAddress);
+            txtAddress.Location = new Point(10, 8);
+            txtAddress.Width = 332;
+            addressCard.Controls.Add(txtAddress);
+            Controls.Add(addressCard);
 
             // row 2: interval + mode + start
-            Controls.Add(MakeLabel("Interval", 16, 120));
-            cboInterval = new ComboBox();
-            cboInterval.DropDownStyle = ComboBoxStyle.DropDownList;
-            StyleCombo(cboInterval);
+            lblIntervalCaption = MakeLabel("Interval", 24, 142);
+            Controls.Add(lblIntervalCaption);
+            cboInterval = new DarkComboBox();
             cboInterval.Items.AddRange(IntervalNames);
-            cboInterval.Location = new Point(90, 116);
-            cboInterval.Size = new Size(150, 24);
+            cboInterval.Location = new Point(96, 136);
+            cboInterval.Width = 160;
             Controls.Add(cboInterval);
 
-            Controls.Add(MakeLabel("Mode", 252, 120));
-            cboMode = new ComboBox();
-            cboMode.DropDownStyle = ComboBoxStyle.DropDownList;
-            StyleCombo(cboMode);
+            lblModeCaption = MakeLabel("Mode", 272, 142);
+            Controls.Add(lblModeCaption);
+            cboMode = new DarkComboBox();
             cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping" });
-            cboMode.Location = new Point(296, 116);
-            cboMode.Size = new Size(124, 24);
+            cboMode.Location = new Point(320, 136);
+            cboMode.Width = 136;
             Controls.Add(cboMode);
 
-            btnStart = new Button();
-            btnStart.FlatStyle = FlatStyle.Flat;
-            btnStart.FlatAppearance.BorderSize = 0;
-            btnStart.Font = new Font("Segoe UI Semibold", 10f);
-            btnStart.Location = new Point(436, 112);
-            btnStart.Size = new Size(208, 34);
-            btnStart.Cursor = Cursors.Hand;
+            btnStart = new FlatButton();
+            btnStart.Font = Theme.ButtonFont;
+            btnStart.Location = new Point(472, 136);
+            btnStart.Size = new Size(192, 32);
             btnStart.Click += delegate { Toggle(); };
             Controls.Add(btnStart);
 
@@ -241,11 +244,11 @@ namespace PulsePing
             lblHint.ForeColor = Theme.Dim;
             lblHint.Font = Theme.SmallFont;
             lblHint.AutoSize = false;
-            lblHint.Location = new Point(16, 152);
-            lblHint.Size = new Size(628, 18);
+            lblHint.Location = new Point(24, 176);
+            lblHint.Size = new Size(640, 16);
             Controls.Add(lblHint);
 
-            // stat tiles
+            // stat tiles: six across, 8 px apart
             tLast = new StatTile("Last");
             tAvg = new StatTile("Average");
             tMin = new StatTile("Min");
@@ -255,8 +258,8 @@ namespace PulsePing
             StatTile[] tiles = { tLast, tAvg, tMin, tMax, tJitter, tLoss };
             for (int i = 0; i < tiles.Length; i++)
             {
-                tiles[i].Location = new Point(16 + i * 106, 178);
-                tiles[i].Size = new Size(98, 62);
+                tiles[i].Location = new Point(24 + i * 108, 200);
+                tiles[i].Size = new Size(100, 72);
                 Controls.Add(tiles[i]);
             }
 
@@ -264,37 +267,45 @@ namespace PulsePing
             lblTotals.ForeColor = Theme.Dim;
             lblTotals.Font = Theme.SmallFont;
             lblTotals.AutoSize = false;
-            lblTotals.Location = new Point(16, 248);
-            lblTotals.Size = new Size(628, 18);
+            lblTotals.Location = new Point(24, 282);
+            lblTotals.Size = new Size(640, 16);
             Controls.Add(lblTotals);
 
             graph = new LatencyGraph();
             graph.Capacity = WindowSize;
-            graph.Location = new Point(16, 270);
-            graph.Size = new Size(628, 170);
+            graph.Location = new Point(24, 304);
+            graph.Size = new Size(640, 160);
             Controls.Add(graph);
 
+            logCard = new Card();
+            logCard.Title = "Activity";
+            logCard.Note = "Right-click to copy or clear";
+            logCard.Location = new Point(24, 480);
+            logCard.Size = new Size(640, 128);
             lstLog = new ListBox();
             lstLog.BorderStyle = BorderStyle.None;
             lstLog.BackColor = Theme.Panel;
             lstLog.ForeColor = Theme.Text;
             lstLog.Font = Theme.MonoFont;
             lstLog.DrawMode = DrawMode.OwnerDrawFixed;
-            lstLog.ItemHeight = Theme.MonoFont.Height + 3;
+            lstLog.ItemHeight = Theme.MonoFont.Height + Theme.Px(5);
             lstLog.IntegralHeight = false;
-            lstLog.Location = new Point(16, 450);
-            lstLog.Size = new Size(628, 130);
+            lstLog.Location = new Point(4, 32);
+            lstLog.Size = new Size(630, 90);
             lstLog.DrawItem += DrawLogItem;
+            lstLog.HandleCreated += delegate { Theme.UseDarkScrollBars(lstLog.Handle); };
             ContextMenuStrip logMenu = new ContextMenuStrip();
             logMenu.Items.Add("Copy log", null, delegate { CopyLog(); });
             logMenu.Items.Add("Clear log", null, delegate { lstLog.Items.Clear(); });
             lstLog.ContextMenuStrip = logMenu;
-            Controls.Add(lstLog);
+            logCard.ContextMenuStrip = logMenu;
+            logCard.Controls.Add(lstLog);
+            Controls.Add(logCard);
 
-            chkTray = MakeCheck("Minimize to tray on close", 16, 594);
-            chkStartup = MakeCheck("Start with Windows (runs in tray)", 300, 594);
-            chkAuto = MakeCheck("Start pinging when the app opens", 16, 622);
-            chkAwake = MakeCheck("Keep PC awake while running", 300, 622);
+            chkTray = MakeCheck("Minimize to tray on close", 24, 624);
+            chkStartup = MakeCheck("Start with Windows (runs in tray)", 344, 624);
+            chkAuto = MakeCheck("Start pinging when the app opens", 24, 652);
+            chkAwake = MakeCheck("Keep PC awake while running", 344, 652);
 
             ResumeLayout(false);
             PerformLayout();
@@ -317,6 +328,39 @@ namespace PulsePing
             chkStartup.CheckedChanged += delegate { OnStartupChanged(); };
         }
 
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Theme.UseDarkTitleBar(Handle);
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            AlignRows();
+        }
+
+        /// <summary>
+        /// Drop-down lists size themselves from their font, so once the form has been scaled for the
+        /// screen DPI, line the other controls of each row up with them.
+        /// </summary>
+        void AlignRows()
+        {
+            int h = cboTarget.Height;
+            addressCard.SetBounds(addressCard.Left, cboTarget.Top, addressCard.Width, h);
+            txtAddress.SetBounds(Theme.Px(10), (h - txtAddress.Height) / 2,
+                addressCard.Width - Theme.Px(20), txtAddress.Height);
+            btnStart.SetBounds(btnStart.Left, cboInterval.Top, btnStart.Width, cboInterval.Height);
+            CenterOn(lblTargetCaption, cboTarget);
+            CenterOn(lblIntervalCaption, cboInterval);
+            CenterOn(lblModeCaption, cboMode);
+        }
+
+        static void CenterOn(Control c, Control anchor)
+        {
+            c.Top = anchor.Top + (anchor.Height - c.Height) / 2;
+        }
+
         Label MakeLabel(string text, int x, int y)
         {
             Label l = new Label();
@@ -329,20 +373,13 @@ namespace PulsePing
 
         CheckBox MakeCheck(string text, int x, int y)
         {
-            CheckBox c = new CheckBox();
+            CheckBox c = new DarkCheckBox();
             c.Text = text;
             c.AutoSize = true;
             c.ForeColor = Theme.Text;
             c.Location = new Point(x, y);
             Controls.Add(c);
             return c;
-        }
-
-        static void StyleCombo(ComboBox c)
-        {
-            c.FlatStyle = FlatStyle.Flat;
-            c.BackColor = Theme.Panel;
-            c.ForeColor = Theme.Text;
         }
 
         void BuildTray()
@@ -520,7 +557,7 @@ namespace PulsePing
             Graphics g = e.Graphics;
             float s = g.DpiX / 96f;
 
-            using (SolidBrush bg = new SolidBrush(selected ? Theme.Border : Theme.Panel))
+            using (SolidBrush bg = new SolidBrush(selected ? Theme.Selection : Theme.Panel))
                 g.FillRectangle(bg, e.Bounds);
 
             // divider between groups (Global / Sri Lanka / Custom)
@@ -663,13 +700,14 @@ namespace PulsePing
 
         void UpdateRunningUi()
         {
-            btnStart.Text = running ? "■   Stop" : "▶   Start";
+            btnStart.Text = running ? "Stop" : "Start";
+            ((FlatButton)btnStart).Glyph = running ? ButtonGlyph.Stop : ButtonGlyph.Play;
             btnStart.BackColor = running ? Theme.Bad : Theme.Accent;
-            btnStart.ForeColor = running ? Color.White : Color.Black;
+            btnStart.ForeColor = running ? Color.White : Theme.Bg;
             miToggle.Text = running ? "Stop" : "Start";
-            if (!running) SetStatus("●  STOPPED", Theme.Dim);
-            else if (consecutiveFails >= 3) SetStatus("●  CONNECTION LOST", Theme.Bad);
-            else SetStatus("●  RUNNING", Theme.Good);
+            if (!running) SetStatus("STOPPED", Theme.Dim);
+            else if (consecutiveFails >= 3) SetStatus("CONNECTION LOST", Theme.Bad);
+            else SetStatus("RUNNING", Theme.Good);
         }
 
         void SetStatus(string text, Color c)
@@ -836,7 +874,8 @@ namespace PulsePing
             using (SolidBrush bg = new SolidBrush(Theme.Panel)) e.Graphics.FillRectangle(bg, e.Bounds);
             if (e.Index < 0 || e.Index >= lstLog.Items.Count) return;
             LogEntry le = (LogEntry)lstLog.Items[e.Index];
-            Rectangle r = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height);
+            int pad = Theme.Px(8);
+            Rectangle r = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, e.Bounds.Width - pad, e.Bounds.Height);
             TextRenderer.DrawText(e.Graphics, le.Text, lstLog.Font, r, le.Color,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         }

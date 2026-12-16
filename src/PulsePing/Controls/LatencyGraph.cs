@@ -1,4 +1,5 @@
-// Live latency graph. Failed probes are drawn as red bars.
+// Live latency graph on a rounded card: a smoothed line with a gradient fill.
+// Failed probes are drawn as red bars.
 
 using System;
 using System.Collections.Generic;
@@ -10,6 +11,8 @@ namespace PulsePing.Controls
 {
     public class LatencyGraph : Control
     {
+        const float Tension = 0.4f;   // 0 = straight segments; small values keep peaks honest
+
         List<double> data = new List<double>();
         public int Capacity = 120;
 
@@ -36,29 +39,29 @@ namespace PulsePing.Controls
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.Clear(Theme.Panel);
-            using (Pen p = new Pen(Theme.Border)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+            Color outside = Parent != null ? Parent.BackColor : Theme.Bg;
+            Theme.DrawCard(g, ClientRectangle, outside, Theme.Panel, Theme.Border, Theme.Px(8));
 
-            float s = g.DpiX / 96f;
-            int padL = (int)(52 * s), padR = (int)(12 * s), padT = (int)(12 * s), padB = (int)(12 * s);
+            float s = Theme.Scale;
+            int padL = (int)(56 * s), padR = (int)(16 * s), padT = (int)(16 * s), padB = (int)(16 * s);
             Rectangle plot = new Rectangle(padL, padT, Width - padL - padR, Height - padT - padB);
             if (plot.Width < 10 || plot.Height < 10) return;
 
             double max = 40;
-            foreach (double v in data) if (!double.IsNaN(v) && v > max) max = v;
+            if (data != null)
+                foreach (double v in data) if (!double.IsNaN(v) && v > max) max = v;
             max = NiceCeil(max * 1.15);
 
             // grid + y labels
-            using (Pen grid = new Pen(Theme.Border))
+            using (Pen grid = new Pen(Theme.Grid))
             {
-                grid.DashStyle = DashStyle.Dot;
                 for (int i = 0; i <= 4; i++)
                 {
                     int y = plot.Bottom - (int)Math.Round(plot.Height * i / 4.0);
                     g.DrawLine(grid, plot.Left, y, plot.Right, y);
                     string lbl = ((int)(max * i / 4)).ToString() + " ms";
                     TextRenderer.DrawText(g, lbl, Theme.SmallFont,
-                        new Rectangle(0, y - (int)(9 * s), padL - (int)(6 * s), (int)(18 * s)), Theme.Dim,
+                        new Rectangle(0, y - (int)(9 * s), padL - (int)(10 * s), (int)(18 * s)), Theme.Dim,
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 }
             }
@@ -71,28 +74,37 @@ namespace PulsePing.Controls
             }
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             float step = plot.Width / (float)Math.Max(1, Capacity - 1);
             int n = data.Count;
 
             // failure bars
-            using (SolidBrush fail = new SolidBrush(Color.FromArgb(70, Theme.Bad)))
+            using (SolidBrush fail = new SolidBrush(Color.FromArgb(60, Theme.Bad)))
+            using (SolidBrush cap = new SolidBrush(Theme.Bad))
             {
                 for (int i = 0; i < n; i++)
                 {
                     if (!double.IsNaN(data[i])) continue;
                     float x = plot.Right - (n - 1 - i) * step;
-                    float w = Math.Max(2f * s, step);
+                    float w = Math.Max(3f * s, step * 0.8f);
                     g.FillRectangle(fail, x - w / 2, plot.Top, w, plot.Height);
+                    g.FillRectangle(cap, x - w / 2, plot.Top, w, 2f * s);
                 }
             }
 
-            // line segments (broken at failures) with soft fill underneath
+            // smoothed line segments (broken at failures) with a gradient fill underneath;
+            // clipped to the plot so the curve never overshoots below zero or past the edges
+            Region oldClip = g.Clip;
+            g.SetClip(new Rectangle(plot.Left, plot.Top - (int)(6 * s), plot.Width + (int)(6 * s), plot.Height + (int)(6 * s)));
             List<PointF> seg = new List<PointF>();
-            using (LinearGradientBrush fill = new LinearGradientBrush(plot,
-                       Color.FromArgb(80, Theme.Accent), Color.FromArgb(0, Theme.Accent), LinearGradientMode.Vertical))
+            using (LinearGradientBrush fill = new LinearGradientBrush(
+                       new Rectangle(plot.Left, plot.Top - 1, plot.Width, plot.Height + 2),
+                       Color.FromArgb(90, Theme.Accent), Color.FromArgb(0, Theme.Accent), LinearGradientMode.Vertical))
             using (Pen line = new Pen(Theme.Accent, 2f * s))
             {
                 line.LineJoin = LineJoin.Round;
+                line.StartCap = LineCap.Round;
+                line.EndCap = LineCap.Round;
                 for (int i = 0; i <= n; i++)
                 {
                     bool end = i == n || double.IsNaN(data[i]);
@@ -105,28 +117,41 @@ namespace PulsePing.Controls
                     }
                     if (seg.Count >= 2)
                     {
-                        List<PointF> poly = new List<PointF>(seg);
-                        poly.Add(new PointF(seg[seg.Count - 1].X, plot.Bottom));
-                        poly.Add(new PointF(seg[0].X, plot.Bottom));
-                        g.FillPolygon(fill, poly.ToArray());
-                        g.DrawLines(line, seg.ToArray());
+                        PointF[] pts = seg.ToArray();
+                        using (GraphicsPath area = new GraphicsPath())
+                        {
+                            area.AddCurve(pts, Tension);
+                            area.AddLine(pts[pts.Length - 1].X, pts[pts.Length - 1].Y, pts[pts.Length - 1].X, plot.Bottom);
+                            area.AddLine(pts[pts.Length - 1].X, plot.Bottom, pts[0].X, plot.Bottom);
+                            area.CloseFigure();
+                            g.FillPath(fill, area);
+                        }
+                        g.DrawCurve(line, pts, Tension);
                     }
                     else if (seg.Count == 1)
                     {
-                        g.FillEllipse(Brushes.White, seg[0].X - 2 * s, seg[0].Y - 2 * s, 4 * s, 4 * s);
+                        using (SolidBrush dot = new SolidBrush(Theme.Accent))
+                            g.FillEllipse(dot, seg[0].X - 2.5f * s, seg[0].Y - 2.5f * s, 5 * s, 5 * s);
                     }
                     seg.Clear();
                 }
             }
+            g.Clip = oldClip;
 
-            // highlight latest point
+            // highlight the latest point with a soft halo
             double last = data[n - 1];
             if (!double.IsNaN(last))
             {
                 float y = plot.Bottom - (float)(Math.Min(last, max) / max * plot.Height);
-                float r = 4 * s;
-                using (SolidBrush b = new SolidBrush(Theme.ForLatency(last)))
-                    g.FillEllipse(b, plot.Right - r, y - r, 2 * r, 2 * r);
+                float x = plot.Right;
+                Color c = Theme.ForLatency(last);
+                float halo = 8 * s, r = 4 * s;
+                using (SolidBrush h = new SolidBrush(Color.FromArgb(60, c)))
+                    g.FillEllipse(h, x - halo, y - halo, 2 * halo, 2 * halo);
+                using (SolidBrush b = new SolidBrush(c))
+                    g.FillEllipse(b, x - r, y - r, 2 * r, 2 * r);
+                using (Pen ring = new Pen(Theme.Panel, 1.5f * s))
+                    g.DrawEllipse(ring, x - r, y - r, 2 * r, 2 * r);
             }
         }
     }
