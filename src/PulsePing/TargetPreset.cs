@@ -16,7 +16,7 @@ namespace PulsePing
         public readonly string Name;        // shown in the dropdown
         public readonly string Group;       // section header drawn above the first item of each group
         public readonly string HttpUrl;     // used in HTTP HEAD mode
-        public readonly string IcmpHost;    // used in ICMP Ping mode
+        public readonly string IcmpHost;    // used in ICMP Ping mode, and as IcmpHost:443 in TCP Connect mode
         public readonly Color Dot;          // colored dot in the dropdown
         public readonly int CustomSlot;     // 1-3 for "Custom URL n", 0 for built-in presets
 

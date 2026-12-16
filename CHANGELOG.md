@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- A third probe mode, **TCP Connect**, for game servers and hosts that block ping. It times a TCP handshake to `host:port`, `[IPv6]:port` or a URL's port (443 if none is given) and closes the connection at once. Presets use their HTTPS port 443. Failures show as "Connection refused", "Timed out" or "DNS lookup failed".
+- The tray tooltip now shows the probe mode (HTTP, ICMP or TCP).
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

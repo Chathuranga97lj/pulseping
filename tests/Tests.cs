@@ -18,6 +18,7 @@ namespace PulsePing.Tests
         {
             ToHost();
             ToUrl();
+            ToPort();
             GatewayFailures();
             StartupCommand();
             Presets();
@@ -51,6 +52,26 @@ namespace PulsePing.Tests
             Equal("HTTPS://X.LK", Prober.ToUrl("  HTTPS://X.LK  "), "scheme check ignores case");
         }
 
+        static void ToPort()
+        {
+            Equal(27015, Prober.ToPort("1.2.3.4:27015"), "IPv4 with port");
+            Equal(7777, Prober.ToPort(" game.example.lk:7777/x "), "host name with port and path");
+            Equal(443, Prober.ToPort("game.example.lk"), "no port gives 443");
+            Equal(25565, Prober.ToPort("[::1]:25565"), "bracketed IPv6 with port");
+            Equal(443, Prober.ToPort("[2001:db8::1]"), "bracketed IPv6 without port gives 443");
+            Equal(443, Prober.ToPort("fe80::1"), "bare IPv6 is not read as a port");
+            Equal(443, Prober.ToPort("https://www.hutch.lk/path"), "https URL gives 443");
+            Equal(80, Prober.ToPort("http://example.com"), "http URL gives 80");
+            Equal(8443, Prober.ToPort("https://www.hutch.lk:8443/path"), "URL port is used");
+            Equal(8080, Prober.ToPort("http://[::1]:8080/"), "IPv6 URL port is used");
+            Equal(443, Prober.ToPort("host:99999"), "out-of-range port gives 443");
+            Equal(443, Prober.ToPort("host:abc"), "non-numeric port gives 443");
+            Equal(443, Prober.ToPort(null), "null gives 443");
+            Equal("1.2.3.4:27015", Prober.ToEndpoint("1.2.3.4:27015"), "endpoint keeps host:port");
+            Equal("www.google.com:443", Prober.ToEndpoint("www.google.com"), "endpoint adds 443");
+            Equal("[::1]:80", Prober.ToEndpoint("http://[::1]/"), "endpoint brackets IPv6");
+        }
+
         static void GatewayFailures()
         {
             foreach (int code in new[] { 407, 502, 504 })
@@ -80,6 +101,7 @@ namespace PulsePing.Tests
                 if (p.IsCustom) { custom++; continue; }
                 True(p.HttpUrl != null && p.HttpUrl.StartsWith("https://"), p.Name + " has an https URL");
                 True(!string.IsNullOrEmpty(p.IcmpHost) && p.IcmpHost.IndexOf('/') < 0, p.Name + " has a plain ICMP host");
+                Equal(Prober.ToHost(p.HttpUrl), p.IcmpHost, p.Name + " ICMP/TCP host matches its URL");
             }
             Equal(3, custom, "three custom slots");
             Equal(TargetPreset.DefaultId, TargetPreset.Find("no-such-id").Id, "unknown id falls back to the default");
@@ -95,6 +117,8 @@ namespace PulsePing.Tests
             Equal("https://www.hutch.lk", s.EffectiveTarget, "HTTP mode uses the preset URL");
             s.Mode = 1;
             Equal("www.hutch.lk", s.EffectiveTarget, "ICMP mode uses the preset host");
+            s.Mode = 2;
+            Equal("www.hutch.lk:443", s.EffectiveTarget, "TCP mode uses the preset host on port 443");
             s.TargetId = "custom2";
             s.Custom[1] = "  1.2.3.4:27015 ";
             Equal("1.2.3.4:27015", s.EffectiveTarget, "custom slot is trimmed");

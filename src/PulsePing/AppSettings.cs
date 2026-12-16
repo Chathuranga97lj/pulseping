@@ -9,7 +9,7 @@ namespace PulsePing
     {
         public string TargetId = TargetPreset.DefaultId;
         public string[] Custom = { "", "", "" };   // Custom URL 1-3
-        public int Mode = 0;            // 0 = HTTP HEAD, 1 = ICMP ping
+        public int Mode = 0;            // 0 = HTTP HEAD, 1 = ICMP ping, 2 = TCP connect
         public int IntervalMs = 5000;
         public int TimeoutMs = 3000;
         public bool MinimizeToTray = true;
@@ -28,7 +28,8 @@ namespace PulsePing
             {
                 TargetPreset p = Preset;
                 if (p.IsCustom) return (Custom[p.CustomSlot - 1] ?? "").Trim();
-                return Mode == 1 ? p.IcmpHost : p.HttpUrl;
+                if (Mode == 1) return p.IcmpHost;
+                return Mode == 2 ? p.IcmpHost + ":443" : p.HttpUrl;   // TCP: the preset's HTTPS port
             }
         }
 
@@ -64,7 +65,7 @@ namespace PulsePing
                         case "Custom2": s.Custom[1] = v; break;
                         case "Custom3": s.Custom[2] = v; break;
                         case "Target": legacyTarget = v; break;   // v1.0.0 settings
-                        case "Mode": if (int.TryParse(v, out n) && (n == 0 || n == 1)) s.Mode = n; break;
+                        case "Mode": if (int.TryParse(v, out n) && n >= 0 && n <= 2) s.Mode = n; break;
                         case "IntervalMs": if (int.TryParse(v, out n) && n >= 1000 && n <= 600000) s.IntervalMs = n; break;
                         case "TimeoutMs": if (int.TryParse(v, out n) && n >= 500 && n <= 30000) s.TimeoutMs = n; break;
                         case "MinimizeToTray": s.MinimizeToTray = v == "1"; break;
