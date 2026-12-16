@@ -38,6 +38,7 @@ namespace PulsePing.Tests
             Equal("www.hutch.lk", Prober.ToHost("https://www.hutch.lk"), "URL");
             Equal("www.hutch.lk", Prober.ToHost("https://www.hutch.lk:8443/path?q=1"), "URL with port and path");
             Equal("::1", Prober.ToHost("http://[::1]:80/x"), "IPv6 URL has no brackets");
+            Equal("2001:db8::1", Prober.ToHost("http://[2001:0db8:0:0:0:0:0:1]/"), "expanded IPv6 URL is compressed");
             Equal("8.8.8.8", Prober.ToHost("  8.8.8.8  "), "spaces are trimmed");
             Equal("www.google.com", Prober.ToHost("www.google.com/path"), "path is dropped");
             Equal("", Prober.ToHost(null), "null gives empty");

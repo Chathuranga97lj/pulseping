@@ -132,7 +132,15 @@ namespace PulsePing
         {
             t = (t ?? "").Trim();
             Uri u;
-            if (t.Contains("://") && Uri.TryCreate(t, UriKind.Absolute, out u)) return u.DnsSafeHost;   // no [ ] around IPv6
+            if (t.Contains("://") && Uri.TryCreate(t, UriKind.Absolute, out u))
+            {
+                string host = u.DnsSafeHost;
+                IPAddress address;
+                if (IPAddress.TryParse(host, out address) &&
+                    address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+                    return address.ToString();
+                return host;   // no [ ] around IPv6
+            }
             int slash = t.IndexOf('/');
             if (slash > 0) t = t.Substring(0, slash);
 
