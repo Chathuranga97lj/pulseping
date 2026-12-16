@@ -11,10 +11,12 @@ namespace PulsePing.Controls
 {
     public class LatencyGraph : Control
     {
-        const float Tension = 0.4f;   // 0 = straight segments; small values keep peaks honest
+        const float Tension = 0.15f;   // small tension keeps sharp gaming spikes honest without overshoot
 
         List<double> data = new List<double>();
+        List<double> gatewayData;
         public int Capacity = 120;
+        public double SpikeThresholdMs = 80;
 
         public LatencyGraph()
         {
@@ -25,7 +27,13 @@ namespace PulsePing.Controls
 
         public void SetData(List<double> d)
         {
+            SetData(d, null);
+        }
+
+        public void SetData(List<double> d, List<double> gw)
+        {
             data = d;
+            gatewayData = gw;
             Invalidate();
         }
 
@@ -50,6 +58,8 @@ namespace PulsePing.Controls
             double max = 40;
             if (data != null)
                 foreach (double v in data) if (!double.IsNaN(v) && v > max) max = v;
+            if (gatewayData != null)
+                foreach (double v in gatewayData) if (!double.IsNaN(v) && v > max) max = v;
             max = NiceCeil(max * 1.15);
 
             // grid + y labels
@@ -68,7 +78,7 @@ namespace PulsePing.Controls
 
             if (data == null || data.Count == 0)
             {
-                TextRenderer.DrawText(g, "Press Start to begin — latency will be graphed here", Theme.UiFont,
+                TextRenderer.DrawText(g, "Press Start to begin - latency will be graphed here", Theme.UiFont,
                     plot, Theme.Dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 return;
             }
@@ -96,6 +106,47 @@ namespace PulsePing.Controls
             // clipped to the plot so the curve never overshoots below zero or past the edges
             Region oldClip = g.Clip;
             g.SetClip(new Rectangle(plot.Left, plot.Top - (int)(6 * s), plot.Width + (int)(6 * s), plot.Height + (int)(6 * s)));
+
+            // dashed spike threshold line
+            if (SpikeThresholdMs > 0 && SpikeThresholdMs < max)
+            {
+                float ty = plot.Bottom - (float)(SpikeThresholdMs / max * plot.Height);
+                using (Pen tp = new Pen(Color.FromArgb(95, Theme.Warn), 1f * s))
+                {
+                    tp.DashStyle = DashStyle.Dash;
+                    g.DrawLine(tp, plot.Left, ty, plot.Right, ty);
+                }
+            }
+
+            // optional local router / gateway line drawn behind target curve
+            if (gatewayData != null && gatewayData.Count > 0)
+            {
+                int gn = gatewayData.Count;
+                List<PointF> gseg = new List<PointF>();
+                using (Pen gline = new Pen(Color.FromArgb(200, Theme.GatewayLine), 1.5f * s))
+                {
+                    gline.LineJoin = LineJoin.Round;
+                    gline.StartCap = LineCap.Round;
+                    gline.EndCap = LineCap.Round;
+                    for (int i = 0; i <= gn; i++)
+                    {
+                        bool end = i == gn || double.IsNaN(gatewayData[i]);
+                        if (!end)
+                        {
+                            float x = plot.Right - (gn - 1 - i) * step;
+                            float y = plot.Bottom - (float)(Math.Min(gatewayData[i], max) / max * plot.Height);
+                            gseg.Add(new PointF(x, y));
+                            continue;
+                        }
+                        if (gseg.Count >= 2) g.DrawCurve(gline, gseg.ToArray(), Tension);
+                        else if (gseg.Count == 1)
+                            using (SolidBrush gd = new SolidBrush(Theme.GatewayLine))
+                                g.FillEllipse(gd, gseg[0].X - 2f * s, gseg[0].Y - 2f * s, 4 * s, 4 * s);
+                        gseg.Clear();
+                    }
+                }
+            }
+
             List<PointF> seg = new List<PointF>();
             using (LinearGradientBrush fill = new LinearGradientBrush(
                        new Rectangle(plot.Left, plot.Top - 1, plot.Width, plot.Height + 2),
@@ -137,6 +188,39 @@ namespace PulsePing.Controls
                 }
             }
             g.Clip = oldClip;
+
+            // highlight spike points above threshold
+            if (SpikeThresholdMs > 0)
+            {
+                using (SolidBrush sb = new SolidBrush(Theme.Orange))
+                {
+                    for (int i = 0; i < n; i++)
+                    {
+                        double v = data[i];
+                        if (double.IsNaN(v) || v <= SpikeThresholdMs) continue;
+                        float sx = plot.Right - (n - 1 - i) * step;
+                        float sy = plot.Bottom - (float)(Math.Min(v, max) / max * plot.Height);
+                        g.FillEllipse(sb, sx - 2.5f * s, sy - 2.5f * s, 5 * s, 5 * s);
+                    }
+                }
+            }
+
+            // legend when router/gateway monitoring is active
+            if (gatewayData != null && gatewayData.Count > 0)
+            {
+                int lx = plot.Left + (int)(8 * s);
+                int ly = plot.Top + (int)(4 * s);
+                int dr = (int)(3 * s);
+                using (SolidBrush tb = new SolidBrush(Theme.Accent))
+                    g.FillEllipse(tb, lx, ly + (int)(4 * s), dr * 2, dr * 2);
+                TextRenderer.DrawText(g, "Target", Theme.SmallFont, new Point(lx + (int)(10 * s), ly), Theme.Dim,
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                int rx = lx + (int)(56 * s);
+                using (SolidBrush rb = new SolidBrush(Theme.GatewayLine))
+                    g.FillEllipse(rb, rx, ly + (int)(4 * s), dr * 2, dr * 2);
+                TextRenderer.DrawText(g, "Router", Theme.SmallFont, new Point(rx + (int)(10 * s), ly), Theme.Dim,
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            }
 
             // highlight the latest point with a soft halo
             double last = data[n - 1];

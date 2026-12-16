@@ -23,6 +23,7 @@ namespace PulsePing
         public static readonly Color Warn = Color.FromArgb(255, 196, 60);
         public static readonly Color Orange = Color.FromArgb(255, 140, 60);
         public static readonly Color Bad = Color.FromArgb(240, 82, 82);
+        public static readonly Color GatewayLine = Color.FromArgb(168, 130, 255);
 
         // Segoe UI Variable ships with Windows 11; Windows 10 falls back to Segoe UI.
         public static readonly Font UiFont = MakeFont(9f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI");
@@ -39,9 +40,10 @@ namespace PulsePing
 
         public static Color ForLatency(double ms)
         {
-            if (ms < 80) return Good;
-            if (ms < 150) return Warn;
-            return Orange;
+            if (ms < 50) return Good;
+            if (ms < 100) return Warn;
+            if (ms < 160) return Orange;
+            return Bad;
         }
 
         public static string Ms(double ms)

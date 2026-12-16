@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -18,21 +19,37 @@ namespace PulsePing
     {
         [DllImport("kernel32.dll")]
         static extern uint SetThreadExecutionState(uint esFlags);
+        [DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr hIcon);
         const uint ES_CONTINUOUS = 0x80000000;
         const uint ES_SYSTEM_REQUIRED = 0x00000001;
 
-        static readonly int[] IntervalValues = { 1000, 2000, 5000, 10000, 15000, 30000, 60000 };
+        static readonly int[] IntervalValues = { 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000 };
         static readonly string[] IntervalNames =
         {
-            "1 s   (Turbo)", "2 s", "5 s   (Recommended)", "10 s", "15 s", "30 s", "60 s   (Light)"
+            "0.5 s (Gaming)", "1 s   (Turbo)", "2 s", "5 s   (Recommended)", "10 s", "15 s", "30 s", "60 s   (Light)"
         };
         static readonly string AppVersion = "v" + Application.ProductVersion;
 
         const int WindowSize = 120;
         const int MaxLogLines = 300;
+        const int MaxCsvRows = 5000;
+
+        struct CsvRow
+        {
+            public DateTime Time;
+            public bool Ok;
+            public double Ms;
+            public bool HasGw;
+            public bool GwOk;
+            public double GwMs;
+            public string Info;
+        }
 
         readonly AppSettings settings;
         readonly List<double> window = new List<double>();
+        readonly List<double> gwWindow = new List<double>();
+        readonly List<CsvRow> csvRows = new List<CsvRow>();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         SynchronizationContext ui;
 
@@ -45,15 +62,19 @@ namespace PulsePing
         ComboBox cboTarget, cboMode, cboInterval;
         TextBox txtAddress;
         string activeTarget;          // address being probed while running
-        int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP)
+        string activeResolvedIp;      // cached DNS IP for the current run
+        string activeGatewayIp;       // detected default router IP (if MonitorGateway is on)
+        string activeConnType;        // Wi-Fi / Ethernet / Network
+        int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP, 2 = TCP)
         int runId;                    // bumped on every start so late results from a previous run are ignored
         int busyRun;                  // run id of the probe in flight, 0 if none
-        Button btnStart;
+        Button btnStart, btnRegions, btnMini;
         Label lblStatus, lblTotals, lblHint;
-        StatTile tLast, tAvg, tMin, tMax, tJitter, tLoss;
+        StatTile tLast, tAvg, tP95, tJitter, tSpikes, tLoss;
         LatencyGraph graph;
         ListBox lstLog;
-        CheckBox chkTray, chkStartup, chkAuto, chkAwake;
+        CheckBox chkTray, chkStartup, chkAuto, chkAwake, chkGateway;
+        MiniForm miniForm;
         NotifyIcon tray;
         ToolStripMenuItem miToggle, miTargets;
         Icon icoIdle, icoOk, icoBad, appIcon;
@@ -141,7 +162,11 @@ namespace PulsePing
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // static event: must unsubscribe
+            if (miniForm != null) { miniForm.Close(); miniForm.Dispose(); miniForm = null; }
             if (tray != null) tray.Dispose();
+            if (icoIdle != null) { DestroyIcon(icoIdle.Handle); icoIdle.Dispose(); }
+            if (icoOk != null) { DestroyIcon(icoOk.Handle); icoOk.Dispose(); }
+            if (icoBad != null) { DestroyIcon(icoBad.Handle); icoBad.Dispose(); }
             base.OnFormClosed(e);
         }
 
@@ -164,8 +189,8 @@ namespace PulsePing
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "PulsePing " + AppVersion + " — Network Keep-Alive";
-            ClientSize = new Size(688, 664);   // fits a 1366x768 screen at 100% scaling
+            Text = "PulsePing " + AppVersion + " - Network Keep-Alive";
+            ClientSize = new Size(688, 692);   // fits a 1366x768 screen at 100% scaling
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -187,6 +212,26 @@ namespace PulsePing
             sub.AutoSize = true;
             sub.Location = new Point(24, 52);
             Controls.Add(sub);
+
+            btnMini = new FlatButton();
+            btnMini.Text = "Mini";
+            btnMini.Font = Theme.SmallFont;
+            btnMini.BackColor = Theme.Panel;
+            btnMini.ForeColor = Theme.Text;
+            btnMini.Location = new Point(370, 24);
+            btnMini.Size = new Size(64, 32);
+            btnMini.Click += delegate { ToggleMini(); };
+            Controls.Add(btnMini);
+
+            btnRegions = new FlatButton();
+            btnRegions.Text = "Regions";
+            btnRegions.Font = Theme.SmallFont;
+            btnRegions.BackColor = Theme.Panel;
+            btnRegions.ForeColor = Theme.Text;
+            btnRegions.Location = new Point(440, 24);
+            btnRegions.Size = new Size(74, 32);
+            btnRegions.Click += delegate { OpenRegionCheck(); };
+            Controls.Add(btnRegions);
 
             lblStatus = new StatusPill();
             lblStatus.Font = Theme.LabelFont;
@@ -233,7 +278,7 @@ namespace PulsePing
             lblModeCaption = MakeLabel("Mode", 272, 142);
             Controls.Add(lblModeCaption);
             cboMode = new DarkComboBox();
-            cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping" });
+            cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping", "TCP Connect" });
             cboMode.Location = new Point(320, 136);
             cboMode.Width = 136;
             Controls.Add(cboMode);
@@ -255,12 +300,12 @@ namespace PulsePing
 
             // stat tiles: six across, 8 px apart
             tLast = new StatTile("Last");
-            tAvg = new StatTile("Average");
-            tMin = new StatTile("Min");
-            tMax = new StatTile("Max");
+            tAvg = new StatTile("Avg");
+            tP95 = new StatTile("P95");
             tJitter = new StatTile("Jitter");
+            tSpikes = new StatTile("Spikes");
             tLoss = new StatTile("Loss");
-            StatTile[] tiles = { tLast, tAvg, tMin, tMax, tJitter, tLoss };
+            StatTile[] tiles = { tLast, tAvg, tP95, tJitter, tSpikes, tLoss };
             for (int i = 0; i < tiles.Length; i++)
             {
                 tiles[i].Location = new Point(24 + i * 108, 200);
@@ -301,6 +346,7 @@ namespace PulsePing
             lstLog.HandleCreated += delegate { Theme.UseDarkScrollBars(lstLog.Handle); };
             ContextMenuStrip logMenu = new ContextMenuStrip();
             logMenu.Items.Add("Copy log", null, delegate { CopyLog(); });
+            logMenu.Items.Add("Export CSV...", null, delegate { ExportCsv(); });
             logMenu.Items.Add("Clear log", null, delegate { lstLog.Items.Clear(); });
             lstLog.ContextMenuStrip = logMenu;
             logCard.ContextMenuStrip = logMenu;
@@ -311,6 +357,7 @@ namespace PulsePing
             chkStartup = MakeCheck("Start with Windows (runs in tray)", 344, 588);
             chkAuto = MakeCheck("Start pinging when the app opens", 24, 616);
             chkAwake = MakeCheck("Keep PC awake while running", 344, 616);
+            chkGateway = MakeCheck("Monitor local router (Wi-Fi vs ISP)", 24, 644);
 
             ResumeLayout(false);
             PerformLayout();
@@ -331,6 +378,17 @@ namespace PulsePing
             chkAuto.CheckedChanged += delegate { if (loading) return; settings.AutoStart = chkAuto.Checked; settings.Save(); };
             chkAwake.CheckedChanged += delegate { if (loading) return; settings.KeepAwake = chkAwake.Checked; settings.Save(); ApplyKeepAwake(); };
             chkStartup.CheckedChanged += delegate { OnStartupChanged(); };
+            chkGateway.CheckedChanged += delegate
+            {
+                if (loading) return;
+                settings.MonitorGateway = chkGateway.Checked;
+                settings.Save();
+                if (running)
+                {
+                    activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
+                    gwWindow.Clear();
+                }
+            };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -422,7 +480,7 @@ namespace PulsePing
 
             tray = new NotifyIcon();
             tray.Icon = icoIdle;
-            tray.Text = "PulsePing — stopped";
+            tray.Text = "PulsePing - stopped";
             tray.ContextMenuStrip = menu;
             tray.MouseClick += delegate (object s, MouseEventArgs e)
             {
@@ -473,6 +531,7 @@ namespace PulsePing
             chkTray.Checked = settings.MinimizeToTray;
             chkAuto.Checked = settings.AutoStart;
             chkAwake.Checked = settings.KeepAwake;
+            chkGateway.Checked = settings.MonitorGateway;
             chkStartup.Checked = StartupHelper.IsEnabled();
             loading = false;
 
@@ -619,7 +678,8 @@ namespace PulsePing
             if (running)
             {
                 timer.Interval = settings.IntervalMs;
-                Log("Interval changed to " + (settings.IntervalMs / 1000) + " s", Theme.Accent);
+                string iv = settings.IntervalMs < 1000 ? settings.IntervalMs + " ms" : (settings.IntervalMs / 1000) + " s";
+                Log("Interval changed to " + iv, Theme.Accent);
             }
         }
 
@@ -645,9 +705,13 @@ namespace PulsePing
             TargetPreset p = settings.Preset;
             if (p.IsCustom && settings.EffectiveTarget.Length == 0)
                 lblHint.Text = "Type a URL, host name, IP or game server address in the box, then press Enter.";
+            else if (p.Group == "Valorant")
+                lblHint.Text = "Valorant preset: TCP Connect or ICMP Ping at 0.5 s catches Wi-Fi/ISP spikes before you queue.";
             else if (p.Group == "Sri Lanka")
                 lblHint.Text = "Carrier preset: choose the operator of your SIM or router so the probes stay inside its network.";
-            else if (settings.Mode == 1)
+            else if (settings.Mode == Prober.ModeTcp)
+                lblHint.Text = "TCP Connect measures raw handshake RTT (works even when servers block ICMP ping).";
+            else if (settings.Mode == Prober.ModeIcmp)
                 lblHint.Text = "ICMP gives true ping times, but some networks and servers block it.";
             else
                 lblHint.Text = "HTTP HEAD asks only for headers (<1 KB per probe) and works on every network.";
@@ -686,6 +750,37 @@ namespace PulsePing
             else StartPinging();
         }
 
+        void ToggleMini()
+        {
+            if (miniForm == null || miniForm.IsDisposed)
+                miniForm = new MiniForm(delegate { ShowFromTray(); });
+            if (miniForm.Visible) miniForm.Hide();
+            else
+            {
+                StabilityStats st = StatsCalculator.Compute(window, settings.SpikeThresholdMs);
+                bool hasGw = !string.IsNullOrEmpty(activeGatewayIp) && gwWindow.Count > 0;
+                StabilityStats gw = hasGw ? StatsCalculator.Compute(gwWindow, 25.0) : new StabilityStats();
+                bool hasSample = window.Count > 0;
+                double lastV = hasSample ? window[window.Count - 1] : 0;
+                bool lastOk = hasSample && !double.IsNaN(lastV);
+                miniForm.UpdateState(lastOk ? lastV : 0, lastOk, hasSample, st, gw, hasGw, window);
+                miniForm.Show();
+            }
+        }
+
+        void OpenRegionCheck()
+        {
+            using (RegionCheckForm dlg = new RegionCheckForm())
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(dlg.SelectedPresetId))
+                {
+                    if (settings.Mode == Prober.ModeHttp) cboMode.SelectedIndex = Prober.ModeTcp;
+                    SelectPreset(dlg.SelectedPresetId);
+                    if (!running) StartPinging();
+                }
+            }
+        }
+
         void StartPinging()
         {
             CommitCustomAddress();
@@ -701,6 +796,9 @@ namespace PulsePing
             }
             activeTarget = t;
             activeMode = settings.Mode;
+            activeResolvedIp = null;
+            activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
+            activeConnType = Prober.DetectConnectionType();
             runId++;
 
             ResetStats();
@@ -710,9 +808,16 @@ namespace PulsePing
             timer.Start();
             ApplyKeepAwake();
             UpdateRunningUi();
-            Log("Started: " + settings.Preset.Name + " - " +
-                (settings.Mode == 1 ? "ICMP ping " + Prober.ToHost(t) : "HTTP HEAD " + Prober.ToUrl(t)) +
-                " every " + (settings.IntervalMs / 1000) + " s", Theme.Accent);
+            UpdateHint();
+
+            string modeDesc;
+            if (settings.Mode == Prober.ModeIcmp) modeDesc = "ICMP ping " + Prober.ToHost(t);
+            else if (settings.Mode == Prober.ModeTcp) modeDesc = "TCP connect " + t;
+            else modeDesc = "HTTP HEAD " + Prober.ToUrl(t);
+
+            string iv = settings.IntervalMs < 1000 ? settings.IntervalMs + " ms" : (settings.IntervalMs / 1000) + " s";
+            string gwMsg = !string.IsNullOrEmpty(activeGatewayIp) ? " (+ router " + activeGatewayIp + ")" : "";
+            Log("Started: " + settings.Preset.Name + " - " + modeDesc + " every " + iv + gwMsg, Theme.Accent);
             Probe();
         }
 
@@ -727,8 +832,9 @@ namespace PulsePing
             timer.Stop();
             ApplyKeepAwake();
             UpdateRunningUi();
+            UpdateHint();
             tray.Icon = icoIdle;
-            SetTrayText("PulsePing — stopped");
+            SetTrayText("PulsePing - stopped");
             if (log) Log("Stopped", Theme.Dim);
         }
 
@@ -775,29 +881,52 @@ namespace PulsePing
             busyRun = runId;
             int mode = activeMode;
             string target = activeTarget;
+            string resolvedIp = activeResolvedIp;
+            string gwIp = settings.MonitorGateway ? activeGatewayIp : null;
             int run = runId;
-            int timeout = settings.TimeoutMs;
+            int timeout = settings.IntervalMs <= 1000 ? Math.Min(settings.TimeoutMs, 1500) : settings.TimeoutMs;
 
-            Task.Run(() => Prober.Run(mode, target, timeout)).ContinueWith(t =>
+            Task.Run(() =>
             {
-                ProbeResult r;
-                if (t.IsFaulted)
+                string ip = resolvedIp;
+                if (string.IsNullOrEmpty(ip) && (mode == Prober.ModeIcmp || mode == Prober.ModeTcp))
                 {
-                    r = new ProbeResult();
-                    r.Time = DateTime.Now;
-                    r.Info = t.Exception != null ? t.Exception.GetBaseException().Message : "Unknown error";
+                    string h;
+                    int port;
+                    Prober.ParseHostPort(target, 443, out h, out port);
+                    ip = Prober.ResolveHost(h);
                 }
-                else r = t.Result;
+
+                Task<ProbeResult> gwTask = null;
+                if (!string.IsNullOrEmpty(gwIp))
+                {
+                    int gwTimeout = Math.Min(timeout, 1000);
+                    gwTask = Task.Run(() => Prober.Run(Prober.ModeIcmp, gwIp, gwTimeout, gwIp));
+                }
+
+                ProbeResult r = Prober.Run(mode, target, timeout, ip);
+                ProbeResult gwR = new ProbeResult();
+                bool hasGw = gwTask != null;
+                if (hasGw)
+                {
+                    try { gwR = gwTask.Result; }
+                    catch { gwR.Ok = false; }
+                }
 
                 ui.Post(delegate
                 {
                     if (busyRun == run) busyRun = 0;
-                    if (running && !exiting && run == runId) OnResult(r);
+                    if (running && !exiting && run == runId)
+                    {
+                        if (!string.IsNullOrEmpty(ip) && string.IsNullOrEmpty(activeResolvedIp))
+                            activeResolvedIp = ip;
+                        OnResult(r, gwR, hasGw);
+                    }
                 }, null);
             });
         }
 
-        void OnResult(ProbeResult r)
+        void OnResult(ProbeResult r, ProbeResult gwR, bool hasGw)
         {
             if (!r.Ok && DateTime.Now < wakeGraceUntil)
             {
@@ -832,82 +961,118 @@ namespace PulsePing
             }
             while (window.Count > WindowSize) window.RemoveAt(0);
 
-            UpdateStats(r);
-            graph.SetData(window);
+            if (hasGw)
+            {
+                gwWindow.Add(gwR.Ok ? gwR.Ms : double.NaN);
+                while (gwWindow.Count > WindowSize) gwWindow.RemoveAt(0);
+            }
+
+            csvRows.Add(new CsvRow
+            {
+                Time = r.Time,
+                Ok = r.Ok,
+                Ms = r.Ms,
+                HasGw = hasGw,
+                GwOk = gwR.Ok,
+                GwMs = gwR.Ms,
+                Info = r.Info
+            });
+            while (csvRows.Count > MaxCsvRows) csvRows.RemoveAt(0);
+
+            StabilityStats stats = StatsCalculator.Compute(window, settings.SpikeThresholdMs);
+            StabilityStats gwStats = hasGw ? StatsCalculator.Compute(gwWindow, 25.0) : new StabilityStats();
+
+            UpdateStats(r, stats, gwStats, hasGw);
+            graph.SpikeThresholdMs = stats.SpikeLimitMs;
+            graph.SetData(window, hasGw && gwWindow.Count > 0 ? gwWindow : null);
             UpdateRunningUi();
 
+            if (running && consecutiveFails < 3)
+            {
+                if (stats.Verdict == QueueVerdict.Stable) SetStatus("STABLE", Theme.Good);
+                else if (stats.Verdict == QueueVerdict.Spiky) SetStatus("SPIKY", Theme.Warn);
+                else if (stats.Verdict == QueueVerdict.Unstable) SetStatus("UNSTABLE", Theme.Bad);
+            }
+
+            string diag = StatsCalculator.Diagnose(stats, gwStats, hasGw, activeConnType);
+            if (diag.Length > 0) lblHint.Text = diag;
+
+            if (miniForm != null && miniForm.Visible)
+                miniForm.UpdateState(r.Ms, r.Ok, true, stats, gwStats, hasGw, window);
+
             string time = r.Time.ToString("HH:mm:ss");
+            string gwCol = hasGw ? ("  |  GW " + (gwR.Ok ? Theme.Ms(gwR.Ms) : "FAIL")) : "";
             if (r.Ok)
-                Log(time + "   " + Theme.Ms(r.Ms).PadLeft(9) + "   " + r.Info, Theme.Text);
+            {
+                Color lineCol = r.IsReconnect ? Theme.Dim : (r.Ms > stats.SpikeLimitMs && stats.OkCount >= 5 ? Theme.Warn : Theme.Text);
+                Log(time + "   " + Theme.Ms(r.Ms).PadLeft(9) + "   " + r.Info + gwCol, lineCol);
+            }
             else
-                Log(time + "   " + "FAILED".PadLeft(9) + "   " + r.Info, Theme.Bad);
+            {
+                Log(time + "   " + "FAILED".PadLeft(9) + "   " + r.Info + gwCol, Theme.Bad);
+            }
 
             tray.Icon = r.Ok ? icoOk : icoBad;
-            SetTrayText("PulsePing · " + settings.Preset.Name + " · " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
+            SetTrayText("PulsePing \u00b7 " + settings.Preset.Name + " \u00b7 " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
         }
 
         void ResetStats()
         {
             window.Clear();
+            gwWindow.Clear();
+            csvRows.Clear();
             totalSent = 0;
             totalFailed = 0;
             consecutiveFails = 0;
-            graph.SetData(window);
-            tLast.SetValue("—", Theme.Text);
-            tAvg.SetValue("—", Theme.Text);
-            tMin.SetValue("—", Theme.Text);
-            tMax.SetValue("—", Theme.Text);
-            tJitter.SetValue("—", Theme.Text);
-            tLoss.SetValue("—", Theme.Text);
-            lblTotals.Text = "Latency over the last " + WindowSize + " probes  ·  red bars are failed probes";
+            graph.SpikeThresholdMs = settings.SpikeThresholdMs;
+            graph.SetData(window, null);
+            tLast.SetValue("-", Theme.Text);
+            tAvg.SetValue("-", Theme.Text);
+            tP95.SetValue("-", Theme.Text);
+            tJitter.SetValue("-", Theme.Text);
+            tSpikes.SetValue("-", Theme.Text);
+            tLoss.SetValue("-", Theme.Text);
+            lblTotals.Text = "Latency over the last " + WindowSize + " probes  \u00b7  red bars are failed probes";
         }
 
-        void UpdateStats(ProbeResult last)
+        void UpdateStats(ProbeResult last, StabilityStats s, StabilityStats gw, bool hasGw)
         {
-            int ok = 0, fails = 0, jitterN = 0;
-            double sum = 0, min = double.MaxValue, max = 0, jitterSum = 0, prev = double.NaN;
-            foreach (double v in window)
-            {
-                if (double.IsNaN(v)) { fails++; prev = double.NaN; continue; }   // a failure breaks the jitter chain
-                ok++;
-                sum += v;
-                if (v < min) min = v;
-                if (v > max) max = v;
-                if (!double.IsNaN(prev)) { jitterSum += Math.Abs(v - prev); jitterN++; }
-                prev = v;
-            }
-
             if (last.Ok) tLast.SetValue(Theme.Ms(last.Ms), Theme.ForLatency(last.Ms));
             else tLast.SetValue("FAIL", Theme.Bad);
 
-            if (ok > 0)
+            if (s.OkCount > 0)
             {
-                double avg = sum / ok;
-                tAvg.SetValue(Theme.Ms(avg), Theme.ForLatency(avg));
-                tMin.SetValue(Theme.Ms(min), Theme.Text);
-                tMax.SetValue(Theme.Ms(max), Theme.Text);
+                tAvg.SetValue(Theme.Ms(s.Avg), Theme.ForLatency(s.Avg));
+                tP95.SetValue(Theme.Ms(s.P95), Theme.ForLatency(s.P95));
             }
             else
             {
-                // No successful probes left in the window: don't keep showing old numbers.
-                tAvg.SetValue("—", Theme.Text);
-                tMin.SetValue("—", Theme.Text);
-                tMax.SetValue("—", Theme.Text);
+                tAvg.SetValue("-", Theme.Text);
+                tP95.SetValue("-", Theme.Text);
             }
-            if (jitterN > 0)
+
+            if (s.OkCount > 1)
             {
-                double j = jitterSum / jitterN;
-                tJitter.SetValue((j < 10 ? j.ToString("0.0") : j.ToString("0")) + " ms",
-                    j < 10 ? Theme.Good : (j < 30 ? Theme.Warn : Theme.Orange));
+                tJitter.SetValue((s.Jitter < 10 ? s.Jitter.ToString("0.0") : s.Jitter.ToString("0")) + " ms",
+                    s.Jitter < 10 ? Theme.Good : (s.Jitter < 20 ? Theme.Warn : Theme.Orange));
             }
-            else tJitter.SetValue("—", Theme.Text);
+            else tJitter.SetValue("-", Theme.Text);
 
-            double loss = window.Count > 0 ? fails * 100.0 / window.Count : 0;
-            tLoss.SetValue(loss.ToString(loss < 10 ? "0.0" : "0") + " %",
-                loss == 0 ? Theme.Good : (loss < 5 ? Theme.Warn : Theme.Bad));
+            if (s.OkCount > 0)
+            {
+                tSpikes.SetValue(s.SpikeCount.ToString(),
+                    s.SpikeCount == 0 ? Theme.Good : (s.SpikeCount < 3 ? Theme.Warn : Theme.Bad));
+            }
+            else tSpikes.SetValue("-", Theme.Text);
 
-            lblTotals.Text = "Sent " + totalSent + "  ·  Failed " + totalFailed +
-                             "  ·  stats cover the last " + window.Count + " probes  ·  red bars are failed probes";
+            tLoss.SetValue(s.LossPercent.ToString(s.LossPercent < 10 ? "0.0" : "0") + " %",
+                s.LossPercent == 0 ? Theme.Good : (s.LossPercent < 2 ? Theme.Warn : Theme.Bad));
+
+            string minMax = s.OkCount > 0 ? ("Min " + Theme.Ms(s.Min) + "  \u00b7  Max " + Theme.Ms(s.Max) + "  \u00b7  ") : "";
+            string gwPart = hasGw && gw.OkCount > 0
+                ? ("Router " + Theme.Ms(gw.Avg) + " (" + gw.LossPercent.ToString("0") + "% loss)  \u00b7  ")
+                : "";
+            lblTotals.Text = minMax + gwPart + "Sent " + totalSent + "  \u00b7  Failed " + totalFailed;
         }
 
         // ---------- log
@@ -937,6 +1102,39 @@ namespace PulsePing
             StringBuilder sb = new StringBuilder();
             for (int i = lstLog.Items.Count - 1; i >= 0; i--) sb.AppendLine(lstLog.Items[i].ToString());
             try { Clipboard.SetText(sb.ToString()); } catch { }
+        }
+
+        void ExportCsv()
+        {
+            if (csvRows.Count == 0)
+            {
+                MessageBox.Show("No probe samples recorded yet.", "PulsePing", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (SaveFileDialog dlg = new SaveFileDialog())
+            {
+                dlg.Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*";
+                dlg.FileName = "pulseping-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    StringBuilder sb = new StringBuilder();
+                    sb.AppendLine("Timestamp,TargetOk,TargetMs,RouterOk,RouterMs,Info");
+                    foreach (CsvRow row in csvRows)
+                    {
+                        string tMs = row.Ok ? row.Ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "";
+                        string gOk = row.HasGw ? (row.GwOk ? "1" : "0") : "";
+                        string gMs = row.HasGw && row.GwOk ? row.GwMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "";
+                        string info = (row.Info ?? "").Replace("\"", "\"\"");
+                        sb.AppendLine(row.Time.ToString("yyyy-MM-dd HH:mm:ss") + "," + (row.Ok ? "1" : "0") + "," + tMs + "," + gOk + "," + gMs + ",\"" + info + "\"");
+                    }
+                    File.WriteAllText(dlg.FileName, sb.ToString(), Encoding.UTF8);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Could not export CSV:\n" + ex.Message, "PulsePing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
         }
     }
 }
