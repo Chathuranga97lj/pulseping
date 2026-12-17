@@ -59,6 +59,7 @@ namespace PulsePing.Controls
             else if (Interactive && hover) border = Theme.BorderHover;
             Color outside = Parent != null ? Parent.BackColor : Theme.Bg;
             Theme.DrawCard(e.Graphics, ClientRectangle, outside, BackColor, border, Radius * Theme.Scale);
+            base.OnPaint(e);   // raises Paint, so owners can draw on the card (the Regions column header)
 
             if (Title.Length == 0) return;
             int pad = Theme.Px(14);

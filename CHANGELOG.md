@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Light theme. A new **Theme** button picks System (the default, follows Windows' light/dark app mode, also while PulsePing is running), Light or Dark. The choice applies at once to the main window, Mini View, Regions window, menus and title bar, and is saved as `Theme=` in `settings.ini`. Older settings files without it use System.
 
+### Fixed
+- The Regions window's column header (Region, Avg, Jitter, Loss) was never drawn.
+
 ### Security
 - Windows now chooses the TLS version (TLS 1.2 or 1.3 on Windows 10/11). PulsePing no longer turns on the outdated TLS 1.0 and 1.1 itself.
 - The GitHub build runs with read-only permissions. Only the release job, which runs for version tags, can publish.
