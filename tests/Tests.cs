@@ -26,6 +26,8 @@ namespace PulsePing.Tests
             StartupCommand();
             Presets();
             EffectiveTarget();
+            StabilityStatsTests();
+            DiagnosisTests();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
@@ -138,11 +140,13 @@ namespace PulsePing.Tests
                 True(p.HttpUrl != null && p.HttpUrl.StartsWith("https://"), p.Name + " has an https URL");
                 True(!string.IsNullOrEmpty(p.IcmpHost) && p.IcmpHost.IndexOf('/') < 0, p.Name + " has a plain ICMP host");
                 Equal(Prober.ToHost(p.HttpUrl), p.IcmpHost, p.Name + " ICMP/TCP host matches its URL");
+                True(!string.IsNullOrEmpty(p.TcpTarget) && p.TcpTarget.IndexOf(':') > 0, p.Name + " has a TCP host:port");
+                Equal(Prober.ToHost(p.HttpUrl), Prober.ToHost(p.TcpTarget), p.Name + " TCP target is the same host as its URL");
             }
             Equal(3, custom, "three custom slots");
             Equal(TargetPreset.DefaultId, TargetPreset.Find("no-such-id").Id, "unknown id falls back to the default");
-            foreach (string id in new[] { "hutch", "dialog", "mobitel", "airtel" })
-                Equal(id, TargetPreset.Find(id).Id, "carrier preset '" + id + "' exists");
+            foreach (string id in new[] { "val_mumbai", "val_singapore", "val_bahrain", "hutch", "dialog", "mobitel", "airtel" })
+                Equal(id, TargetPreset.Find(id).Id, "preset '" + id + "' exists");
         }
 
         static void EffectiveTarget()
@@ -160,6 +164,51 @@ namespace PulsePing.Tests
             Equal("1.2.3.4:27015", s.EffectiveTarget, "custom slot is trimmed");
             s.TargetId = "custom3";
             Equal("", s.EffectiveTarget, "empty custom slot gives empty target");
+        }
+
+        static void StabilityStatsTests()
+        {
+            StabilityStats none = StatsCalculator.Compute(new double[] { 30, 32, 31 }, 80);
+            Equal(QueueVerdict.None, none.Verdict, "under 5 samples gives None verdict");
+
+            StabilityStats stable = StatsCalculator.Compute(new double[] { 35, 37, 36, 38, 35, 36, 37, 36, 35, 36 }, 80);
+            Equal(QueueVerdict.Stable, stable.Verdict, "low latency and jitter is Stable");
+            Equal(0, stable.SpikeCount, "no spikes in stable window");
+            Equal(0.0, stable.LossPercent, "0% loss in stable window");
+
+            StabilityStats spiky = StatsCalculator.Compute(new double[]
+            {
+                35, 36, 35, 36, 95, 35, 36, 35, 36, 35,
+                36, 35, 36, 35, 95, 35, 36, 35, 36, 35
+            }, 80);
+            Equal(QueueVerdict.Spiky, spiky.Verdict, "occasional spikes give Spiky verdict");
+            Equal(2, spiky.SpikeCount, "two spikes above threshold");
+            True(spiky.P95 > 60.0, "P95 reflects spikes");
+
+            StabilityStats unstable = StatsCalculator.Compute(new double[] { 35, double.NaN, 36, double.NaN, 35, 36, 35, 36, 35, 36 }, 80);
+            Equal(QueueVerdict.Unstable, unstable.Verdict, "20% loss is Unstable");
+            Equal(2, unstable.FailCount, "2 failed probes counted");
+
+            StabilityStats allFail = StatsCalculator.Compute(new double[] { double.NaN, double.NaN, double.NaN, double.NaN, double.NaN }, 80);
+            Equal(QueueVerdict.Unstable, allFail.Verdict, "all failed is Unstable");
+            Equal(100.0, allFail.LossPercent, "all failed is 100% loss");
+        }
+
+        static void DiagnosisTests()
+        {
+            StabilityStats targetBad = StatsCalculator.Compute(new double[] { 40, 180, 42, 190, 41, 200, 39, 40, 41, 42 }, 80);
+            StabilityStats gwGood = StatsCalculator.Compute(new double[] { 1.2, 1.4, 1.1, 1.3, 1.2, 1.5, 1.2, 1.3, 1.1, 1.2 }, 25);
+            StabilityStats gwBad = StatsCalculator.Compute(new double[] { 2.0, 45.0, 3.0, 60.0, 2.5, 50.0, 1.8, 3.0, 2.0, 2.2 }, 25);
+
+            string ispMsg = StatsCalculator.Diagnose(targetBad, gwGood, true, "Wi-Fi");
+            True(ispMsg.IndexOf("ISP") >= 0, "clean router blames ISP/route: " + ispMsg);
+
+            string wifiMsg = StatsCalculator.Diagnose(targetBad, gwBad, true, "Wi-Fi");
+            True(wifiMsg.IndexOf("Wi-Fi") >= 0 && wifiMsg.IndexOf("router") >= 0, "spiky router blames local Wi-Fi/router: " + wifiMsg);
+
+            StabilityStats targetGood = StatsCalculator.Compute(new double[] { 35, 36, 35, 37, 36, 35, 36, 35, 36, 35 }, 80);
+            string okMsg = StatsCalculator.Diagnose(targetGood, gwGood, true, "Ethernet");
+            True(okMsg.IndexOf("stable") >= 0, "stable target & router says stable: " + okMsg);
         }
 
         // ---------- tiny assertion helpers

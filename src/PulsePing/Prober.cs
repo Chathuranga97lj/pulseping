@@ -14,10 +14,15 @@ namespace PulsePing
         public double Ms;
         public string Info;
         public DateTime Time;
+        public bool IsReconnect;    // HTTP only: this probe had to open a new connection (slower than usual)
     }
 
     static class Prober
     {
+        public const int ModeHttp = 0;
+        public const int ModeIcmp = 1;
+        public const int ModeTcp = 2;
+
         static readonly string UserAgent = "PulsePing/" + typeof(Prober).Assembly.GetName().Version.ToString(3);
 
         // Note: HttpWebRequest.Timeout doesn't cover DNS lookups, which Windows may let run for up
@@ -30,8 +35,8 @@ namespace PulsePing
             r.Time = DateTime.Now;
             try
             {
-                if (mode == 1) RunIcmp(ToHost(target), timeoutMs, ref r);
-                else if (mode == 2) RunTcp(ToHost(target), ToPort(target), timeoutMs, ref r);
+                if (mode == ModeIcmp) RunIcmp(ToHost(target), timeoutMs, ref r);
+                else if (mode == ModeTcp) RunTcp(ToHost(target), ToPort(target), timeoutMs, ref r);
                 else RunHttp(ToUrl(target), timeoutMs, ref r);
             }
             catch (PingException ex)
@@ -56,11 +61,17 @@ namespace PulsePing
         {
             using (Ping p = new Ping())
             {
+                Stopwatch sw = Stopwatch.StartNew();
                 PingReply reply = p.Send(host, timeoutMs);
+                sw.Stop();
                 if (reply.Status == IPStatus.Success)
                 {
                     r.Ok = true;
-                    r.Ms = reply.RoundtripTime;
+                    // Windows reports replies under 1 ms as 0 ms. Show a sub-millisecond estimate
+                    // instead, so a fast router doesn't look like a broken 0 ms reading.
+                    r.Ms = reply.RoundtripTime == 0
+                        ? Math.Max(0.1, Math.Min(0.9, Math.Round(sw.Elapsed.TotalMilliseconds, 1)))
+                        : reply.RoundtripTime;
                     r.Info = "reply from " + reply.Address;
                 }
                 else
@@ -148,6 +159,11 @@ namespace PulsePing
             if (req.Proxy != null) req.Proxy.Credentials = CredentialCache.DefaultCredentials;
             req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
 
+            // No open connection to reuse means this probe pays for a new TCP/TLS handshake,
+            // so it's slower than usual. It's marked so the log can show it isn't real lag.
+            bool cold = false;
+            try { cold = req.ServicePoint.CurrentConnections == 0; } catch { }
+
             Stopwatch sw = Stopwatch.StartNew();
             try
             {
@@ -156,7 +172,8 @@ namespace PulsePing
                     sw.Stop();
                     r.Ok = true;
                     r.Ms = sw.Elapsed.TotalMilliseconds;
-                    r.Info = "HTTP " + (int)resp.StatusCode;
+                    r.IsReconnect = cold;
+                    r.Info = "HTTP " + (int)resp.StatusCode + (cold ? " (new conn)" : "");
                 }
             }
             catch (WebException ex)
@@ -178,7 +195,8 @@ namespace PulsePing
                         // The server itself answered (even with an error code), so the network path works.
                         r.Ok = true;
                         r.Ms = sw.Elapsed.TotalMilliseconds;
-                        r.Info = "HTTP " + code;
+                        r.IsReconnect = cold;
+                        r.Info = "HTTP " + code + (cold ? " (new conn)" : "");
                     }
                 }
                 else
@@ -187,6 +205,54 @@ namespace PulsePing
                     r.Info = Friendly(ex.Status.ToString());
                 }
             }
+        }
+
+        /// <summary>The IPv4 address of the router (default gateway), or null if there isn't one.</summary>
+        public static string DetectDefaultGateway()
+        {
+            try
+            {
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback ||
+                        ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                    IPInterfaceProperties props = ni.GetIPProperties();
+                    if (props == null) continue;
+                    foreach (GatewayIPAddressInformation gw in props.GatewayAddresses)
+                    {
+                        if (gw.Address != null &&
+                            gw.Address.AddressFamily == AddressFamily.InterNetwork &&
+                            !IPAddress.Any.Equals(gw.Address))
+                            return gw.Address.ToString();
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>"Wi-Fi", "Ethernet" or "Network" for the adapter that has the default gateway.</summary>
+        public static string DetectConnectionType()
+        {
+            try
+            {
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback ||
+                        ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                    IPInterfaceProperties props = ni.GetIPProperties();
+                    if (props == null || props.GatewayAddresses.Count == 0) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) return "Wi-Fi";
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Ethernet ||
+                        ni.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet ||
+                        ni.NetworkInterfaceType == NetworkInterfaceType.FastEthernetT) return "Ethernet";
+                    return "Network";
+                }
+            }
+            catch { }
+            return "Network";
         }
 
         public static string ToUrl(string t)
@@ -284,7 +350,10 @@ namespace PulsePing
                 case "ConnectionRefused": return "Connection refused";
                 case "ConnectFailure": return "Could not connect";
                 case "ConnectionClosed":
-                case "KeepAliveFailure": return "Connection dropped";
+                case "KeepAliveFailure":
+                case "ReceiveFailure":
+                case "SendFailure":
+                case "ConnectionReset": return "Connection dropped";
                 case "SecureChannelFailure":
                 case "TrustFailure": return "TLS/SSL error";
                 case "DestinationHostUnreachable":

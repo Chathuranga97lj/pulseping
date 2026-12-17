@@ -21,7 +21,7 @@ namespace PulsePing.Controls
             DropDownStyle = ComboBoxStyle.DropDownList;
             DrawMode = DrawMode.OwnerDrawFixed;
             FlatStyle = FlatStyle.Flat;
-            BackColor = Theme.Panel;
+            BackColor = Theme.SurfaceSubtle;
             ForeColor = Theme.Text;
             Font = Theme.UiFont;
             ItemHeight = Theme.UiFont.Height + Theme.Px(10);
@@ -34,7 +34,8 @@ namespace PulsePing.Controls
             {
                 bool inEditBox = (e.State & DrawItemState.ComboBoxEdit) != 0;
                 bool selected = (e.State & DrawItemState.Selected) != 0 && !inEditBox;
-                using (SolidBrush bg = new SolidBrush(selected ? Theme.Selection : Theme.Panel))
+                Color bgCol = inEditBox ? Theme.SurfaceSubtle : (selected ? Theme.Selection : Theme.Panel);
+                using (SolidBrush bg = new SolidBrush(bgCol))
                     e.Graphics.FillRectangle(bg, e.Bounds);
                 Rectangle r = new Rectangle(e.Bounds.X + Theme.Px(inEditBox ? 6 : 8), e.Bounds.Y,
                     e.Bounds.Width - Theme.Px(8), e.Bounds.Height);
@@ -63,17 +64,17 @@ namespace PulsePing.Controls
             float s = Theme.Scale;
             Rectangle r = ClientRectangle;
             int bw = SystemInformation.VerticalScrollBarWidth + 2;
-            Color fill = hover || DroppedDown ? Theme.PanelHover : Theme.Panel;
+            Color fill = hover || DroppedDown ? Theme.PanelHover : Theme.SurfaceSubtle;
 
-            using (Pen inner = new Pen(Theme.Panel, 2))
+            using (Pen inner = new Pen(Theme.SurfaceSubtle, 2))
                 g.DrawRectangle(inner, r.X + 1, r.Y + 1, r.Width - 3, r.Height - 3);
             Rectangle btn = new Rectangle(r.Right - bw - 1, r.Y + 1, bw, r.Height - 2);
             using (SolidBrush b = new SolidBrush(fill)) g.FillRectangle(b, btn);
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float cx = btn.X + btn.Width / 2f - 2 * s, cy = btn.Y + btn.Height / 2f;
-            float w = 4 * s;
-            using (Pen chevron = new Pen(hover || DroppedDown ? Theme.Text : Theme.Dim, 1.5f * s))
+            float w = 3.5f * s;
+            using (Pen chevron = new Pen(hover || DroppedDown ? Theme.Text : Theme.TextSecondary, 1.5f * s))
             {
                 chevron.StartCap = LineCap.Round;
                 chevron.EndCap = LineCap.Round;
@@ -86,7 +87,7 @@ namespace PulsePing.Controls
 
             Color border = Focused || DroppedDown ? Theme.Accent : (hover ? Theme.BorderHover : Theme.Border);
             RectangleF rr = new RectangleF(r.X + 0.5f, r.Y + 0.5f, r.Width - 1.5f, r.Height - 1.5f);
-            using (GraphicsPath path = Theme.RoundRect(rr, 4 * s))
+            using (GraphicsPath path = Theme.RoundRect(rr, 6 * s))
             {
                 using (Region outside = new Region(r))
                 {
