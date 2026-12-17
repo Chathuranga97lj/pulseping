@@ -1,4 +1,4 @@
-// A pill-shaped status badge: a colored dot and label on a tint of ForeColor.
+// A crisp status badge: a solid colored dot and label on a subtle tinted panel.
 
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -20,19 +20,21 @@ namespace PulsePing.Controls
             Graphics g = e.Graphics;
             float s = Theme.Scale;
             Color outside = Parent != null ? Parent.BackColor : Theme.Bg;
-            Theme.DrawCard(g, ClientRectangle, outside, Theme.Mix(outside, ForeColor, 0.12f),
-                Theme.Mix(outside, ForeColor, 0.35f), Height / 2f);
+            Color fill = Theme.Mix(Theme.Panel, ForeColor, 0.08f);
+            Color border = Theme.Mix(Theme.Border, ForeColor, 0.30f);
+            Theme.DrawCard(g, ClientRectangle, outside, fill, border, 6 * s);
 
             Size ts = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-            float dot = 8 * s, gap = 8 * s;
+            float dot = 6 * s, gap = 7 * s;
             float x = (Width - (dot + gap + ts.Width)) / 2f;
             float cy = Height / 2f;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (SolidBrush halo = new SolidBrush(Color.FromArgb(70, ForeColor)))
-                g.FillEllipse(halo, x - 2 * s, cy - dot / 2 - 2 * s, dot + 4 * s, dot + 4 * s);
             using (SolidBrush b = new SolidBrush(ForeColor))
-                g.FillEllipse(b, x, cy - dot / 2, dot, dot);
-            TextRenderer.DrawText(g, Text, Font, new Point((int)(x + dot + gap), (int)(cy - ts.Height / 2f)), ForeColor,
+                g.FillEllipse(b, x, cy - dot / 2f, dot, dot);
+
+            Color textCol = (ForeColor == Theme.Warn || ForeColor == Theme.Bad) ? ForeColor : Theme.Text;
+            if (ForeColor == Theme.Dim) textCol = Theme.TextSecondary;
+            TextRenderer.DrawText(g, Text, Font, new Point((int)(x + dot + gap), (int)(cy - ts.Height / 2f)), textCol,
                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
     }

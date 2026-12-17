@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -18,21 +20,37 @@ namespace PulsePing
     {
         [DllImport("kernel32.dll")]
         static extern uint SetThreadExecutionState(uint esFlags);
+        [DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr hIcon);
         const uint ES_CONTINUOUS = 0x80000000;
         const uint ES_SYSTEM_REQUIRED = 0x00000001;
 
-        static readonly int[] IntervalValues = { 1000, 2000, 5000, 10000, 15000, 30000, 60000 };
+        static readonly int[] IntervalValues = { 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000 };
         static readonly string[] IntervalNames =
         {
-            "1 s   (Turbo)", "2 s", "5 s   (Recommended)", "10 s", "15 s", "30 s", "60 s   (Light)"
+            "0.5 s (Gaming)", "1 s (Turbo)", "2 s", "5 s (Default)", "10 s", "15 s", "30 s", "60 s (Light)"
         };
         static readonly string AppVersion = "v" + Application.ProductVersion;
 
         const int WindowSize = 120;
         const int MaxLogLines = 300;
+        const int MaxCsvRows = 5000;
+
+        struct CsvRow
+        {
+            public DateTime Time;
+            public bool Ok;
+            public double Ms;
+            public bool HasGw;
+            public bool GwOk;
+            public double GwMs;
+            public string Info;
+        }
 
         readonly AppSettings settings;
         readonly List<double> window = new List<double>();
+        readonly List<double> gwWindow = new List<double>();
+        readonly List<CsvRow> csvRows = new List<CsvRow>();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         SynchronizationContext ui;
 
@@ -45,15 +63,19 @@ namespace PulsePing
         ComboBox cboTarget, cboMode, cboInterval;
         TextBox txtAddress;
         string activeTarget;          // address being probed while running
+        string activeGatewayIp;       // detected default router IP (if MonitorGateway is on)
+        string activeConnType;        // Wi-Fi / Ethernet / Network
+        int gatewayFails;             // consecutive failed router probes; triggers a fresh router lookup
         int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP, 2 = TCP)
         int runId;                    // bumped on every start so late results from a previous run are ignored
         int busyRun;                  // run id of the probe in flight, 0 if none
-        Button btnStart;
-        Label lblStatus, lblTotals, lblHint;
-        StatTile tLast, tAvg, tMin, tMax, tJitter, tLoss;
+        FlatButton btnStart, btnRegions, btnMini, btnCopyLog, btnExportCsv, btnClearLog;
+        Label lblStatus, lblHint, lblTitle, lblVersion;
+        MetricStrip metricStrip;
         LatencyGraph graph;
         ListBox lstLog;
-        CheckBox chkTray, chkStartup, chkAuto, chkAwake;
+        CheckBox chkTray, chkStartup, chkAuto, chkAwake, chkGateway;
+        MiniForm miniForm;
         NotifyIcon tray;
         ToolStripMenuItem miToggle, miTargets;
         Icon icoIdle, icoOk, icoBad, appIcon;
@@ -78,6 +100,7 @@ namespace PulsePing
 
             LoadSettingsIntoUi();
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
 
             if (settings.AutoStart || startHidden) StartPinging();
         }
@@ -141,7 +164,12 @@ namespace PulsePing
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // static event: must unsubscribe
+            NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
+            if (miniForm != null) { miniForm.Close(); miniForm.Dispose(); miniForm = null; }
             if (tray != null) tray.Dispose();
+            if (icoIdle != null) { DestroyIcon(icoIdle.Handle); icoIdle.Dispose(); }
+            if (icoOk != null) { DestroyIcon(icoOk.Handle); icoOk.Dispose(); }
+            if (icoBad != null) { DestroyIcon(icoBad.Handle); icoBad.Dispose(); }
             base.OnFormClosed(e);
         }
 
@@ -154,9 +182,9 @@ namespace PulsePing
 
         // ---------- UI construction
 
-        // Layout follows an 8 px grid (in 96-DPI units; the form scales it for the screen):
-        // 24 px window margins, 32 px tall fields, 8 px between related items, 16 px between groups.
-        Card addressCard, logCard;
+        // Layout follows a 4/8 px grid (in 96-DPI units; the form scales it for the screen):
+        // 20 px window margins, 28 px tall inputs, 8 px between related items, 12 px between groups.
+        Card controlCard, addressCard, logCard;
         Label lblTargetCaption, lblIntervalCaption, lblModeCaption;
 
         void BuildUi()
@@ -164,8 +192,8 @@ namespace PulsePing
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "PulsePing " + AppVersion + " — Network Keep-Alive";
-            ClientSize = new Size(688, 664);   // fits a 1366x768 screen at 100% scaling
+            Text = "PulsePing " + AppVersion + " - Network Keep-Alive";
+            ClientSize = new Size(712, 672);   // fits a 1366x768 screen at 100% scaling
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -174,143 +202,180 @@ namespace PulsePing
             Font = Theme.UiFont;
             Icon = appIcon;
 
-            Label title = new Label();
-            title.Text = "PulsePing";
-            title.Font = Theme.HeaderFont;
-            title.AutoSize = true;
-            title.Location = new Point(20, 14);
-            Controls.Add(title);
+            lblTitle = new Label();
+            lblTitle.Text = "PulsePing";
+            lblTitle.Font = Theme.HeaderFont;
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(44, 14);
+            Controls.Add(lblTitle);
 
-            Label sub = new Label();
-            sub.Text = "Keeps your connection awake with lightweight periodic requests";
-            sub.ForeColor = Theme.Dim;
-            sub.AutoSize = true;
-            sub.Location = new Point(24, 52);
-            Controls.Add(sub);
+            lblVersion = new Label();
+            lblVersion.Text = AppVersion;
+            lblVersion.Font = Theme.SmallFont;
+            lblVersion.ForeColor = Theme.Dim;
+            lblVersion.AutoSize = true;
+            lblVersion.Location = new Point(140, 20);
+            Controls.Add(lblVersion);
+
+            btnMini = new FlatButton();
+            btnMini.Text = "Mini";
+            btnMini.Font = Theme.SmallFont;
+            btnMini.Variant = ButtonVariant.Secondary;
+            btnMini.Location = new Point(416, 12);
+            btnMini.Size = new Size(62, 28);
+            btnMini.Click += delegate { ToggleMini(); };
+            Controls.Add(btnMini);
+
+            btnRegions = new FlatButton();
+            btnRegions.Text = "Regions";
+            btnRegions.Font = Theme.SmallFont;
+            btnRegions.Variant = ButtonVariant.Secondary;
+            btnRegions.Location = new Point(486, 12);
+            btnRegions.Size = new Size(76, 28);
+            btnRegions.Click += delegate { OpenRegionCheck(); };
+            Controls.Add(btnRegions);
 
             lblStatus = new StatusPill();
             lblStatus.Font = Theme.LabelFont;
-            lblStatus.Location = new Point(520, 24);
-            lblStatus.Size = new Size(144, 32);
+            lblStatus.Location = new Point(570, 12);
+            lblStatus.Size = new Size(122, 28);
             Controls.Add(lblStatus);
 
+            // Grouped control panel: target + address + interval + mode + primary action
+            controlCard = new Card();
+            controlCard.Radius = 6;
+            controlCard.Location = new Point(20, 64);
+            controlCard.Size = new Size(672, 88);
+            Controls.Add(controlCard);
+
             // row 1: target preset + the address it probes (editable for custom slots)
-            lblTargetCaption = MakeLabel("Target", 24, 102);
-            Controls.Add(lblTargetCaption);
+            lblTargetCaption = MakeLabel("Target", 14, 15);
+            controlCard.Controls.Add(lblTargetCaption);
             DarkComboBox target = new DarkComboBox();
             target.CustomDraw = true;
             cboTarget = target;
             cboTarget.MaxDropDownItems = TargetPreset.All.Count;
             cboTarget.Items.AddRange(TargetPreset.All.ToArray());
             cboTarget.DrawItem += DrawTargetItem;
-            cboTarget.Location = new Point(96, 96);
-            cboTarget.Width = 208;
-            Controls.Add(cboTarget);
+            cboTarget.Location = new Point(74, 10);
+            cboTarget.Width = 200;
+            controlCard.Controls.Add(cboTarget);
 
             addressCard = new Card();
-            addressCard.Radius = 4;
+            addressCard.Radius = 6;
+            addressCard.BackColor = Theme.SurfaceSubtle;
             addressCard.Interactive = true;
-            addressCard.Location = new Point(312, 96);
-            addressCard.Size = new Size(352, 32);
+            addressCard.Location = new Point(282, 10);
+            addressCard.Size = new Size(376, 28);
             txtAddress = new TextBox();
             txtAddress.BorderStyle = BorderStyle.None;
-            txtAddress.BackColor = Theme.Panel;
+            txtAddress.BackColor = Theme.SurfaceSubtle;
             txtAddress.ForeColor = Theme.Text;
-            txtAddress.Location = new Point(10, 8);
-            txtAddress.Width = 332;
+            txtAddress.Font = Theme.MonoFont;
+            txtAddress.Location = new Point(10, 6);
+            txtAddress.Width = 356;
             addressCard.Controls.Add(txtAddress);
-            Controls.Add(addressCard);
+            controlCard.Controls.Add(addressCard);
 
             // row 2: interval + mode + start
-            lblIntervalCaption = MakeLabel("Interval", 24, 142);
-            Controls.Add(lblIntervalCaption);
+            lblIntervalCaption = MakeLabel("Interval", 14, 53);
+            controlCard.Controls.Add(lblIntervalCaption);
             cboInterval = new DarkComboBox();
             cboInterval.Items.AddRange(IntervalNames);
-            cboInterval.Location = new Point(96, 136);
+            cboInterval.Location = new Point(74, 48);
             cboInterval.Width = 160;
-            Controls.Add(cboInterval);
+            controlCard.Controls.Add(cboInterval);
 
-            lblModeCaption = MakeLabel("Mode", 272, 142);
-            Controls.Add(lblModeCaption);
+            lblModeCaption = MakeLabel("Mode", 248, 53);
+            controlCard.Controls.Add(lblModeCaption);
             cboMode = new DarkComboBox();
             cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping", "TCP Connect" });
-            cboMode.Location = new Point(320, 136);
-            cboMode.Width = 136;
-            Controls.Add(cboMode);
+            cboMode.Location = new Point(294, 48);
+            cboMode.Width = 140;
+            controlCard.Controls.Add(cboMode);
 
             btnStart = new FlatButton();
             btnStart.Font = Theme.ButtonFont;
-            btnStart.Location = new Point(472, 136);
-            btnStart.Size = new Size(192, 32);
+            btnStart.Variant = ButtonVariant.Primary;
+            btnStart.Location = new Point(450, 48);
+            btnStart.Size = new Size(208, 28);
             btnStart.Click += delegate { Toggle(); };
-            Controls.Add(btnStart);
+            controlCard.Controls.Add(btnStart);
 
             lblHint = new Label();
-            lblHint.ForeColor = Theme.Dim;
+            lblHint.ForeColor = Theme.TextSecondary;
             lblHint.Font = Theme.SmallFont;
             lblHint.AutoSize = false;
-            lblHint.Location = new Point(24, 176);
-            lblHint.Size = new Size(640, 16);
+            lblHint.Location = new Point(22, 158);
+            lblHint.Size = new Size(668, 18);
             Controls.Add(lblHint);
 
-            // stat tiles: six across, 8 px apart
-            tLast = new StatTile("Last");
-            tAvg = new StatTile("Average");
-            tMin = new StatTile("Min");
-            tMax = new StatTile("Max");
-            tJitter = new StatTile("Jitter");
-            tLoss = new StatTile("Loss");
-            StatTile[] tiles = { tLast, tAvg, tMin, tMax, tJitter, tLoss };
-            for (int i = 0; i < tiles.Length; i++)
-            {
-                tiles[i].Location = new Point(24 + i * 108, 200);
-                tiles[i].Size = new Size(100, 72);
-                Controls.Add(tiles[i]);
-            }
-
-            lblTotals = new Label();
-            lblTotals.ForeColor = Theme.Dim;
-            lblTotals.Font = Theme.SmallFont;
-            lblTotals.AutoSize = false;
-            lblTotals.Location = new Point(24, 282);
-            lblTotals.Size = new Size(640, 16);
-            Controls.Add(lblTotals);
+            metricStrip = new MetricStrip("Last", "Average", "P95", "Jitter", "Spikes", "Loss");
+            metricStrip.Location = new Point(20, 182);
+            metricStrip.Size = new Size(672, 68);
+            Controls.Add(metricStrip);
 
             graph = new LatencyGraph();
             graph.Capacity = WindowSize;
-            graph.Location = new Point(24, 304);
-            graph.Size = new Size(640, 144);
+            graph.Location = new Point(20, 262);
+            graph.Size = new Size(672, 170);
             Controls.Add(graph);
+
+            chkGateway = new DarkCheckBox();
+            chkGateway.Text = "Router probe";
+            chkGateway.AutoSize = true;
+            chkGateway.Font = Theme.SmallFont;
+            chkGateway.ForeColor = Theme.TextSecondary;
+            chkGateway.BackColor = Theme.Panel;
+            chkGateway.Location = new Point(560, 5);
+            graph.Controls.Add(chkGateway);
 
             logCard = new Card();
             logCard.Title = "Activity";
-            logCard.Note = "Right-click to copy or clear";
-            logCard.Location = new Point(24, 464);
-            logCard.Size = new Size(640, 112);
+            logCard.ShowHeaderDivider = true;
+            logCard.Location = new Point(20, 444);
+            logCard.Size = new Size(672, 140);
+
+            btnCopyLog = MakeHeaderGhostButton("Copy", 494);
+            btnCopyLog.Click += delegate { CopyLog(); };
+            logCard.Controls.Add(btnCopyLog);
+
+            btnExportCsv = MakeHeaderGhostButton("Export CSV", 546);
+            btnExportCsv.Width = 76;
+            btnExportCsv.Click += delegate { ExportCsv(); };
+            logCard.Controls.Add(btnExportCsv);
+
+            btnClearLog = MakeHeaderGhostButton("Clear", 626);
+            btnClearLog.Click += delegate { lstLog.Items.Clear(); };
+            logCard.Controls.Add(btnClearLog);
+
             lstLog = new ListBox();
             lstLog.BorderStyle = BorderStyle.None;
             lstLog.BackColor = Theme.Panel;
             lstLog.ForeColor = Theme.Text;
             lstLog.Font = Theme.MonoFont;
             lstLog.DrawMode = DrawMode.OwnerDrawFixed;
-            lstLog.ItemHeight = Theme.MonoFont.Height + Theme.Px(5);
+            lstLog.ItemHeight = Theme.MonoFont.Height + Theme.Px(6);
             lstLog.IntegralHeight = false;
-            lstLog.Location = new Point(4, 32);
-            lstLog.Size = new Size(630, 74);
+            lstLog.Location = new Point(4, 36);
+            lstLog.Size = new Size(664, 98);
             lstLog.DrawItem += DrawLogItem;
             lstLog.HandleCreated += delegate { Theme.UseDarkScrollBars(lstLog.Handle); };
             ContextMenuStrip logMenu = new ContextMenuStrip();
+            Theme.StyleMenu(logMenu);
+            logMenu.ShowImageMargin = false;
             logMenu.Items.Add("Copy log", null, delegate { CopyLog(); });
+            logMenu.Items.Add("Export CSV...", null, delegate { ExportCsv(); });
             logMenu.Items.Add("Clear log", null, delegate { lstLog.Items.Clear(); });
             lstLog.ContextMenuStrip = logMenu;
             logCard.ContextMenuStrip = logMenu;
             logCard.Controls.Add(lstLog);
             Controls.Add(logCard);
 
-            chkTray = MakeCheck("Minimize to tray on close", 24, 588);
-            chkStartup = MakeCheck("Start with Windows (runs in tray)", 344, 588);
-            chkAuto = MakeCheck("Start pinging when the app opens", 24, 616);
-            chkAwake = MakeCheck("Keep PC awake while running", 344, 616);
+            chkTray = MakeCheck("Minimize to tray on close", 22, 608);
+            chkStartup = MakeCheck("Start with Windows (runs in tray)", 356, 608);
+            chkAuto = MakeCheck("Start pinging when the app opens", 22, 636);
+            chkAwake = MakeCheck("Keep PC awake while running", 356, 636);
 
             ResumeLayout(false);
             PerformLayout();
@@ -331,6 +396,17 @@ namespace PulsePing
             chkAuto.CheckedChanged += delegate { if (loading) return; settings.AutoStart = chkAuto.Checked; settings.Save(); };
             chkAwake.CheckedChanged += delegate { if (loading) return; settings.KeepAwake = chkAwake.Checked; settings.Save(); ApplyKeepAwake(); };
             chkStartup.CheckedChanged += delegate { OnStartupChanged(); };
+            chkGateway.CheckedChanged += delegate
+            {
+                if (loading) return;
+                settings.MonitorGateway = chkGateway.Checked;
+                settings.Save();
+                if (running)
+                {
+                    activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
+                    gwWindow.Clear();
+                }
+            };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -358,12 +434,47 @@ namespace PulsePing
             if (x != Left || y != Top) Location = new Point(x, y);
         }
 
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Graphics g = e.Graphics;
+            float s = Theme.Scale;
+
+            // Crisp pulse glyph next to the app title
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float ox = 20 * s, oy = 17 * s;
+            using (Pen p = new Pen(Theme.Accent, 1.8f * s))
+            {
+                p.LineJoin = LineJoin.Round;
+                p.StartCap = LineCap.Round;
+                p.EndCap = LineCap.Round;
+                g.DrawLines(p, new PointF[]
+                {
+                    new PointF(ox, oy + 9 * s),
+                    new PointF(ox + 4 * s, oy + 9 * s),
+                    new PointF(ox + 6.5f * s, oy + 3 * s),
+                    new PointF(ox + 9.5f * s, oy + 15 * s),
+                    new PointF(ox + 12 * s, oy + 7.5f * s),
+                    new PointF(ox + 16 * s, oy + 7.5f * s)
+                });
+            }
+            g.SmoothingMode = SmoothingMode.Default;
+
+            using (Pen headerDiv = new Pen(Theme.Border))
+                g.DrawLine(headerDiv, 0, Theme.Px(52), ClientSize.Width, Theme.Px(52));
+            using (Pen footerDiv = new Pen(Theme.BorderSubtle))
+                g.DrawLine(footerDiv, Theme.Px(20), Theme.Px(596), ClientSize.Width - Theme.Px(20), Theme.Px(596));
+        }
+
         /// <summary>
         /// Drop-down lists size themselves from their font, so once the form has been scaled for the
         /// screen DPI, line the other controls of each row up with them.
         /// </summary>
         void AlignRows()
         {
+            lblVersion.Left = lblTitle.Right + Theme.Px(6);
+            lblVersion.Top = lblTitle.Top + lblTitle.Height - lblVersion.Height - Theme.Px(3);
+
             int h = cboTarget.Height;
             addressCard.SetBounds(addressCard.Left, cboTarget.Top, addressCard.Width, h);
             txtAddress.SetBounds(Theme.Px(10), (h - txtAddress.Height) / 2,
@@ -372,6 +483,27 @@ namespace PulsePing
             CenterOn(lblTargetCaption, cboTarget);
             CenterOn(lblIntervalCaption, cboInterval);
             CenterOn(lblModeCaption, cboMode);
+
+            chkGateway.Location = new Point(graph.Width - chkGateway.Width - Theme.Px(12),
+                (Theme.Px(32) - chkGateway.Height) / 2);
+
+            int gx = logCard.Width - Theme.Px(10);
+            int gy = Theme.Px(5);
+            btnClearLog.Location = new Point(gx - btnClearLog.Width, gy);
+            btnExportCsv.Location = new Point(btnClearLog.Left - Theme.Px(4) - btnExportCsv.Width, gy);
+            btnCopyLog.Location = new Point(btnExportCsv.Left - Theme.Px(4) - btnCopyLog.Width, gy);
+        }
+
+        FlatButton MakeHeaderGhostButton(string text, int x)
+        {
+            FlatButton b = new FlatButton();
+            b.Text = text;
+            b.Font = Theme.SmallFont;
+            b.Variant = ButtonVariant.Ghost;
+            b.BackColor = Theme.Panel;
+            b.Location = new Point(x, 5);
+            b.Size = new Size(48, 22);
+            return b;
         }
 
         static void CenterOn(Control c, Control anchor)
@@ -384,7 +516,7 @@ namespace PulsePing
             Label l = new Label();
             l.Text = text;
             l.AutoSize = true;
-            l.ForeColor = Theme.Dim;
+            l.ForeColor = Theme.TextSecondary;
             l.Location = new Point(x, y);
             return l;
         }
@@ -394,7 +526,7 @@ namespace PulsePing
             CheckBox c = new DarkCheckBox();
             c.Text = text;
             c.AutoSize = true;
-            c.ForeColor = Theme.Text;
+            c.ForeColor = Theme.TextSecondary;
             c.Location = new Point(x, y);
             Controls.Add(c);
             return c;
@@ -403,6 +535,7 @@ namespace PulsePing
         void BuildTray()
         {
             ContextMenuStrip menu = new ContextMenuStrip();
+            Theme.StyleMenu(menu);
             menu.Items.Add("Open PulsePing", null, delegate { ShowFromTray(); });
             miToggle = new ToolStripMenuItem("Start", null, delegate { Toggle(); });
             menu.Items.Add(miToggle);
@@ -422,7 +555,7 @@ namespace PulsePing
 
             tray = new NotifyIcon();
             tray.Icon = icoIdle;
-            tray.Text = "PulsePing — stopped";
+            tray.Text = "PulsePing - stopped";
             tray.ContextMenuStrip = menu;
             tray.MouseClick += delegate (object s, MouseEventArgs e)
             {
@@ -473,6 +606,7 @@ namespace PulsePing
             chkTray.Checked = settings.MinimizeToTray;
             chkAuto.Checked = settings.AutoStart;
             chkAwake.Checked = settings.KeepAwake;
+            chkGateway.Checked = settings.MonitorGateway;
             chkStartup.Checked = StartupHelper.IsEnabled();
             loading = false;
 
@@ -619,7 +753,8 @@ namespace PulsePing
             if (running)
             {
                 timer.Interval = settings.IntervalMs;
-                Log("Interval changed to " + (settings.IntervalMs / 1000) + " s", Theme.Accent);
+                string iv = settings.IntervalMs < 1000 ? settings.IntervalMs + " ms" : (settings.IntervalMs / 1000) + " s";
+                Log("Interval changed to " + iv, Theme.Accent);
             }
         }
 
@@ -645,9 +780,13 @@ namespace PulsePing
             TargetPreset p = settings.Preset;
             if (p.IsCustom && settings.EffectiveTarget.Length == 0)
                 lblHint.Text = "Type a URL, host name, IP or game server address in the box, then press Enter.";
+            else if (p.Group == "Valorant")
+                lblHint.Text = "Estimate: pings an AWS data centre in a Valorant server city, not Riot's game server.";
             else if (p.Group == "Sri Lanka")
                 lblHint.Text = "Carrier preset: choose the operator of your SIM or router so the probes stay inside its network.";
-            else if (settings.Mode == 1)
+            else if (settings.Mode == Prober.ModeTcp)
+                lblHint.Text = "TCP Connect measures raw handshake RTT (works even when servers block ICMP ping).";
+            else if (settings.Mode == Prober.ModeIcmp)
                 lblHint.Text = "ICMP gives true ping times, but some networks and servers block it.";
             else if (settings.Mode == 2)
                 lblHint.Text = "TCP Connect times a handshake to host:port (443 if none). The port must accept TCP; many games use UDP.";
@@ -658,6 +797,31 @@ namespace PulsePing
         // ---------- start / stop
 
         // ---------- sleep / wake
+
+        /// <summary>Looks up the router and connection type again (at start and after network changes).</summary>
+        void RefreshNetworkInfo()
+        {
+            activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
+            activeConnType = Prober.DetectConnectionType();
+            gatewayFails = 0;
+        }
+
+        void OnNetworkAddressChanged(object sender, EventArgs e)
+        {
+            // Raised on a background thread, often several times in a row while Windows reconnects.
+            ui.Post(delegate
+            {
+                if (!running || exiting) return;
+                string oldGw = activeGatewayIp;
+                RefreshNetworkInfo();
+                if (activeGatewayIp != oldGw)
+                {
+                    gwWindow.Clear();
+                    Log(DateTime.Now.ToString("HH:mm:ss") + "   Network changed - router is now " +
+                        (activeGatewayIp ?? "not found") + " (" + activeConnType + ")", Theme.Dim);
+                }
+            }, null);
+        }
 
         void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
         {
@@ -688,6 +852,37 @@ namespace PulsePing
             else StartPinging();
         }
 
+        void ToggleMini()
+        {
+            if (miniForm == null || miniForm.IsDisposed)
+                miniForm = new MiniForm(delegate { ShowFromTray(); });
+            if (miniForm.Visible) miniForm.Hide();
+            else
+            {
+                StabilityStats st = StatsCalculator.Compute(window, settings.SpikeThresholdMs);
+                bool hasGw = !string.IsNullOrEmpty(activeGatewayIp) && gwWindow.Count > 0;
+                StabilityStats gw = hasGw ? StatsCalculator.Compute(gwWindow, 25.0) : new StabilityStats();
+                bool hasSample = window.Count > 0;
+                double lastV = hasSample ? window[window.Count - 1] : 0;
+                bool lastOk = hasSample && !double.IsNaN(lastV);
+                miniForm.UpdateState(lastOk ? lastV : 0, lastOk, hasSample, st, gw, hasGw, window);
+                miniForm.Show();
+            }
+        }
+
+        void OpenRegionCheck()
+        {
+            using (RegionCheckForm dlg = new RegionCheckForm())
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(dlg.SelectedPresetId))
+                {
+                    if (settings.Mode == Prober.ModeHttp) cboMode.SelectedIndex = Prober.ModeTcp;
+                    SelectPreset(dlg.SelectedPresetId);
+                    if (!running) StartPinging();
+                }
+            }
+        }
+
         void StartPinging()
         {
             CommitCustomAddress();
@@ -703,6 +898,7 @@ namespace PulsePing
             }
             activeTarget = t;
             activeMode = settings.Mode;
+            RefreshNetworkInfo();
             runId++;
 
             ResetStats();
@@ -712,10 +908,16 @@ namespace PulsePing
             timer.Start();
             ApplyKeepAwake();
             UpdateRunningUi();
-            Log("Started: " + settings.Preset.Name + " - " +
-                (activeMode == 1 ? "ICMP ping " + Prober.ToHost(t) :
-                 activeMode == 2 ? "TCP connect " + Prober.ToEndpoint(t) : "HTTP HEAD " + Prober.ToUrl(t)) +
-                " every " + (settings.IntervalMs / 1000) + " s", Theme.Accent);
+            UpdateHint();
+
+            string modeDesc;
+            if (settings.Mode == Prober.ModeIcmp) modeDesc = "ICMP ping " + Prober.ToHost(t);
+            else if (settings.Mode == Prober.ModeTcp) modeDesc = "TCP connect " + Prober.ToEndpoint(t);
+            else modeDesc = "HTTP HEAD " + Prober.ToUrl(t);
+
+            string iv = settings.IntervalMs < 1000 ? settings.IntervalMs + " ms" : (settings.IntervalMs / 1000) + " s";
+            string gwMsg = !string.IsNullOrEmpty(activeGatewayIp) ? " (+ router " + activeGatewayIp + ")" : "";
+            Log("Started: " + settings.Preset.Name + " - " + modeDesc + " every " + iv + gwMsg, Theme.Accent);
             Probe();
         }
 
@@ -730,8 +932,9 @@ namespace PulsePing
             timer.Stop();
             ApplyKeepAwake();
             UpdateRunningUi();
+            UpdateHint();
             tray.Icon = icoIdle;
-            SetTrayText("PulsePing — stopped");
+            SetTrayText("PulsePing - stopped");
             if (log) Log("Stopped", Theme.Dim);
         }
 
@@ -747,13 +950,12 @@ namespace PulsePing
         void UpdateRunningUi()
         {
             btnStart.Text = running ? "Stop" : "Start";
-            ((FlatButton)btnStart).Glyph = running ? ButtonGlyph.Stop : ButtonGlyph.Play;
-            btnStart.BackColor = running ? Theme.Bad : Theme.Accent;
-            btnStart.ForeColor = running ? Color.White : Theme.Bg;
+            btnStart.Glyph = running ? ButtonGlyph.Stop : ButtonGlyph.Play;
+            btnStart.Variant = running ? ButtonVariant.Danger : ButtonVariant.Primary;
             miToggle.Text = running ? "Stop" : "Start";
-            if (!running) SetStatus("STOPPED", Theme.Dim);
-            else if (consecutiveFails >= 3) SetStatus("CONNECTION LOST", Theme.Bad);
-            else SetStatus("RUNNING", Theme.Good);
+            if (!running) SetStatus("Stopped", Theme.Dim);
+            else if (consecutiveFails >= 3) SetStatus("Connection lost", Theme.Bad);
+            else SetStatus("Running", Theme.Good);
         }
 
         void SetStatus(string text, Color c)
@@ -778,29 +980,43 @@ namespace PulsePing
             busyRun = runId;
             int mode = activeMode;
             string target = activeTarget;
+            string gwIp = settings.MonitorGateway ? activeGatewayIp : null;
             int run = runId;
-            int timeout = settings.TimeoutMs;
+            int timeout = settings.IntervalMs <= 1000 ? Math.Min(settings.TimeoutMs, 1500) : settings.TimeoutMs;
 
-            Task.Run(() => Prober.Run(mode, target, timeout)).ContinueWith(t =>
+            Task.Run(() =>
             {
-                ProbeResult r;
-                if (t.IsFaulted)
+                // The target's address is looked up for every probe (Windows caches DNS, so this
+                // is cheap). Caching it for the whole run would keep hitting an old address after
+                // switching Wi-Fi, connecting a VPN or waking up on another network.
+                Task<ProbeResult> gwTask = null;
+                if (!string.IsNullOrEmpty(gwIp))
                 {
-                    r = new ProbeResult();
-                    r.Time = DateTime.Now;
-                    r.Info = t.Exception != null ? t.Exception.GetBaseException().Message : "Unknown error";
+                    int gwTimeout = Math.Min(timeout, 1000);
+                    gwTask = Task.Run(() => Prober.Run(Prober.ModeIcmp, gwIp, gwTimeout));
                 }
-                else r = t.Result;
+
+                ProbeResult r = Prober.Run(mode, target, timeout);
+                ProbeResult gwR = new ProbeResult();
+                bool hasGw = gwTask != null;
+                if (hasGw)
+                {
+                    try { gwR = gwTask.Result; }
+                    catch { gwR.Ok = false; }
+                }
 
                 ui.Post(delegate
                 {
                     if (busyRun == run) busyRun = 0;
-                    if (running && !exiting && run == runId) OnResult(r);
+                    if (running && !exiting && run == runId)
+                    {
+                        OnResult(r, gwR, hasGw);
+                    }
                 }, null);
             });
         }
 
-        void OnResult(ProbeResult r)
+        void OnResult(ProbeResult r, ProbeResult gwR, bool hasGw)
         {
             if (!r.Ok && DateTime.Now < wakeGraceUntil)
             {
@@ -835,90 +1051,151 @@ namespace PulsePing
             }
             while (window.Count > WindowSize) window.RemoveAt(0);
 
-            UpdateStats(r);
-            graph.SetData(window);
+            if (hasGw)
+            {
+                gatewayFails = gwR.Ok ? 0 : gatewayFails + 1;
+                if (gatewayFails == 3)
+                {
+                    // The router may have changed (another Wi-Fi network, a hotspot). Look it up again.
+                    string oldGw = activeGatewayIp;
+                    RefreshNetworkInfo();
+                    if (activeGatewayIp != oldGw)
+                        Log(r.Time.ToString("HH:mm:ss") + "   Router changed: " + (activeGatewayIp ?? "none found"), Theme.Dim);
+                }
+                gwWindow.Add(gwR.Ok ? gwR.Ms : double.NaN);
+                while (gwWindow.Count > WindowSize) gwWindow.RemoveAt(0);
+            }
+
+            csvRows.Add(new CsvRow
+            {
+                Time = r.Time,
+                Ok = r.Ok,
+                Ms = r.Ms,
+                HasGw = hasGw,
+                GwOk = gwR.Ok,
+                GwMs = gwR.Ms,
+                Info = r.Info
+            });
+            while (csvRows.Count > MaxCsvRows) csvRows.RemoveAt(0);
+
+            StabilityStats stats = StatsCalculator.Compute(window, settings.SpikeThresholdMs);
+            StabilityStats gwStats = hasGw ? StatsCalculator.Compute(gwWindow, 25.0) : new StabilityStats();
+
+            UpdateStats(r, stats, gwStats, hasGw);
+            graph.SpikeThresholdMs = stats.SpikeLimitMs;
+            graph.SetData(window, hasGw && gwWindow.Count > 0 ? gwWindow : null);
             UpdateRunningUi();
 
+            if (running && consecutiveFails < 3)
+            {
+                if (stats.Verdict == QueueVerdict.Stable) SetStatus("Stable", Theme.Good);
+                else if (stats.Verdict == QueueVerdict.Spiky) SetStatus("Spiky", Theme.Warn);
+                else if (stats.Verdict == QueueVerdict.Unstable) SetStatus("Unstable", Theme.Bad);
+            }
+
+            string diag = StatsCalculator.Diagnose(stats, gwStats, hasGw, activeConnType);
+            if (diag.Length > 0) lblHint.Text = diag;
+
+            if (miniForm != null && miniForm.Visible)
+                miniForm.UpdateState(r.Ms, r.Ok, true, stats, gwStats, hasGw, window);
+
             string time = r.Time.ToString("HH:mm:ss");
+            string gwCol = hasGw ? ("GW " + (gwR.Ok ? Theme.Ms(gwR.Ms) : "FAIL")) : "";
             if (r.Ok)
-                Log(time + "   " + Theme.Ms(r.Ms).PadLeft(9) + "   " + r.Info, Theme.Text);
+            {
+                bool isSpike = r.Ms > stats.SpikeLimitMs && stats.OkCount >= 5;
+                Color metricCol = isSpike ? Theme.Warn : Theme.ForLatency(r.Ms);
+                Color detailCol = r.IsReconnect ? Theme.Dim : Theme.TextSecondary;
+                LogEntry entry = new LogEntry(time, Theme.Ms(r.Ms), metricCol, r.Info, detailCol, gwCol);
+                InsertLogEntry(entry);
+            }
             else
-                Log(time + "   " + "FAILED".PadLeft(9) + "   " + r.Info, Theme.Bad);
+            {
+                LogEntry entry = new LogEntry(time, "FAILED", Theme.Bad, r.Info, Theme.TextSecondary, gwCol);
+                InsertLogEntry(entry);
+            }
 
             tray.Icon = r.Ok ? icoOk : icoBad;
-            SetTrayText("PulsePing · " + settings.Preset.Name + " · " + (activeMode == 2 ? "TCP" : activeMode == 1 ? "ICMP" : "HTTP") + " · " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
+            SetTrayText("PulsePing \u00b7 " + settings.Preset.Name + " \u00b7 " + (activeMode == Prober.ModeTcp ? "TCP" : activeMode == Prober.ModeIcmp ? "ICMP" : "HTTP") + " \u00b7 " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
         }
 
         void ResetStats()
         {
             window.Clear();
+            gwWindow.Clear();
+            csvRows.Clear();
             totalSent = 0;
             totalFailed = 0;
             consecutiveFails = 0;
-            graph.SetData(window);
-            tLast.SetValue("—", Theme.Text);
-            tAvg.SetValue("—", Theme.Text);
-            tMin.SetValue("—", Theme.Text);
-            tMax.SetValue("—", Theme.Text);
-            tJitter.SetValue("—", Theme.Text);
-            tLoss.SetValue("—", Theme.Text);
-            lblTotals.Text = "Latency over the last " + WindowSize + " probes  ·  red bars are failed probes";
+            graph.SpikeThresholdMs = settings.SpikeThresholdMs;
+            graph.SetData(window, null);
+            graph.SetSummary("Last " + WindowSize + " probes  \u00b7  Red bars = failed");
+            for (int i = 0; i < 6; i++) metricStrip.SetMetric(i, "-", "", Theme.Text);
         }
 
-        void UpdateStats(ProbeResult last)
+        void UpdateStats(ProbeResult last, StabilityStats s, StabilityStats gw, bool hasGw)
         {
-            int ok = 0, fails = 0, jitterN = 0;
-            double sum = 0, min = double.MaxValue, max = 0, jitterSum = 0, prev = double.NaN;
-            foreach (double v in window)
+            string num, unit;
+            if (last.Ok)
             {
-                if (double.IsNaN(v)) { fails++; prev = double.NaN; continue; }   // a failure breaks the jitter chain
-                ok++;
-                sum += v;
-                if (v < min) min = v;
-                if (v > max) max = v;
-                if (!double.IsNaN(prev)) { jitterSum += Math.Abs(v - prev); jitterN++; }
-                prev = v;
-            }
-
-            if (last.Ok) tLast.SetValue(Theme.Ms(last.Ms), Theme.ForLatency(last.Ms));
-            else tLast.SetValue("FAIL", Theme.Bad);
-
-            if (ok > 0)
-            {
-                double avg = sum / ok;
-                tAvg.SetValue(Theme.Ms(avg), Theme.ForLatency(avg));
-                tMin.SetValue(Theme.Ms(min), Theme.Text);
-                tMax.SetValue(Theme.Ms(max), Theme.Text);
+                Theme.MsParts(last.Ms, out num, out unit);
+                metricStrip.SetMetric(0, num, unit, Theme.ForLatency(last.Ms));
             }
             else
             {
-                // No successful probes left in the window: don't keep showing old numbers.
-                tAvg.SetValue("—", Theme.Text);
-                tMin.SetValue("—", Theme.Text);
-                tMax.SetValue("—", Theme.Text);
+                metricStrip.SetMetric(0, "FAIL", "", Theme.Bad);
             }
-            if (jitterN > 0)
+
+            if (s.OkCount > 0)
             {
-                double j = jitterSum / jitterN;
-                tJitter.SetValue((j < 10 ? j.ToString("0.0") : j.ToString("0")) + " ms",
-                    j < 10 ? Theme.Good : (j < 30 ? Theme.Warn : Theme.Orange));
+                Theme.MsParts(s.Avg, out num, out unit);
+                metricStrip.SetMetric(1, num, unit, s.Avg < 100 ? Theme.Text : Theme.ForLatency(s.Avg));
+
+                Theme.MsParts(s.P95, out num, out unit);
+                metricStrip.SetMetric(2, num, unit, s.P95 < 100 ? Theme.Text : Theme.ForLatency(s.P95));
             }
-            else tJitter.SetValue("—", Theme.Text);
+            else
+            {
+                metricStrip.SetMetric(1, "-", "", Theme.Text);
+                metricStrip.SetMetric(2, "-", "", Theme.Text);
+            }
 
-            double loss = window.Count > 0 ? fails * 100.0 / window.Count : 0;
-            tLoss.SetValue(loss.ToString(loss < 10 ? "0.0" : "0") + " %",
-                loss == 0 ? Theme.Good : (loss < 5 ? Theme.Warn : Theme.Bad));
+            if (s.OkCount > 1)
+            {
+                Theme.MsParts(s.Jitter, out num, out unit);
+                metricStrip.SetMetric(3, num, unit,
+                    s.Jitter < 10 ? Theme.Text : (s.Jitter < 20 ? Theme.Warn : Theme.Orange));
+            }
+            else metricStrip.SetMetric(3, "-", "", Theme.Text);
 
-            lblTotals.Text = "Sent " + totalSent + "  ·  Failed " + totalFailed +
-                             "  ·  stats cover the last " + window.Count + " probes  ·  red bars are failed probes";
+            if (s.OkCount > 0)
+            {
+                metricStrip.SetMetric(4, s.SpikeCount.ToString(), "",
+                    s.SpikeCount == 0 ? Theme.Text : (s.SpikeCount < 3 ? Theme.Warn : Theme.Bad));
+            }
+            else metricStrip.SetMetric(4, "-", "", Theme.Text);
+
+            metricStrip.SetMetric(5, s.LossPercent.ToString(s.LossPercent < 10 ? "0.0" : "0"), "%",
+                s.LossPercent == 0 ? Theme.Text : (s.LossPercent < 2 ? Theme.Warn : Theme.Bad));
+
+            string minMax = s.OkCount > 0 ? ("Min " + Theme.Ms(s.Min) + "  \u00b7  Max " + Theme.Ms(s.Max) + "  \u00b7  ") : "";
+            string gwPart = hasGw && gw.OkCount > 0
+                ? ("Router " + Theme.Ms(gw.Avg) + " (" + gw.LossPercent.ToString("0") + "% loss)  \u00b7  ")
+                : "";
+            graph.SetSummary(minMax + gwPart + "Sent " + totalSent + "  \u00b7  Failed " + totalFailed);
         }
 
         // ---------- log
 
         void Log(string text, Color color)
         {
+            InsertLogEntry(new LogEntry(text, color));
+        }
+
+        void InsertLogEntry(LogEntry entry)
+        {
             lstLog.BeginUpdate();
-            lstLog.Items.Insert(0, new LogEntry(text, color));
+            lstLog.Items.Insert(0, entry);
             while (lstLog.Items.Count > MaxLogLines) lstLog.Items.RemoveAt(lstLog.Items.Count - 1);
             lstLog.EndUpdate();
         }
@@ -928,10 +1205,44 @@ namespace PulsePing
             using (SolidBrush bg = new SolidBrush(Theme.Panel)) e.Graphics.FillRectangle(bg, e.Bounds);
             if (e.Index < 0 || e.Index >= lstLog.Items.Count) return;
             LogEntry le = (LogEntry)lstLog.Items[e.Index];
-            int pad = Theme.Px(8);
-            Rectangle r = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, e.Bounds.Width - pad, e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, le.Text, lstLog.Font, r, le.Color,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            int pad = Theme.Px(10);
+
+            if (!le.IsStructured)
+            {
+                Rectangle r = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, e.Bounds.Width - pad * 2, e.Bounds.Height);
+                TextRenderer.DrawText(e.Graphics, le.Text, lstLog.Font, r, le.Color,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                return;
+            }
+
+            int timeW = Theme.Px(72);
+            int metricW = Theme.Px(74);
+            int gap = Theme.Px(14);
+            int gwW = le.Gateway.Length > 0 ? Theme.Px(110) : 0;
+
+            Rectangle timeR = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, timeW, e.Bounds.Height);
+            TextRenderer.DrawText(e.Graphics, le.Time, lstLog.Font, timeR, Theme.Dim,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+
+            Rectangle metricR = new Rectangle(timeR.Right, e.Bounds.Y, metricW, e.Bounds.Height);
+            TextRenderer.DrawText(e.Graphics, le.Metric, lstLog.Font, metricR, le.MetricColor,
+                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+
+            int detailX = metricR.Right + gap;
+            int detailW = e.Bounds.Right - pad - gwW - detailX;
+            if (detailW > 20)
+            {
+                Rectangle detailR = new Rectangle(detailX, e.Bounds.Y, detailW, e.Bounds.Height);
+                TextRenderer.DrawText(e.Graphics, le.Detail, lstLog.Font, detailR, le.DetailColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            }
+
+            if (gwW > 0)
+            {
+                Rectangle gwR = new Rectangle(e.Bounds.Right - pad - gwW, e.Bounds.Y, gwW, e.Bounds.Height);
+                TextRenderer.DrawText(e.Graphics, le.Gateway, lstLog.Font, gwR, Theme.GatewayLine,
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            }
         }
 
         void CopyLog()
@@ -940,6 +1251,39 @@ namespace PulsePing
             StringBuilder sb = new StringBuilder();
             for (int i = lstLog.Items.Count - 1; i >= 0; i--) sb.AppendLine(lstLog.Items[i].ToString());
             try { Clipboard.SetText(sb.ToString()); } catch { }
+        }
+
+        void ExportCsv()
+        {
+            if (csvRows.Count == 0)
+            {
+                MessageBox.Show("No probe samples recorded yet.", "PulsePing", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (SaveFileDialog dlg = new SaveFileDialog())
+            {
+                dlg.Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*";
+                dlg.FileName = "pulseping-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    StringBuilder sb = new StringBuilder();
+                    sb.AppendLine("Timestamp,TargetOk,TargetMs,RouterOk,RouterMs,Info");
+                    foreach (CsvRow row in csvRows)
+                    {
+                        string tMs = row.Ok ? row.Ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "";
+                        string gOk = row.HasGw ? (row.GwOk ? "1" : "0") : "";
+                        string gMs = row.HasGw && row.GwOk ? row.GwMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "";
+                        string info = (row.Info ?? "").Replace("\"", "\"\"");
+                        sb.AppendLine(row.Time.ToString("yyyy-MM-dd HH:mm:ss") + "," + (row.Ok ? "1" : "0") + "," + tMs + "," + gOk + "," + gMs + ",\"" + info + "\"");
+                    }
+                    File.WriteAllText(dlg.FileName, sb.ToString(), Encoding.UTF8);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Could not export CSV:\n" + ex.Message, "PulsePing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
         }
     }
 }

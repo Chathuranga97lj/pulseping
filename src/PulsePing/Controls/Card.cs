@@ -14,8 +14,9 @@ namespace PulsePing.Controls
 
         public string Title = "";
         public string Note = "";
-        public float Radius = 8;
+        public float Radius = 6;
         public bool Interactive;     // hover / focus highlight on the border
+        public bool ShowHeaderDivider;
 
         public Card()
         {
@@ -60,13 +61,19 @@ namespace PulsePing.Controls
             Theme.DrawCard(e.Graphics, ClientRectangle, outside, BackColor, border, Radius * Theme.Scale);
 
             if (Title.Length == 0) return;
-            int pad = Theme.Px(12);
-            Rectangle hr = new Rectangle(pad, Theme.Px(8), Width - 2 * pad, Theme.Px(20));
-            TextRenderer.DrawText(e.Graphics, Title.ToUpperInvariant(), Theme.LabelFont, hr, Theme.Dim,
+            int pad = Theme.Px(14);
+            Rectangle hr = new Rectangle(pad, Theme.Px(6), Width - 2 * pad, Theme.Px(22));
+            TextRenderer.DrawText(e.Graphics, Title, Theme.SectionFont, hr, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             if (Note.Length > 0)
-                TextRenderer.DrawText(e.Graphics, Note, Theme.SmallFont, hr, Color.FromArgb(100, 105, 122),
+                TextRenderer.DrawText(e.Graphics, Note, Theme.SmallFont, hr, Theme.Dim,
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            if (ShowHeaderDivider)
+            {
+                int dy = Theme.Px(32);
+                using (Pen div = new Pen(Theme.BorderSubtle))
+                    e.Graphics.DrawLine(div, 1, dy, Width - 2, dy);
+            }
         }
     }
 }

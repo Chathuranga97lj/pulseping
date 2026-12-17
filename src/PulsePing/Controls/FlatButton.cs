@@ -1,4 +1,4 @@
-// A flat, rounded push button with hover and pressed states and an optional play/stop glyph.
+// A flat, rounded push button with semantic variants, hover/pressed states, and an optional play/stop glyph.
 
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -13,10 +13,19 @@ namespace PulsePing.Controls
         Stop
     }
 
+    public enum ButtonVariant
+    {
+        Secondary,
+        Primary,
+        Danger,
+        Ghost
+    }
+
     public class FlatButton : Button
     {
         bool hover, pressed;
         ButtonGlyph glyph;
+        ButtonVariant variant = ButtonVariant.Secondary;
 
         public FlatButton()
         {
@@ -33,12 +42,18 @@ namespace PulsePing.Controls
             set { if (glyph != value) { glyph = value; Invalidate(); } }
         }
 
+        public ButtonVariant Variant
+        {
+            get { return variant; }
+            set { if (variant != value) { variant = value; Invalidate(); } }
+        }
+
         protected override void OnMouseEnter(System.EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(System.EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left) { pressed = true; Invalidate(); }
+            if (e.Button == MouseButtons.Left && Enabled) { pressed = true; Invalidate(); }
             base.OnMouseDown(e);
         }
 
@@ -48,25 +63,72 @@ namespace PulsePing.Controls
             base.OnMouseUp(e);
         }
 
+        protected override void OnEnabledChanged(System.EventArgs e)
+        {
+            base.OnEnabledChanged(e);
+            Cursor = Enabled ? Cursors.Hand : Cursors.Default;
+            if (!Enabled) { hover = false; pressed = false; }
+            Invalidate();
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             float s = Theme.Scale;
-            Color fill = BackColor;
-            if (pressed) fill = Theme.Mix(BackColor, Color.Black, 0.18f);
-            else if (hover) fill = Theme.Mix(BackColor, Color.White, 0.14f);
             Color outside = Parent != null ? Parent.BackColor : Theme.Bg;
-            Theme.DrawCard(g, ClientRectangle, outside, fill, Color.Empty, 6 * s);
+
+            Color fill;
+            Color border = Color.Empty;
+            Color textCol;
+            float radius = variant == ButtonVariant.Ghost ? 4 * s : 6 * s;
+
+            if (variant == ButtonVariant.Primary)
+            {
+                Color baseFill = Enabled ? Theme.Accent : Theme.Mix(Theme.Panel, Theme.Accent, 0.35f);
+                fill = !Enabled ? baseFill
+                     : pressed ? Theme.Mix(baseFill, Color.Black, 0.15f)
+                     : hover ? Theme.Mix(baseFill, Color.White, 0.12f)
+                     : baseFill;
+                textCol = Enabled ? Color.White : Theme.Dim;
+            }
+            else if (variant == ButtonVariant.Danger)
+            {
+                Color baseFill = Enabled ? Theme.Danger : Theme.Mix(Theme.Panel, Theme.Danger, 0.35f);
+                fill = !Enabled ? baseFill
+                     : pressed ? Theme.Mix(baseFill, Color.Black, 0.15f)
+                     : hover ? Theme.Mix(baseFill, Color.White, 0.10f)
+                     : baseFill;
+                textCol = Enabled ? Color.White : Theme.Dim;
+            }
+            else if (variant == ButtonVariant.Ghost)
+            {
+                fill = !Enabled ? outside
+                     : pressed ? Theme.Selection
+                     : hover ? Theme.PanelHover
+                     : outside;
+                textCol = !Enabled ? Theme.Dim : (hover ? Theme.Text : Theme.TextSecondary);
+            }
+            else
+            {
+                fill = !Enabled ? Theme.SurfaceSubtle
+                     : pressed ? Theme.Selection
+                     : hover ? Theme.PanelHover
+                     : Theme.Panel;
+                border = !Enabled ? Theme.BorderSubtle : (hover ? Theme.BorderHover : Theme.Border);
+                textCol = Enabled ? Theme.Text : Theme.Dim;
+            }
+
+            Theme.DrawCard(g, ClientRectangle, outside, fill, border, radius);
 
             // glyph + text, centered together
             Size ts = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-            float gw = glyph == ButtonGlyph.None ? 0 : 10 * s;
-            float gap = glyph == ButtonGlyph.None ? 0 : 10 * s;
+            float gw = glyph == ButtonGlyph.None ? 0 : 9 * s;
+            float gap = glyph == ButtonGlyph.None ? 0 : 8 * s;
             float x = (Width - (gw + gap + ts.Width)) / 2f;
             float cy = Height / 2f;
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (SolidBrush b = new SolidBrush(ForeColor))
+            using (SolidBrush b = new SolidBrush(textCol))
             {
                 if (glyph == ButtonGlyph.Play)
                 {
@@ -77,20 +139,20 @@ namespace PulsePing.Controls
                 }
                 else if (glyph == ButtonGlyph.Stop)
                 {
-                    using (GraphicsPath sq = Theme.RoundRect(new RectangleF(x, cy - gw / 2, gw, gw), 2 * s))
+                    using (GraphicsPath sq = Theme.RoundRect(new RectangleF(x, cy - gw / 2, gw, gw), 1.5f * s))
                         g.FillPath(b, sq);
                 }
             }
 
             TextRenderer.DrawText(g, Text, Font,
-                new Point((int)(x + gw + gap), (int)(cy - ts.Height / 2f)), ForeColor,
+                new Point((int)(x + gw + gap), (int)(cy - ts.Height / 2f)), textCol,
                 TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
 
             if (Focused && ShowFocusCues)
             {
                 RectangleF fr = new RectangleF(2.5f * s, 2.5f * s, Width - 5 * s - 1, Height - 5 * s - 1);
                 using (GraphicsPath p = Theme.RoundRect(fr, 4 * s))
-                using (Pen pen = new Pen(Color.FromArgb(170, ForeColor), 1.5f * s))
+                using (Pen pen = new Pen(Color.FromArgb(160, Theme.Accent), 1.5f * s))
                     g.DrawPath(pen, p);
             }
         }

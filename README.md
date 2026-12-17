@@ -16,13 +16,16 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
   - **TCP Connect**: times a TCP handshake to `host:port` (port 443 if none is given) and closes it at once, without sending data. Use it for game servers and hosts that block ping.
 - **Target presets** with one click:
   - **Global**: Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com
+  - **Valorant regions (estimate)**: AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo and Frankfurt, plus a **Regions** tool that ranks them by latency, jitter and loss before you queue. These ping Amazon (AWS) data centres in the cities where Valorant has servers, not Riot's own game servers. Riot routes game traffic over its own network, so your in-game ping can differ.
   - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
   - **Custom URL 1-3**: save your own URLs, IPs or game servers.
+- **Dual router vs. ISP monitoring**: auto-detects your default router gateway and graphs it alongside your target so you can tell local Wi-Fi/router spikes apart from ISP routing issues.
 - **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
-- **Adjustable interval**: 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
-- **Live stats** over the last 120 probes: last, average, min and max latency, jitter and packet loss.
-- **Live graph**, with failed probes marked in red.
-- **Activity log**: right-click it to copy or clear.
+- **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
+- **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
+- **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
+- **Always-on-top Mini View**: compact draggable overlay with ping, jitter, loss, router ping, and a live sparkline.
+- **Activity log**: right-click it to copy, clear, or **export to CSV**.
 - **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
 - **Alerts** when 3 probes in a row fail, and again when the connection comes back.
 - **Start with Windows**: opens minimized to the tray and starts pinging automatically.
@@ -108,16 +111,18 @@ Ideas for future versions. Contributions are welcome.
 - [x] Ignore expected failures for a short time after the PC wakes from sleep
 - [x] Automated tests, run on every build
 - [x] Optional TCP-connect probe mode (for game servers that block ping)
+- [x] Gaming stability stats (P95, spikes) and router-vs-ISP diagnosis
+- [x] Export the log to CSV
+- [x] Compact always-on-top mini view
 
 **Planned**
 
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [ ] Export the log or stats to CSV
 - [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Choose which network adapter or interface to probe from
-- [ ] Light theme and a compact always-on-top mini view
+- [ ] Light theme
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 - [ ] Command-line mode for scripts
