@@ -20,7 +20,8 @@ echo Building tests ...
 "%CSC%" /nologo /target:exe /langversion:5 /out:dist\tests\PulsePing.Tests.exe ^
   /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
   /recurse:tests\*.cs ^
-  src\PulsePing\Prober.cs src\PulsePing\StartupHelper.cs src\PulsePing\AppSettings.cs src\PulsePing\TargetPreset.cs src\PulsePing\StatsCalculator.cs
+  src\PulsePing\Prober.cs src\PulsePing\StartupHelper.cs src\PulsePing\AppSettings.cs src\PulsePing\TargetPreset.cs src\PulsePing\StatsCalculator.cs ^
+  src\PulsePing\CommandLine.cs
 if errorlevel 1 (
   echo Test build failed - see the errors above.
   goto :fail
