@@ -1,5 +1,6 @@
 // A unified horizontal strip of 6 telemetry metrics separated by crisp vertical hairlines.
 
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -7,15 +8,21 @@ namespace PulsePing.Controls
 {
     public class MetricStrip : Control
     {
+        /// <summary>Shown as a dim dash while a metric has no value yet.</summary>
+        public const string NoValue = "-";
+
         struct Cell
         {
             public string Title;
             public string Number;
             public string Unit;
             public Color Color;
+            public string Hint;
         }
 
         readonly Cell[] cells;
+        readonly ToolTip tip = new ToolTip();
+        int hoverCell = -1;
 
         public MetricStrip(params string[] titles)
         {
@@ -42,6 +49,43 @@ namespace PulsePing.Controls
             Invalidate();
         }
 
+        /// <summary>Tooltip for one metric, shown while the mouse is over its cell.</summary>
+        public void SetHint(int index, string hint)
+        {
+            if (index < 0 || index >= cells.Length) return;
+            cells[index].Hint = hint;
+        }
+
+        int CellAt(int x)
+        {
+            if (cells.Length == 0 || Width <= 2) return -1;
+            int i = (int)((x - 1) * cells.Length / (float)(Width - 2));
+            return i < 0 ? 0 : (i >= cells.Length ? cells.Length - 1 : i);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int i = CellAt(e.X);
+            if (i == hoverCell) return;
+            hoverCell = i;
+            tip.SetToolTip(this, i >= 0 ? (cells[i].Hint ?? "") : "");
+            Invalidate();
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            hoverCell = -1;
+            Invalidate();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) tip.Dispose();
+            base.Dispose(disposing);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -66,15 +110,24 @@ namespace PulsePing.Controls
                     if (i > 0)
                         g.DrawLine(div, x0, Theme.Px(10), x0, Height - Theme.Px(10));
 
+                    // the hovered metric's title brightens, hinting there is a tooltip to read
                     TextRenderer.DrawText(g, cells[i].Title, Theme.TileTitleFont,
                         new Rectangle(x0 + padX, padTop, cw - padX - Theme.Px(6), titleH),
-                        Theme.TextSecondary,
+                        i == hoverCell && !string.IsNullOrEmpty(cells[i].Hint) ? Theme.Text : Theme.TextSecondary,
                         TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
 
                     int valTop = padTop + titleH + Theme.Px(3);
                     int valH = Height - valTop - Theme.Px(8);
                     string num = cells[i].Number;
                     string unit = cells[i].Unit;
+                    Color numColor = cells[i].Color;
+                    if (num == NoValue)
+                    {
+                        // no data yet: a quiet en dash instead of a bright hyphen
+                        num = "\u2013";
+                        unit = "";
+                        numColor = Theme.Dim;
+                    }
 
                     Size numSize = TextRenderer.MeasureText(g, num, Theme.TileValueFont, Size.Empty,
                         TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
@@ -82,7 +135,7 @@ namespace PulsePing.Controls
                     int numX = x0 + padX - Theme.Px(1);
                     TextRenderer.DrawText(g, num, Theme.TileValueFont,
                         new Rectangle(numX, valTop, cw - padX - Theme.Px(4), valH),
-                        cells[i].Color,
+                        numColor,
                         TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
 
                     if (unit.Length > 0)

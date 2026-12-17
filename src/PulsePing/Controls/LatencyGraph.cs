@@ -18,6 +18,17 @@ namespace PulsePing.Controls
         public int Capacity = 120;
         public double SpikeThresholdMs = 80;
         public string SummaryText = "";
+        public int IntervalMs = 5000;                                   // for the time axis
+        public string EmptyText = "Press Start to begin monitoring";
+
+        /// <summary>"10 min", "2 min", "60 s": how far back the left edge of the graph is.</summary>
+        public static string SpanText(int capacity, int intervalMs)
+        {
+            long secs = (long)capacity * Math.Max(1, intervalMs) / 1000;
+            if (secs < 120) return secs + " s";
+            if (secs < 120 * 60) return (secs / 60) + " min";
+            return (secs / 3600) + " h";
+        }
 
         public LatencyGraph()
         {
@@ -81,8 +92,9 @@ namespace PulsePing.Controls
             using (Pen div = new Pen(Theme.BorderSubtle))
                 g.DrawLine(div, 1, headerH, Width - 2, headerH);
 
-            int padT = headerH + Theme.Px(12);
-            int padB = Theme.Px(14);
+            int padT = headerH + Theme.Px(10);
+            int axisH = Theme.Px(16);                 // time axis and legend under the plot
+            int padB = axisH + Theme.Px(12);
             Rectangle plot = new Rectangle(padL, padT, Width - padL - padR, Height - padT - padB);
             if (plot.Width < 10 || plot.Height < 10) return;
 
@@ -100,16 +112,19 @@ namespace PulsePing.Controls
                 {
                     int y = plot.Bottom - (int)Math.Round(plot.Height * i / 4.0);
                     g.DrawLine(grid, plot.Left, y, plot.Right, y);
-                    string lbl = ((int)(max * i / 4)).ToString() + " ms";
+                    // the unit once, on the top label, keeps the axis quiet
+                    string lbl = ((int)(max * i / 4)).ToString() + (i == 4 ? " ms" : "");
                     TextRenderer.DrawText(g, lbl, Theme.SmallFont,
                         new Rectangle(0, y - Theme.Px(9), padL - Theme.Px(8), Theme.Px(18)), Theme.Dim,
                         TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 }
             }
 
+            DrawTimeAxis(g, plot, axisH);
+
             if (data == null || data.Count == 0)
             {
-                TextRenderer.DrawText(g, "Press Start to begin monitoring", Theme.UiFont,
+                TextRenderer.DrawText(g, EmptyText, Theme.UiFont,
                     plot, Theme.Dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 return;
             }
@@ -145,6 +160,14 @@ namespace PulsePing.Controls
                     tp.DashStyle = DashStyle.Dash;
                     g.DrawLine(tp, plot.Left, ty, plot.Right, ty);
                 }
+                // say what the dashed line is, just above its right end
+                string spk = "Spike " + ((int)SpikeThresholdMs) + " ms";
+                Size ss = TextRenderer.MeasureText(g, spk, Theme.SmallFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                int ly = (int)ty - ss.Height - Theme.Px(2);
+                if (ly < plot.Top - Theme.Px(6)) ly = (int)ty + Theme.Px(3);   // no room above: put it under the line
+                TextRenderer.DrawText(g, spk, Theme.SmallFont,
+                        new Point(plot.Right - ss.Width - Theme.Px(4), ly),
+                        Theme.Mix(Theme.Panel, Theme.Warn, 0.7f), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             }
 
             // optional local router / gateway line drawn behind target curve
@@ -234,23 +257,6 @@ namespace PulsePing.Controls
                 }
             }
 
-            // legend when router/gateway monitoring is active
-            if (gatewayData != null && gatewayData.Count > 0)
-            {
-                int lx = plot.Left + Theme.Px(8);
-                int ly = plot.Top + Theme.Px(2);
-                int dr = Theme.Px(3);
-                using (SolidBrush tb = new SolidBrush(Theme.Accent))
-                    g.FillEllipse(tb, lx, ly + Theme.Px(4), dr * 2, dr * 2);
-                TextRenderer.DrawText(g, "Target", Theme.SmallFont, new Point(lx + Theme.Px(10), ly), Theme.TextSecondary,
-                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-                int rx = lx + Theme.Px(54);
-                using (SolidBrush rb = new SolidBrush(Theme.GatewayLine))
-                    g.FillEllipse(rb, rx, ly + Theme.Px(4), dr * 2, dr * 2);
-                TextRenderer.DrawText(g, "Router", Theme.SmallFont, new Point(rx + Theme.Px(10), ly), Theme.TextSecondary,
-                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-            }
-
             // crisp latest-point marker
             double last = data[n - 1];
             if (!double.IsNaN(last))
@@ -264,6 +270,45 @@ namespace PulsePing.Controls
                 using (Pen ring = new Pen(Theme.Panel, 1.5f * s))
                     g.DrawEllipse(ring, x - r, y - r, 2 * r, 2 * r);
             }
+        }
+
+        /// <summary>
+        /// Under the plot: how far back the graph goes on the left, "now" on the right, and the
+        /// legend in between (outside the plot, so it never covers the lines).
+        /// </summary>
+        void DrawTimeAxis(Graphics g, Rectangle plot, int axisH)
+        {
+            Rectangle axis = new Rectangle(plot.Left, plot.Bottom + Theme.Px(4), plot.Width, axisH);
+            TextFormatFlags vc = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(g, SpanText(Capacity, IntervalMs) + " ago", Theme.SmallFont, axis, Theme.Dim, vc | TextFormatFlags.Left);
+            TextRenderer.DrawText(g, "now", Theme.SmallFont, axis, Theme.Dim, vc | TextFormatFlags.Right);
+
+            if (data == null || data.Count == 0) return;   // nothing plotted yet: no legend
+            bool router = gatewayData != null && gatewayData.Count > 0;
+            string[] names = router ? new string[] { "Target", "Router" } : new string[] { "Target" };
+            Color[] colors = router ? new Color[] { Theme.Accent, Theme.GatewayLine } : new Color[] { Theme.Accent };
+            int dot = Theme.Px(6), gapIn = Theme.Px(5), gapOut = Theme.Px(14);
+            int total = 0;
+            int[] widths = new int[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                widths[i] = TextRenderer.MeasureText(g, names[i], Theme.SmallFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                total += dot + gapIn + widths[i] + (i > 0 ? gapOut : 0);
+            }
+            int x = axis.Left + (axis.Width - total) / 2;
+            int cy = axis.Top + axis.Height / 2;
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (i > 0) x += gapOut;
+                using (SolidBrush b = new SolidBrush(colors[i])) g.FillEllipse(b, x, cy - dot / 2f, dot, dot);
+                x += dot + gapIn;
+                TextRenderer.DrawText(g, names[i], Theme.SmallFont, new Rectangle(x, axis.Top, widths[i] + Theme.Px(2), axis.Height),
+                    Theme.TextSecondary, vc | TextFormatFlags.Left | TextFormatFlags.NoPadding);
+                x += widths[i];
+            }
+            g.SmoothingMode = old;
         }
     }
 }

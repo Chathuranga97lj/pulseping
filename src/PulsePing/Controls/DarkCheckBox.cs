@@ -43,9 +43,11 @@ namespace PulsePing.Controls
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (GraphicsPath p = Theme.RoundRect(box, 4 * s))
             {
+                // An empty box needs a border that stands out from the card it sits on, or "off"
+                // reads as "nothing here".
                 Color fill = Checked ? (hover ? Theme.Mix(Theme.Accent, Color.White, 0.14f) : Theme.Accent)
                                      : (hover ? Theme.PanelHover : Theme.SurfaceSubtle);
-                Color border = Checked ? fill : (hover ? Theme.Dim : Theme.BorderHover);
+                Color border = Checked ? fill : (hover ? Theme.TextSecondary : Theme.Mix(Theme.BorderHover, Theme.Dim, 0.6f));
                 using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, p);
                 using (Pen pen = new Pen(border)) g.DrawPath(pen, p);
             }
@@ -73,7 +75,9 @@ namespace PulsePing.Controls
             }
 
             Rectangle tr = new Rectangle((int)(box.Right + Gap), 0, Width - (int)(box.Right + Gap), Height);
-            TextRenderer.DrawText(g, Text, Font, tr, hover ? Theme.Text : ForeColor,
+            // Options that are on read brighter than the ones that are off.
+            Color textCol = !Enabled ? Theme.Dim : (hover || Checked ? Theme.Text : ForeColor);
+            TextRenderer.DrawText(g, Text, Font, tr, textCol,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }
     }

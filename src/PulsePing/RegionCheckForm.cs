@@ -20,12 +20,17 @@ namespace PulsePing
             public bool Done;
         }
 
+        const int SamplesPerRegion = 5;
+
         readonly List<RegionResult> rows = new List<RegionResult>();
+        readonly Label lblNote, lblProgress;
+        readonly Card card;
+        readonly Panel header;
         readonly ListBox lstResults;
-        readonly Label lblProgress;
         readonly FlatButton btnRetest, btnSelect, btnClose;
+        readonly ToolTip toolTip = new ToolTip();
         SynchronizationContext ui;
-        int scanId;
+        int scanId, remaining;
 
         public string SelectedPresetId { get; private set; }
 
@@ -35,36 +40,37 @@ namespace PulsePing
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "Valorant Region Estimate";
-            ClientSize = new Size(496, 336);
+            ClientSize = new Size(496, 360);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
+            ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.UiFont;
 
-            Label title = new Label();
-            title.Text = "Valorant Region Estimate";
-            title.Font = Theme.SectionFont;
-            title.AutoSize = true;
-            title.Location = new Point(20, 16);
-            Controls.Add(title);
+            // The caption already says what this is, so the window opens with what the numbers mean.
+            lblNote = new Label();
+            lblNote.Text = "Pings AWS data centres in Valorant's server cities, not Riot's own servers.\n" +
+                           "Good for comparing regions; your in-game ping can differ.";
+            lblNote.ForeColor = Theme.TextSecondary;
+            lblNote.AutoSize = false;
+            lblNote.Location = new Point(20, 14);
+            lblNote.Size = new Size(456, 36);
+            Controls.Add(lblNote);
 
-            lblProgress = new Label();
-            lblProgress.Text = "Estimate: pings AWS data centres in Valorant's cities, not Riot's game servers.";
-            lblProgress.ForeColor = Theme.TextSecondary;
-            lblProgress.Font = Theme.SmallFont;
-            lblProgress.AutoSize = false;
-            lblProgress.Location = new Point(20, 38);
-            lblProgress.Size = new Size(456, 16);
-            Controls.Add(lblProgress);
-
-            Card card = new Card();
+            card = new Card();
             card.Radius = 6;
-            card.Location = new Point(20, 62);
-            card.Size = new Size(456, 214);
-            card.Paint += DrawCardHeader;
+            card.Location = new Point(20, 58);
+            card.Size = new Size(456, 222);
+
+            header = new Panel();
+            header.BackColor = Theme.Panel;
+            header.Location = new Point(4, 1);
+            header.Size = new Size(448, 30);
+            header.Paint += DrawHeader;
+            card.Controls.Add(header);
 
             lstResults = new ListBox();
             lstResults.BorderStyle = BorderStyle.None;
@@ -74,30 +80,40 @@ namespace PulsePing
             lstResults.DrawMode = DrawMode.OwnerDrawFixed;
             lstResults.ItemHeight = Theme.UiFont.Height + Theme.Px(14);
             lstResults.IntegralHeight = false;
-            lstResults.Location = new Point(4, 30);
-            lstResults.Size = new Size(448, 178);
+            lstResults.Location = new Point(4, 32);
+            lstResults.Size = new Size(448, 184);
             lstResults.DrawItem += DrawRegionItem;
             lstResults.HandleCreated += delegate { Theme.UseDarkScrollBars(lstResults.Handle); };
             lstResults.SelectedIndexChanged += delegate { UpdateButtons(); };
             lstResults.DoubleClick += delegate { AcceptSelection(); };
+            toolTip.SetToolTip(lstResults, "Double-click a region, or select it and press Enter, to monitor it.");
             card.Controls.Add(lstResults);
             Controls.Add(card);
 
+            lblProgress = new Label();
+            lblProgress.ForeColor = Theme.TextSecondary;
+            lblProgress.Font = Theme.SmallFont;
+            lblProgress.AutoSize = false;
+            lblProgress.AutoEllipsis = true;
+            lblProgress.Location = new Point(20, 288);
+            lblProgress.Size = new Size(456, 18);
+            Controls.Add(lblProgress);
+
             btnRetest = new FlatButton();
-            btnRetest.Text = "Re-test";
+            btnRetest.Text = "Test again";
             btnRetest.Font = Theme.UiFont;
             btnRetest.Variant = ButtonVariant.Secondary;
-            btnRetest.Location = new Point(20, 288);
-            btnRetest.Size = new Size(96, 30);
+            btnRetest.Location = new Point(20, 314);
+            btnRetest.Size = new Size(104, 28);
             btnRetest.Click += delegate { RunScan(); };
             Controls.Add(btnRetest);
 
             btnSelect = new FlatButton();
-            btnSelect.Text = "Monitor Selected";
+            btnSelect.Text = "Monitor region";
             btnSelect.Font = Theme.ButtonFont;
             btnSelect.Variant = ButtonVariant.Primary;
-            btnSelect.Location = new Point(236, 288);
-            btnSelect.Size = new Size(148, 30);
+            btnSelect.Location = new Point(244, 314);
+            btnSelect.Size = new Size(140, 28);
             btnSelect.Enabled = false;
             btnSelect.Click += delegate { AcceptSelection(); };
             Controls.Add(btnSelect);
@@ -106,10 +122,14 @@ namespace PulsePing
             btnClose.Text = "Close";
             btnClose.Font = Theme.UiFont;
             btnClose.Variant = ButtonVariant.Secondary;
-            btnClose.Location = new Point(392, 288);
-            btnClose.Size = new Size(84, 30);
-            btnClose.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
+            btnClose.Location = new Point(392, 314);
+            btnClose.Size = new Size(84, 28);
+            btnClose.DialogResult = DialogResult.Cancel;
             Controls.Add(btnClose);
+
+            // Enter monitors the selected region, Esc closes.
+            AcceptButton = btnSelect;
+            CancelButton = btnClose;
 
             ResumeLayout(false);
             PerformLayout();
@@ -117,10 +137,41 @@ namespace PulsePing
             ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) toolTip.Dispose();
+            base.Dispose(disposing);
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
             Theme.UseDarkTitleBar(Handle);
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            FitList();
+        }
+
+        /// <summary>
+        /// After DPI scaling, makes the list exactly tall enough for every region (no scroll bar
+        /// covering the Loss column) and moves the status line and buttons below it.
+        /// </summary>
+        void FitList()
+        {
+            int count = 0;
+            foreach (TargetPreset p in TargetPreset.All) if (p.Group == "Valorant") count++;
+            int listH = Math.Max(1, count) * lstResults.ItemHeight;
+            int gap = Theme.Px(8);
+
+            lstResults.Height = listH;
+            card.Height = lstResults.Bottom + Theme.Px(6);
+            lblProgress.Top = card.Bottom + gap;
+            int btnTop = lblProgress.Bottom + gap;
+            foreach (Control b in new Control[] { btnRetest, btnSelect, btnClose }) b.Top = btnTop;
+            ClientSize = new Size(ClientSize.Width, btnClose.Bottom + Theme.Px(20));
         }
 
         protected override void OnShown(EventArgs e)
@@ -158,22 +209,22 @@ namespace PulsePing
                 }
             }
 
-            RefreshList();
+            RefreshList(null);
             btnRetest.Enabled = false;
-            lblProgress.Text = "Pinging AWS data centres in " + rows.Count + " Valorant cities (5 TCP samples each)...";
+            remaining = rows.Count;
+            UpdateProgress();
 
-            int remaining = rows.Count;
             for (int i = 0; i < rows.Count; i++)
             {
                 RegionResult item = rows[i];
                 Task.Run(() =>
                 {
                     List<double> samples = new List<double>();
-                    for (int k = 0; k < 5; k++)
+                    for (int k = 0; k < SamplesPerRegion; k++)
                     {
                         ProbeResult pr = Prober.Run(Prober.ModeTcp, item.Preset.TcpTarget, 1500);
                         samples.Add(pr.Ok ? pr.Ms : double.NaN);
-                        if (k < 4) Thread.Sleep(100);
+                        if (k < SamplesPerRegion - 1) Thread.Sleep(100);
                     }
                     StabilityStats st = StatsCalculator.Compute(samples, 80.0);
                     ui.Post(delegate
@@ -182,17 +233,37 @@ namespace PulsePing
                         item.Stats = st;
                         item.Done = true;
                         remaining--;
+
+                        // keep the user's pick selected while the order changes
+                        RegionResult picked = lstResults.SelectedIndex >= 0 && lstResults.SelectedIndex < rows.Count
+                            ? rows[lstResults.SelectedIndex] : null;
                         SortRows();
-                        RefreshList();
+                        RefreshList(picked);
+                        UpdateProgress();
                         if (remaining == 0)
                         {
                             btnRetest.Enabled = true;
-                            lblProgress.Text = "Done (estimate, real in-game ping may differ). Double-click a region to monitor it.";
-                            if (lstResults.Items.Count > 0) lstResults.SelectedIndex = 0;
+                            if (lstResults.SelectedIndex < 0 && lstResults.Items.Count > 0) lstResults.SelectedIndex = 0;
                         }
                     }, null);
                 });
             }
+        }
+
+        void UpdateProgress()
+        {
+            if (remaining > 0)
+            {
+                lblProgress.Text = "Testing " + rows.Count + " regions (" + SamplesPerRegion + " TCP handshakes each): " +
+                                   (rows.Count - remaining) + " of " + rows.Count + " done\u2026";
+                return;
+            }
+            RegionResult best = rows.Count > 0 ? rows[0] : null;
+            if (best == null || best.Stats.OkCount == 0)
+                lblProgress.Text = "No region answered. Check your connection and test again.";
+            else
+                lblProgress.Text = "Best: " + RegionName(best.Preset) + ", " + Theme.Ms(best.Stats.Avg) +
+                                   ". Ranked by loss, then by ping and jitter together.";
         }
 
         void SortRows()
@@ -212,36 +283,58 @@ namespace PulsePing
             });
         }
 
-        void RefreshList()
+        void RefreshList(RegionResult keepSelected)
         {
             lstResults.BeginUpdate();
             lstResults.Items.Clear();
             foreach (RegionResult r in rows) lstResults.Items.Add(r);
+            if (keepSelected != null) lstResults.SelectedIndex = rows.IndexOf(keepSelected);
             lstResults.EndUpdate();
             UpdateButtons();
         }
 
-        void DrawCardHeader(object sender, PaintEventArgs e)
+        /// <summary>"AWS Mumbai (est.)" becomes "AWS Mumbai": the window already says these are estimates.</summary>
+        static string RegionName(TargetPreset p)
+        {
+            string n = p.Name;
+            int i = n.IndexOf(" (est.)", StringComparison.Ordinal);
+            return i > 0 ? n.Substring(0, i) : n;
+        }
+
+        // ---------- columns (shared by the header and the rows so they line up)
+
+        struct Columns
+        {
+            public Rectangle Rank, Name, Avg, Jitter, Loss;
+        }
+
+        static Columns ColumnsFor(int left, int top, int width, int height)
+        {
+            Columns c;
+            int pad = Theme.Px(12);
+            int right = left + width - pad;
+            c.Loss = new Rectangle(right - Theme.Px(52), top, Theme.Px(52), height);
+            c.Jitter = new Rectangle(c.Loss.Left - Theme.Px(12) - Theme.Px(68), top, Theme.Px(68), height);
+            c.Avg = new Rectangle(c.Jitter.Left - Theme.Px(12) - Theme.Px(72), top, Theme.Px(72), height);
+            c.Rank = new Rectangle(left + pad, top, Theme.Px(20), height);
+            c.Name = new Rectangle(c.Rank.Right + Theme.Px(6), top, c.Avg.Left - Theme.Px(12) - c.Rank.Right - Theme.Px(6), height);
+            return c;
+        }
+
+        void DrawHeader(object sender, PaintEventArgs e)
         {
             Control c = (Control)sender;
             Graphics g = e.Graphics;
-            float s = Theme.Scale;
-            int h = Theme.Px(26);
-            int pad = Theme.Px(14);
-            TextRenderer.DrawText(g, "Region", Theme.SmallFont,
-                new Rectangle(pad, 0, (int)(160 * s), h), Theme.Dim,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, "Avg", Theme.SmallFont,
-                new Rectangle((int)(179 * s), 0, (int)(72 * s), h), Theme.Dim,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, "Jitter", Theme.SmallFont,
-                new Rectangle((int)(259 * s), 0, (int)(92 * s), h), Theme.Dim,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, "Loss", Theme.SmallFont,
-                new Rectangle((int)(359 * s), 0, (int)(80 * s), h), Theme.Dim,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            Columns col = ColumnsFor(0, 0, c.Width, c.Height);
+            TextFormatFlags l = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+            TextFormatFlags r = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(g, "#", Theme.LabelFont, col.Rank, Theme.Dim, l);
+            TextRenderer.DrawText(g, "Region", Theme.LabelFont, col.Name, Theme.Dim, l);
+            TextRenderer.DrawText(g, "Avg", Theme.LabelFont, col.Avg, Theme.Dim, r);
+            TextRenderer.DrawText(g, "Jitter", Theme.LabelFont, col.Jitter, Theme.Dim, r);
+            TextRenderer.DrawText(g, "Loss", Theme.LabelFont, col.Loss, Theme.Dim, r);
             using (Pen div = new Pen(Theme.BorderSubtle))
-                g.DrawLine(div, 1, h, c.Width - 2, h);
+                g.DrawLine(div, 0, c.Height - 1, c.Width, c.Height - 1);
         }
 
         void DrawRegionItem(object sender, DrawItemEventArgs e)
@@ -254,40 +347,59 @@ namespace PulsePing
 
             using (SolidBrush bg = new SolidBrush(selected ? Theme.Selection : Theme.Panel))
                 g.FillRectangle(bg, e.Bounds);
+            if (selected)
+                using (SolidBrush bar = new SolidBrush(Theme.Accent))
+                    g.FillRectangle(bar, e.Bounds.Left, e.Bounds.Top + Theme.Px(6), Theme.Px(3), e.Bounds.Height - Theme.Px(12));
 
             if (e.Index < rows.Count - 1)
                 using (Pen sep = new Pen(Theme.BorderSubtle))
                     g.DrawLine(sep, e.Bounds.Left + Theme.Px(10), e.Bounds.Bottom - 1, e.Bounds.Right - Theme.Px(10), e.Bounds.Bottom - 1);
 
-            int pad = (int)(10 * s);
-            Rectangle nameR = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, (int)(160 * s), e.Bounds.Height);
-            TextRenderer.DrawText(g, r.Preset.Name, Theme.UiFont, nameR, Theme.Text,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            Columns col = ColumnsFor(e.Bounds.Left, e.Bounds.Top, e.Bounds.Width, e.Bounds.Height);
+            TextFormatFlags l = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+            TextFormatFlags rt = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
+
+            bool ok = r.Done && r.Stats.OkCount > 0;
+            TextRenderer.DrawText(g, r.Done ? (e.Index + 1).ToString() : "", Theme.SmallFont, col.Rank, Theme.Dim, l);
+
+            string name = RegionName(r.Preset);
+            Color nameCol = r.Done && !ok ? Theme.TextSecondary : Theme.Text;
+            TextRenderer.DrawText(g, name, Theme.UiFont, col.Name, nameCol, l);
+
+            // "Best" tag next to the top region once every region has answered
+            if (e.Index == 0 && ok && remaining == 0)
+            {
+                Size ns = TextRenderer.MeasureText(g, name, Theme.UiFont, Size.Empty, TextFormatFlags.NoPrefix);
+                Size ts = TextRenderer.MeasureText(g, "Best", Theme.SmallFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                int tx = col.Name.Left + ns.Width + Theme.Px(4);
+                Rectangle tag = new Rectangle(tx, e.Bounds.Top + (e.Bounds.Height - ts.Height) / 2 - Theme.Px(2),
+                    ts.Width + Theme.Px(12), ts.Height + Theme.Px(4));
+                if (tag.Right <= col.Name.Right)
+                {
+                    Color fill = Theme.Mix(selected ? Theme.Selection : Theme.Panel, Theme.Good, 0.16f);
+                    Theme.DrawCard(g, tag, selected ? Theme.Selection : Theme.Panel, fill, Theme.Mix(Theme.Border, Theme.Good, 0.45f), 4 * s);
+                    TextRenderer.DrawText(g, "Best", Theme.SmallFont, tag, Theme.Good,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                }
+            }
 
             if (!r.Done)
             {
-                Rectangle waitR = new Rectangle(e.Bounds.X + (int)(175 * s), e.Bounds.Y, e.Bounds.Width - (int)(185 * s), e.Bounds.Height);
-                TextRenderer.DrawText(g, "Probing...", Theme.SmallFont, waitR, Theme.Dim,
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                Rectangle waitR = Rectangle.FromLTRB(col.Avg.Left, e.Bounds.Top, col.Loss.Right, e.Bounds.Bottom);
+                TextRenderer.DrawText(g, "Testing\u2026", Theme.SmallFont, waitR, Theme.Dim, rt);
                 return;
             }
 
-            string avgStr = r.Stats.OkCount > 0 ? Theme.Ms(r.Stats.Avg) : "FAIL";
-            Color avgCol = r.Stats.OkCount > 0 ? Theme.ForLatency(r.Stats.Avg) : Theme.Bad;
-            Rectangle avgR = new Rectangle(e.Bounds.X + (int)(175 * s), e.Bounds.Y, (int)(72 * s), e.Bounds.Height);
-            TextRenderer.DrawText(g, avgStr, Theme.ButtonFont, avgR, avgCol,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            string avgStr = ok ? Theme.Ms(r.Stats.Avg) : "No reply";
+            Color avgCol = ok ? Theme.ForLatency(r.Stats.Avg) : Theme.Bad;
+            TextRenderer.DrawText(g, avgStr, Theme.ButtonFont, col.Avg, avgCol, rt);
 
-            string jitStr = r.Stats.OkCount > 1 ? r.Stats.Jitter.ToString("0.0") + " ms" : "-";
-            Rectangle jitR = new Rectangle(e.Bounds.X + (int)(255 * s), e.Bounds.Y, (int)(92 * s), e.Bounds.Height);
-            TextRenderer.DrawText(g, jitStr, Theme.SmallFont, jitR, Theme.TextSecondary,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            string jitStr = r.Stats.OkCount > 1 ? Theme.Ms(r.Stats.Jitter) : "-";
+            TextRenderer.DrawText(g, jitStr, Theme.UiFont, col.Jitter, Theme.TextSecondary, rt);
 
-            string lossStr = r.Stats.LossPercent.ToString("0") + "%";
-            Color lossCol = r.Stats.LossPercent == 0 ? Theme.TextSecondary : Theme.Bad;
-            Rectangle lossR = new Rectangle(e.Bounds.X + (int)(355 * s), e.Bounds.Y, (int)(80 * s), e.Bounds.Height);
-            TextRenderer.DrawText(g, lossStr, Theme.SmallFont, lossR, lossCol,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            double loss = r.Stats.LossPercent;
+            Color lossCol = loss == 0 ? Theme.TextSecondary : (loss < 20 ? Theme.Warn : Theme.Bad);
+            TextRenderer.DrawText(g, loss.ToString("0") + "%", Theme.UiFont, col.Loss, lossCol, rt);
         }
     }
 }

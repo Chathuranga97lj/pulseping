@@ -70,7 +70,8 @@ namespace PulsePing
         int runId;                    // bumped on every start so late results from a previous run are ignored
         int busyRun;                  // run id of the probe in flight, 0 if none
         FlatButton btnStart, btnRegions, btnMini, btnCopyLog, btnExportCsv, btnClearLog;
-        Label lblStatus, lblHint, lblTitle, lblVersion;
+        StatusPill lblStatus;
+        Label lblHint, lblTitle, lblVersion, lblLogEmpty;
         MetricStrip metricStrip;
         LatencyGraph graph;
         ListBox lstLog;
@@ -79,6 +80,7 @@ namespace PulsePing
         NotifyIcon tray;
         ToolStripMenuItem miToggle, miTargets;
         Icon icoIdle, icoOk, icoBad, appIcon;
+        readonly ToolTip toolTip = new ToolTip();
 
         public MainForm(bool startHidden)
         {
@@ -184,7 +186,7 @@ namespace PulsePing
 
         // Layout follows a 4/8 px grid (in 96-DPI units; the form scales it for the screen):
         // 20 px window margins, 28 px tall inputs, 8 px between related items, 12 px between groups.
-        Card controlCard, addressCard, logCard;
+        Card controlCard, addressCard, logCard, optionsCard;
         Label lblTargetCaption, lblIntervalCaption, lblModeCaption;
 
         void BuildUi()
@@ -192,8 +194,8 @@ namespace PulsePing
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "PulsePing " + AppVersion + " - Network Keep-Alive";
-            ClientSize = new Size(712, 672);   // fits a 1366x768 screen at 100% scaling
+            Text = "PulsePing " + AppVersion + " \u2013 Network Keep-Alive";
+            ClientSize = new Size(712, 680);   // fits a 1366x768 screen at 100% scaling
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -224,6 +226,7 @@ namespace PulsePing
             btnMini.Location = new Point(416, 12);
             btnMini.Size = new Size(62, 28);
             btnMini.Click += delegate { ToggleMini(); };
+            toolTip.SetToolTip(btnMini, "Show or hide the always-on-top Mini View.\nDrag it to move it, double-click it to open this window, right-click it for more.");
             Controls.Add(btnMini);
 
             btnRegions = new FlatButton();
@@ -233,6 +236,7 @@ namespace PulsePing
             btnRegions.Location = new Point(486, 12);
             btnRegions.Size = new Size(76, 28);
             btnRegions.Click += delegate { OpenRegionCheck(); };
+            toolTip.SetToolTip(btnRegions, "Estimate your ping to each Valorant region, then monitor the one you pick.");
             Controls.Add(btnRegions);
 
             lblStatus = new StatusPill();
@@ -308,11 +312,18 @@ namespace PulsePing
             lblHint.AutoSize = false;
             lblHint.Location = new Point(22, 158);
             lblHint.Size = new Size(668, 18);
+            lblHint.AutoEllipsis = true;   // a long diagnosis ends in "..." and shows in full as a tooltip
             Controls.Add(lblHint);
 
             metricStrip = new MetricStrip("Last", "Average", "P95", "Jitter", "Spikes", "Loss");
             metricStrip.Location = new Point(20, 182);
             metricStrip.Size = new Size(672, 68);
+            metricStrip.SetHint(0, "Round-trip time of the most recent probe.");
+            metricStrip.SetHint(1, "Average of the last " + WindowSize + " successful probes.");
+            metricStrip.SetHint(2, "95% of recent probes were this fast or faster.\nA high P95 with a normal average means occasional slow probes.");
+            metricStrip.SetHint(3, "How much the ping changes from one probe to the next.\nUnder 10 ms feels smooth in games and calls.");
+            metricStrip.SetHint(4, "Probes slower than the spike limit (the dashed line on the graph),\nout of the recent successful probes.");
+            metricStrip.SetHint(5, "Share of the last " + WindowSize + " probes that got no reply.");
             Controls.Add(metricStrip);
 
             graph = new LatencyGraph();
@@ -346,7 +357,7 @@ namespace PulsePing
             logCard.Controls.Add(btnExportCsv);
 
             btnClearLog = MakeHeaderGhostButton("Clear", 626);
-            btnClearLog.Click += delegate { lstLog.Items.Clear(); };
+            btnClearLog.Click += delegate { ClearLog(); };
             logCard.Controls.Add(btnClearLog);
 
             lstLog = new ListBox();
@@ -364,18 +375,46 @@ namespace PulsePing
             ContextMenuStrip logMenu = new ContextMenuStrip();
             Theme.StyleMenu(logMenu);
             logMenu.ShowImageMargin = false;
-            logMenu.Items.Add("Copy log", null, delegate { CopyLog(); });
-            logMenu.Items.Add("Export CSV...", null, delegate { ExportCsv(); });
-            logMenu.Items.Add("Clear log", null, delegate { lstLog.Items.Clear(); });
+            ToolStripItem miCopyLog = logMenu.Items.Add("Copy log", null, delegate { CopyLog(); });
+            ToolStripItem miExportCsv = logMenu.Items.Add("Export CSV...", null, delegate { ExportCsv(); });
+            ToolStripItem miClearLog = logMenu.Items.Add("Clear log", null, delegate { ClearLog(); });
+            logMenu.Opening += delegate
+            {
+                miCopyLog.Enabled = miClearLog.Enabled = lstLog.Items.Count > 0;
+                miExportCsv.Enabled = csvRows.Count > 0;
+            };
             lstLog.ContextMenuStrip = logMenu;
             logCard.ContextMenuStrip = logMenu;
             logCard.Controls.Add(lstLog);
+
+            // shown in place of the empty list, so a new window doesn't open on a blank box
+            lblLogEmpty = new Label();
+            lblLogEmpty.AutoSize = false;
+            lblLogEmpty.Location = lstLog.Location;
+            lblLogEmpty.Size = lstLog.Size;
+            lblLogEmpty.TextAlign = ContentAlignment.MiddleCenter;
+            lblLogEmpty.BackColor = Theme.Panel;
+            lblLogEmpty.ForeColor = Theme.Dim;
+            lblLogEmpty.Text = "No activity yet. Probe results and events will appear here.";
+            lblLogEmpty.ContextMenuStrip = logMenu;
+            logCard.Controls.Add(lblLogEmpty);
             Controls.Add(logCard);
 
-            chkTray = MakeCheck("Minimize to tray on close", 22, 608);
-            chkStartup = MakeCheck("Start with Windows (runs in tray)", 356, 608);
-            chkAuto = MakeCheck("Start pinging when the app opens", 22, 636);
-            chkAwake = MakeCheck("Keep PC awake while running", 356, 636);
+            // Options card: startup behaviour on the left, while-running behaviour on the right.
+            // Rows are centred in the card by AlignRows once the check boxes have their scaled height.
+            optionsCard = new Card();
+            optionsCard.Location = new Point(20, 596);
+            optionsCard.Size = new Size(672, 64);
+            Controls.Add(optionsCard);
+
+            chkStartup = MakeCheck("Start with Windows", 14, 8,
+                "Adds PulsePing to the apps Windows starts when you sign in.\nIt opens in the tray and starts pinging.");
+            chkAuto = MakeCheck("Start pinging when the app opens", 14, 34,
+                "Start probing as soon as the window opens, without pressing Start.");
+            chkTray = MakeCheck("Minimize to tray on close", 350, 8,
+                "Closing or minimizing the window keeps PulsePing running in the tray.\nUse Exit in the tray menu to quit.");
+            chkAwake = MakeCheck("Keep PC awake while running", 350, 34,
+                "Stops Windows from going to sleep while pinging. The screen can still turn off.");
 
             ResumeLayout(false);
             PerformLayout();
@@ -462,8 +501,6 @@ namespace PulsePing
 
             using (Pen headerDiv = new Pen(Theme.Border))
                 g.DrawLine(headerDiv, 0, Theme.Px(52), ClientSize.Width, Theme.Px(52));
-            using (Pen footerDiv = new Pen(Theme.BorderSubtle))
-                g.DrawLine(footerDiv, Theme.Px(20), Theme.Px(596), ClientSize.Width - Theme.Px(20), Theme.Px(596));
         }
 
         /// <summary>
@@ -492,6 +529,17 @@ namespace PulsePing
             btnClearLog.Location = new Point(gx - btnClearLog.Width, gy);
             btnExportCsv.Location = new Point(btnClearLog.Left - Theme.Px(4) - btnExportCsv.Width, gy);
             btnCopyLog.Location = new Point(btnExportCsv.Left - Theme.Px(4) - btnCopyLog.Width, gy);
+
+            // two rows of options, centred in their card with an 8 px gap between them
+            int rowH = chkStartup.Height;
+            int rowGap = Theme.Px(8);
+            int top = (optionsCard.Height - 2 * rowH - rowGap) / 2;
+            chkStartup.Top = chkTray.Top = top;
+            chkAuto.Top = chkAwake.Top = top + rowH + rowGap;
+
+            // centre the empty-log note in the card body, below the header divider
+            int bodyTop = Theme.Px(33);
+            lblLogEmpty.SetBounds(Theme.Px(4), bodyTop, logCard.Width - Theme.Px(8), logCard.Height - bodyTop - Theme.Px(4));
         }
 
         FlatButton MakeHeaderGhostButton(string text, int x)
@@ -521,14 +569,15 @@ namespace PulsePing
             return l;
         }
 
-        CheckBox MakeCheck(string text, int x, int y)
+        CheckBox MakeCheck(string text, int x, int y, string tip)
         {
             CheckBox c = new DarkCheckBox();
             c.Text = text;
             c.AutoSize = true;
             c.ForeColor = Theme.TextSecondary;
             c.Location = new Point(x, y);
-            Controls.Add(c);
+            optionsCard.Controls.Add(c);
+            toolTip.SetToolTip(c, tip);
             return c;
         }
 
@@ -750,6 +799,8 @@ namespace PulsePing
             if (loading) return;
             settings.IntervalMs = IntervalValues[cboInterval.SelectedIndex];
             settings.Save();
+            graph.IntervalMs = settings.IntervalMs;   // the time axis ("10 min ago") follows the interval
+            graph.Invalidate();
             if (running)
             {
                 timer.Interval = settings.IntervalMs;
@@ -777,6 +828,7 @@ namespace PulsePing
 
         void UpdateHint()
         {
+            lblHint.ForeColor = Theme.TextSecondary;
             TargetPreset p = settings.Preset;
             if (p.IsCustom && settings.EffectiveTarget.Length == 0)
                 lblHint.Text = "Type a URL, host name, IP or game server address in the box, then press Enter.";
@@ -817,7 +869,7 @@ namespace PulsePing
                 if (activeGatewayIp != oldGw)
                 {
                     gwWindow.Clear();
-                    Log(DateTime.Now.ToString("HH:mm:ss") + "   Network changed - router is now " +
+                    Log("Network changed - router is now " +
                         (activeGatewayIp ?? "not found") + " (" + activeConnType + ")", Theme.Dim);
                 }
             }, null);
@@ -831,7 +883,7 @@ namespace PulsePing
                 if (!running || exiting) return;
                 if (mode == PowerModes.Suspend)
                 {
-                    Log(DateTime.Now.ToString("HH:mm:ss") + "   PC is going to sleep", Theme.Dim);
+                    Log("PC is going to sleep", Theme.Dim);
                 }
                 else if (mode == PowerModes.Resume)
                 {
@@ -839,7 +891,7 @@ namespace PulsePing
                     // "connection lost" or count those failures; the first successful probe ends this early.
                     wakeGraceUntil = DateTime.Now.AddSeconds(WakeGraceSeconds);
                     consecutiveFails = 0;
-                    Log(DateTime.Now.ToString("HH:mm:ss") + "   PC woke up - waiting up to " + WakeGraceSeconds +
+                    Log("PC woke up - waiting up to " + WakeGraceSeconds +
                         " s for the network to reconnect", Theme.Dim);
                     Probe();
                 }
@@ -855,19 +907,30 @@ namespace PulsePing
         void ToggleMini()
         {
             if (miniForm == null || miniForm.IsDisposed)
-                miniForm = new MiniForm(delegate { ShowFromTray(); });
+            {
+                // The same instance is hidden and shown again, so it reopens where it was dragged to.
+                miniForm = new MiniForm(delegate { ShowFromTray(); }, delegate { Toggle(); });
+                miniForm.VisibleChanged += delegate { btnMini.Active = miniForm != null && miniForm.Visible; };
+            }
             if (miniForm.Visible) miniForm.Hide();
             else
             {
-                StabilityStats st = StatsCalculator.Compute(window, settings.SpikeThresholdMs);
-                bool hasGw = !string.IsNullOrEmpty(activeGatewayIp) && gwWindow.Count > 0;
-                StabilityStats gw = hasGw ? StatsCalculator.Compute(gwWindow, 25.0) : new StabilityStats();
-                bool hasSample = window.Count > 0;
-                double lastV = hasSample ? window[window.Count - 1] : 0;
-                bool lastOk = hasSample && !double.IsNaN(lastV);
-                miniForm.UpdateState(lastOk ? lastV : 0, lastOk, hasSample, st, gw, hasGw, window);
                 miniForm.Show();
+                UpdateMini();
             }
+        }
+
+        /// <summary>Sends the current state to the Mini View, if it's open.</summary>
+        void UpdateMini()
+        {
+            if (miniForm == null || miniForm.IsDisposed || !miniForm.Visible) return;
+            StabilityStats st = StatsCalculator.Compute(window, settings.SpikeThresholdMs);
+            bool hasGw = !string.IsNullOrEmpty(activeGatewayIp) && gwWindow.Count > 0;
+            StabilityStats gw = hasGw ? StatsCalculator.Compute(gwWindow, 25.0) : new StabilityStats();
+            bool hasSample = window.Count > 0;
+            double lastV = hasSample ? window[window.Count - 1] : 0;
+            bool lastOk = hasSample && !double.IsNaN(lastV);
+            miniForm.UpdateState(running, settings.Preset.Name, lastOk ? lastV : 0, lastOk, hasSample, st, gw, hasGw, window);
         }
 
         void OpenRegionCheck()
@@ -909,6 +972,7 @@ namespace PulsePing
             ApplyKeepAwake();
             UpdateRunningUi();
             UpdateHint();
+            UpdateMini();
 
             string modeDesc;
             if (settings.Mode == Prober.ModeIcmp) modeDesc = "ICMP ping " + Prober.ToHost(t);
@@ -936,6 +1000,7 @@ namespace PulsePing
             tray.Icon = icoIdle;
             SetTrayText("PulsePing - stopped");
             if (log) Log("Stopped", Theme.Dim);
+            UpdateMini();
         }
 
         void ApplyKeepAwake()
@@ -953,15 +1018,37 @@ namespace PulsePing
             btnStart.Glyph = running ? ButtonGlyph.Stop : ButtonGlyph.Play;
             btnStart.Variant = running ? ButtonVariant.Danger : ButtonVariant.Primary;
             miToggle.Text = running ? "Stop" : "Start";
-            if (!running) SetStatus("Stopped", Theme.Dim);
-            else if (consecutiveFails >= 3) SetStatus("Connection lost", Theme.Bad);
-            else SetStatus("Running", Theme.Good);
+            string empty = running ? "Waiting for the first probe\u2026" : "Press Start to begin monitoring";
+            if (graph.EmptyText != empty) { graph.EmptyText = empty; graph.Invalidate(); }
+            if (!running) SetStatus("Stopped", Theme.Dim, "Not pinging. Press Start to begin.");
+            else if (consecutiveFails >= 3) SetStatus("Connection lost", Theme.Bad,
+                consecutiveFails + " probes in a row got no reply.");
+            else if (window.Count < 5) SetStatus("Measuring\u2026", Theme.Accent,
+                "Needs 5 probes before it can rate the connection (" + window.Count + " so far).");
         }
 
-        void SetStatus(string text, Color c)
+        void SetStatus(string text, Color c, string tip)
         {
             lblStatus.Text = text;
             lblStatus.ForeColor = c;
+            lblStatus.Live = running;
+            if (toolTip.GetToolTip(lblStatus) != tip) toolTip.SetToolTip(lblStatus, tip);
+        }
+
+        /// <summary>Why the connection got its rating, for the status pill's tooltip.</summary>
+        static string VerdictReason(StabilityStats s)
+        {
+            List<string> why = new List<string>();
+            if (s.LossPercent > 0) why.Add("loss " + s.LossPercent.ToString("0.#") + "%");
+            if (s.Jitter >= 10.0) why.Add("jitter " + Theme.Ms(s.Jitter));
+            if (s.SpikeCount > 0) why.Add(s.SpikeCount + " spike" + (s.SpikeCount == 1 ? "" : "s"));
+            if (s.P95 >= 90.0) why.Add("P95 " + Theme.Ms(s.P95));
+            string head = s.Verdict == QueueVerdict.Stable ? "Stable: no loss, low jitter and no repeated spikes."
+                : s.Verdict == QueueVerdict.Spiky ? "Spiky: usable, but you may notice stutter."
+                : "Unstable: expect lag or rubber-banding.";
+            string tail = "\nBased on the last " + s.TotalCount + " probes to the target; the line under the controls covers your router.";
+            return why.Count == 0 || s.Verdict == QueueVerdict.Stable ? head + tail
+                : head + "\n" + string.Join(", ", why.ToArray()) + "." + tail;
         }
 
         void SetTrayText(string t)
@@ -1021,7 +1108,8 @@ namespace PulsePing
             if (!r.Ok && DateTime.Now < wakeGraceUntil)
             {
                 // Expected while the network reconnects after sleep: log it, but keep it out of the stats.
-                Log(r.Time.ToString("HH:mm:ss") + "   " + "waiting".PadLeft(9) + "   " + r.Info + " (reconnecting after sleep)", Theme.Dim);
+                InsertLogEntry(new LogEntry(r.Time.ToString("HH:mm:ss"), "waiting", Theme.Dim,
+                    r.Info + " (reconnecting after sleep)", Theme.Dim, "", Theme.Dim, false));
                 return;
             }
             if (r.Ok) wakeGraceUntil = DateTime.MinValue;
@@ -1033,7 +1121,7 @@ namespace PulsePing
                 {
                     lostNotified = false;
                     tray.ShowBalloonTip(2500, "PulsePing", "Connection restored (" + Theme.Ms(r.Ms) + ")", ToolTipIcon.Info);
-                    Log(r.Time.ToString("HH:mm:ss") + "   Connection restored", Theme.Good);
+                    Log(r.Time, "Connection restored", Theme.Good);
                 }
                 consecutiveFails = 0;
                 window.Add(r.Ms);
@@ -1060,7 +1148,7 @@ namespace PulsePing
                     string oldGw = activeGatewayIp;
                     RefreshNetworkInfo();
                     if (activeGatewayIp != oldGw)
-                        Log(r.Time.ToString("HH:mm:ss") + "   Router changed: " + (activeGatewayIp ?? "none found"), Theme.Dim);
+                        Log(r.Time, "Router changed: " + (activeGatewayIp ?? "none found"), Theme.Dim);
                 }
                 gwWindow.Add(gwR.Ok ? gwR.Ms : double.NaN);
                 while (gwWindow.Count > WindowSize) gwWindow.RemoveAt(0);
@@ -1088,35 +1176,49 @@ namespace PulsePing
 
             if (running && consecutiveFails < 3)
             {
-                if (stats.Verdict == QueueVerdict.Stable) SetStatus("Stable", Theme.Good);
-                else if (stats.Verdict == QueueVerdict.Spiky) SetStatus("Spiky", Theme.Warn);
-                else if (stats.Verdict == QueueVerdict.Unstable) SetStatus("Unstable", Theme.Bad);
+                if (stats.Verdict == QueueVerdict.Stable) SetStatus("Stable", Theme.Good, VerdictReason(stats));
+                else if (stats.Verdict == QueueVerdict.Spiky) SetStatus("Spiky", Theme.Warn, VerdictReason(stats));
+                else if (stats.Verdict == QueueVerdict.Unstable) SetStatus("Unstable", Theme.Bad, VerdictReason(stats));
             }
 
             string diag = StatsCalculator.Diagnose(stats, gwStats, hasGw, activeConnType);
-            if (diag.Length > 0) lblHint.Text = diag;
+            if (diag.Length > 0)
+            {
+                lblHint.Text = diag;
+                lblHint.ForeColor = DiagnosisColor(stats, gwStats, hasGw);
+            }
 
-            if (miniForm != null && miniForm.Visible)
-                miniForm.UpdateState(r.Ms, r.Ok, true, stats, gwStats, hasGw, window);
+            UpdateMini();
+            UpdateLogUi();
 
             string time = r.Time.ToString("HH:mm:ss");
-            string gwCol = hasGw ? ("GW " + (gwR.Ok ? Theme.Ms(gwR.Ms) : "FAIL")) : "";
+            string gwCol = hasGw ? ("Router " + (gwR.Ok ? Theme.Ms(gwR.Ms) : "failed")) : "";
+            Color gwColor = gwR.Ok ? Theme.GatewayLine : Theme.Bad;
             if (r.Ok)
             {
                 bool isSpike = r.Ms > stats.SpikeLimitMs && stats.OkCount >= 5;
                 Color metricCol = isSpike ? Theme.Warn : Theme.ForLatency(r.Ms);
                 Color detailCol = r.IsReconnect ? Theme.Dim : Theme.TextSecondary;
-                LogEntry entry = new LogEntry(time, Theme.Ms(r.Ms), metricCol, r.Info, detailCol, gwCol);
+                LogEntry entry = new LogEntry(time, Theme.Ms(r.Ms), metricCol, r.Info, detailCol, gwCol, gwColor, false);
                 InsertLogEntry(entry);
             }
             else
             {
-                LogEntry entry = new LogEntry(time, "FAILED", Theme.Bad, r.Info, Theme.TextSecondary, gwCol);
+                LogEntry entry = new LogEntry(time, "FAILED", Theme.Bad, r.Info, Theme.Text, gwCol, gwColor, true);
                 InsertLogEntry(entry);
             }
 
             tray.Icon = r.Ok ? icoOk : icoBad;
             SetTrayText("PulsePing \u00b7 " + settings.Preset.Name + " \u00b7 " + (activeMode == Prober.ModeTcp ? "TCP" : activeMode == Prober.ModeIcmp ? "ICMP" : "HTTP") + " \u00b7 " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
+        }
+
+        /// <summary>The diagnosis line takes the color of its verdict, so a warning doesn't read like a plain hint.</summary>
+        static Color DiagnosisColor(StabilityStats target, StabilityStats gw, bool hasGw)
+        {
+            if (hasGw && gw.TotalCount >= 5 && StatsCalculator.GatewayUnstable(gw)) return Theme.Warn;
+            if (target.Verdict == QueueVerdict.Unstable) return Theme.Bad;
+            if (target.Verdict == QueueVerdict.Spiky) return Theme.Warn;
+            return Theme.Good;
         }
 
         void ResetStats()
@@ -1128,9 +1230,12 @@ namespace PulsePing
             totalFailed = 0;
             consecutiveFails = 0;
             graph.SpikeThresholdMs = settings.SpikeThresholdMs;
+            graph.IntervalMs = settings.IntervalMs;
             graph.SetData(window, null);
             graph.SetSummary("Last " + WindowSize + " probes  \u00b7  Red bars = failed");
             for (int i = 0; i < 6; i++) metricStrip.SetMetric(i, "-", "", Theme.Text);
+            UpdateLogUi();
+            UpdateMini();
         }
 
         void UpdateStats(ProbeResult last, StabilityStats s, StabilityStats gw, bool hasGw)
@@ -1143,7 +1248,7 @@ namespace PulsePing
             }
             else
             {
-                metricStrip.SetMetric(0, "FAIL", "", Theme.Bad);
+                metricStrip.SetMetric(0, "Failed", "", Theme.Bad);
             }
 
             if (s.OkCount > 0)
@@ -1170,7 +1275,7 @@ namespace PulsePing
 
             if (s.OkCount > 0)
             {
-                metricStrip.SetMetric(4, s.SpikeCount.ToString(), "",
+                metricStrip.SetMetric(4, s.SpikeCount.ToString(), "of " + s.OkCount,
                     s.SpikeCount == 0 ? Theme.Text : (s.SpikeCount < 3 ? Theme.Warn : Theme.Bad));
             }
             else metricStrip.SetMetric(4, "-", "", Theme.Text);
@@ -1189,7 +1294,12 @@ namespace PulsePing
 
         void Log(string text, Color color)
         {
-            InsertLogEntry(new LogEntry(text, color));
+            Log(DateTime.Now, text, color);
+        }
+
+        void Log(DateTime time, string text, Color color)
+        {
+            InsertLogEntry(new LogEntry(time.ToString("HH:mm:ss"), text, color));
         }
 
         void InsertLogEntry(LogEntry entry)
@@ -1198,51 +1308,89 @@ namespace PulsePing
             lstLog.Items.Insert(0, entry);
             while (lstLog.Items.Count > MaxLogLines) lstLog.Items.RemoveAt(lstLog.Items.Count - 1);
             lstLog.EndUpdate();
+            UpdateLogUi();
         }
 
         void DrawLogItem(object sender, DrawItemEventArgs e)
         {
-            using (SolidBrush bg = new SolidBrush(Theme.Panel)) e.Graphics.FillRectangle(bg, e.Bounds);
-            if (e.Index < 0 || e.Index >= lstLog.Items.Count) return;
-            LogEntry le = (LogEntry)lstLog.Items[e.Index];
-            int pad = Theme.Px(10);
-
-            if (!le.IsStructured)
+            Graphics g = e.Graphics;
+            Rectangle b = e.Bounds;
+            if (e.Index < 0 || e.Index >= lstLog.Items.Count)
             {
-                Rectangle r = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, e.Bounds.Width - pad * 2, e.Bounds.Height);
-                TextRenderer.DrawText(e.Graphics, le.Text, lstLog.Font, r, le.Color,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                using (SolidBrush bg = new SolidBrush(Theme.Panel)) g.FillRectangle(bg, b);
                 return;
             }
+            LogEntry le = (LogEntry)lstLog.Items[e.Index];
 
+            // Failed probes get a faint red row and a red edge, so they stand out when scrolling back.
+            using (SolidBrush bg = new SolidBrush(le.Failed ? Theme.Mix(Theme.Panel, Theme.Bad, 0.08f) : Theme.Panel))
+                g.FillRectangle(bg, b);
+            if (le.Failed)
+                using (SolidBrush edge = new SolidBrush(Theme.Bad))
+                    g.FillRectangle(edge, b.X, b.Y + Theme.Px(3), Theme.Px(2), b.Height - Theme.Px(6));
+
+            int pad = Theme.Px(10);
             int timeW = Theme.Px(72);
             int metricW = Theme.Px(74);
             int gap = Theme.Px(14);
-            int gwW = le.Gateway.Length > 0 ? Theme.Px(110) : 0;
+            TextFormatFlags left = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+            TextFormatFlags right = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix;
 
-            Rectangle timeR = new Rectangle(e.Bounds.X + pad, e.Bounds.Y, timeW, e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, le.Time, lstLog.Font, timeR, Theme.Dim,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
-            Rectangle metricR = new Rectangle(timeR.Right, e.Bounds.Y, metricW, e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, le.Metric, lstLog.Font, metricR, le.MetricColor,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
+            Rectangle timeR = new Rectangle(b.X + pad, b.Y, timeW, b.Height);
+            TextRenderer.DrawText(g, le.Time, lstLog.Font, timeR, Theme.Dim, left);
+            Rectangle metricR = new Rectangle(timeR.Right, b.Y, metricW, b.Height);
             int detailX = metricR.Right + gap;
-            int detailW = e.Bounds.Right - pad - gwW - detailX;
+
+            if (!le.IsStructured)
+            {
+                // Events: a colored dot where the results line up, and the message in the UI font,
+                // so started / stopped / network changes read differently from probe results.
+                float dot = 6 * Theme.Scale;
+                float cx = metricR.Right - dot / 2f - Theme.Px(2), cy = b.Y + b.Height / 2f;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (SolidBrush db = new SolidBrush(le.Color))
+                    g.FillEllipse(db, cx - dot / 2f, cy - dot / 2f, dot, dot);
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
+
+                Color msgCol = le.Color == Theme.Dim ? Theme.TextSecondary : le.Color;
+                Rectangle msgR = new Rectangle(detailX, b.Y, b.Right - pad - detailX, b.Height);
+                TextRenderer.DrawText(g, le.Detail, Theme.UiFont, msgR, msgCol, left);
+                return;
+            }
+
+            TextRenderer.DrawText(g, le.Metric, lstLog.Font, metricR, le.MetricColor, right);
+
+            int gwW = le.Gateway.Length > 0 ? Theme.Px(120) : 0;
+            int detailW = b.Right - pad - gwW - detailX;
             if (detailW > 20)
             {
-                Rectangle detailR = new Rectangle(detailX, e.Bounds.Y, detailW, e.Bounds.Height);
-                TextRenderer.DrawText(e.Graphics, le.Detail, lstLog.Font, detailR, le.DetailColor,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                Rectangle detailR = new Rectangle(detailX, b.Y, detailW, b.Height);
+                TextRenderer.DrawText(g, le.Detail, lstLog.Font, detailR, le.DetailColor, left);
             }
 
             if (gwW > 0)
             {
-                Rectangle gwR = new Rectangle(e.Bounds.Right - pad - gwW, e.Bounds.Y, gwW, e.Bounds.Height);
-                TextRenderer.DrawText(e.Graphics, le.Gateway, lstLog.Font, gwR, Theme.GatewayLine,
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                Rectangle gwR = new Rectangle(b.Right - pad - gwW, b.Y, gwW, b.Height);
+                TextRenderer.DrawText(g, le.Gateway, lstLog.Font, gwR, le.GatewayColor, right | TextFormatFlags.EndEllipsis);
             }
+        }
+
+        void ClearLog()
+        {
+            lstLog.Items.Clear();
+            UpdateLogUi();
+        }
+
+        /// <summary>Shows the empty-log note and enables the log buttons only when they have something to act on.</summary>
+        void UpdateLogUi()
+        {
+            bool any = lstLog.Items.Count > 0;
+            // Visible reads false while the window is hidden, so set both every time (cheap when unchanged).
+            lstLog.Visible = any;
+            lblLogEmpty.Visible = !any;
+            btnCopyLog.Enabled = any;
+            btnClearLog.Enabled = any;
+            btnExportCsv.Enabled = csvRows.Count > 0;
         }
 
         void CopyLog()

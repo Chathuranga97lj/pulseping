@@ -1,4 +1,5 @@
-// One line in the activity log (either a plain status message or a structured probe sample).
+// One line in the activity log: either an event (started, stopped, network changed...) or a probe sample.
+// Both carry a time, so the log's time column is always filled.
 
 using System.Drawing;
 
@@ -16,14 +17,21 @@ namespace PulsePing
         public readonly string Detail;
         public readonly Color DetailColor;
         public readonly string Gateway;
+        public readonly Color GatewayColor;
+        public readonly bool Failed;
 
-        public LogEntry(string text, Color color)
+        /// <summary>An event line: a time and a message.</summary>
+        public LogEntry(string time, string message, Color color)
         {
-            Text = text;
+            Time = time ?? "";
+            Detail = message ?? "";
             Color = color;
+            Text = Time.Length > 0 ? Time + "   " + Detail : Detail;
         }
 
-        public LogEntry(string time, string metric, Color metricColor, string detail, Color detailColor, string gateway)
+        /// <summary>A probe sample: time, result, detail and (optionally) the router probe.</summary>
+        public LogEntry(string time, string metric, Color metricColor, string detail, Color detailColor,
+            string gateway, Color gatewayColor, bool failed)
         {
             IsStructured = true;
             Time = time;
@@ -32,6 +40,8 @@ namespace PulsePing
             Detail = detail;
             DetailColor = detailColor;
             Gateway = gateway ?? "";
+            GatewayColor = gatewayColor;
+            Failed = failed;
 
             string gw = Gateway.Length > 0 ? "  |  " + Gateway : "";
             Text = time + "   " + metric.PadLeft(9) + "   " + detail + gw;
