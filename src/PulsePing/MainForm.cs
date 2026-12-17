@@ -45,7 +45,7 @@ namespace PulsePing
         ComboBox cboTarget, cboMode, cboInterval;
         TextBox txtAddress;
         string activeTarget;          // address being probed while running
-        int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP)
+        int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP, 2 = TCP)
         int runId;                    // bumped on every start so late results from a previous run are ignored
         int busyRun;                  // run id of the probe in flight, 0 if none
         Button btnStart;
@@ -233,7 +233,7 @@ namespace PulsePing
             lblModeCaption = MakeLabel("Mode", 272, 142);
             Controls.Add(lblModeCaption);
             cboMode = new DarkComboBox();
-            cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping" });
+            cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping", "TCP Connect" });
             cboMode.Location = new Point(320, 136);
             cboMode.Width = 136;
             Controls.Add(cboMode);
@@ -649,6 +649,8 @@ namespace PulsePing
                 lblHint.Text = "Carrier preset: choose the operator of your SIM or router so the probes stay inside its network.";
             else if (settings.Mode == 1)
                 lblHint.Text = "ICMP gives true ping times, but some networks and servers block it.";
+            else if (settings.Mode == 2)
+                lblHint.Text = "TCP Connect times a handshake to host:port (443 if none). The port must accept TCP; many games use UDP.";
             else
                 lblHint.Text = "HTTP HEAD asks only for headers (<1 KB per probe) and works on every network.";
         }
@@ -711,7 +713,8 @@ namespace PulsePing
             ApplyKeepAwake();
             UpdateRunningUi();
             Log("Started: " + settings.Preset.Name + " - " +
-                (settings.Mode == 1 ? "ICMP ping " + Prober.ToHost(t) : "HTTP HEAD " + Prober.ToUrl(t)) +
+                (activeMode == 1 ? "ICMP ping " + Prober.ToHost(t) :
+                 activeMode == 2 ? "TCP connect " + Prober.ToEndpoint(t) : "HTTP HEAD " + Prober.ToUrl(t)) +
                 " every " + (settings.IntervalMs / 1000) + " s", Theme.Accent);
             Probe();
         }
@@ -843,7 +846,7 @@ namespace PulsePing
                 Log(time + "   " + "FAILED".PadLeft(9) + "   " + r.Info, Theme.Bad);
 
             tray.Icon = r.Ok ? icoOk : icoBad;
-            SetTrayText("PulsePing · " + settings.Preset.Name + " · " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
+            SetTrayText("PulsePing · " + settings.Preset.Name + " · " + (activeMode == 2 ? "TCP" : activeMode == 1 ? "ICMP" : "HTTP") + " · " + (r.Ok ? Theme.Ms(r.Ms) : r.Info));
         }
 
         void ResetStats()

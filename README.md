@@ -10,9 +10,10 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 
 ## Features
 
-- **Two probe modes**
+- **Three probe modes**
   - **HTTP HEAD**: asks a web server for headers only (under 1 KB per probe). Works on every network.
   - **ICMP Ping**: classic ping with true round-trip times. Some networks block it.
+  - **TCP Connect**: times a TCP handshake to `host:port` (port 443 if none is given) and closes it at once, without sending data. Use it for game servers and hosts that block ping.
 - **Target presets** with one click:
   - **Global**: Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com
   - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
@@ -52,7 +53,8 @@ Each probe runs on a background thread on a fixed timer:
 
 1. **HTTP mode:** sends `HEAD <url>` over a reused keep-alive connection and times it until the response headers arrive. Any HTTP status, even 404, counts as success, because the network path worked.
 2. **ICMP mode:** sends a standard echo request and uses the reported round-trip time.
-3. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
+3. **TCP mode:** looks up the host, then times the TCP handshake (SYN, SYN-ACK) to its port and closes the connection straight away. The port comes from `host:port`, `[IPv6]:port` or a URL (443 for `https://`, 80 for `http://`); without one, 443 is used. Presets connect to their HTTPS port 443. If the host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. A refused connection counts as a failure. Many online games use UDP, so a game server's port may not accept TCP at all; use ICMP for those.
+4. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
    - **Jitter** is the average change in latency between consecutive successful probes.
    - **Loss** is the share of failed probes.
 
@@ -75,7 +77,7 @@ test.bat                       Builds and runs the automated tests
 src/PulsePing/
   Program.cs                   Entry point, single-instance guard, --minimized switch
   MainForm.cs                  Main window, tray icon, scheduling, statistics, sleep/wake
-  Prober.cs                    HTTP HEAD / ICMP probe and timing
+  Prober.cs                    HTTP HEAD / ICMP / TCP connect probe and timing
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
   StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
   ErrorReporter.cs             Writes unexpected errors to %APPDATA%\PulsePing\error.log
@@ -105,6 +107,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] Repair the "Start with Windows" entry when the `.exe` is moved to another folder
 - [x] Ignore expected failures for a short time after the PC wakes from sleep
 - [x] Automated tests, run on every build
+- [x] Optional TCP-connect probe mode (for game servers that block ping)
 
 **Planned**
 
@@ -115,7 +118,6 @@ Ideas for future versions. Contributions are welcome.
 - [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Choose which network adapter or interface to probe from
 - [ ] Light theme and a compact always-on-top mini view
-- [ ] Optional TCP-connect probe mode (for game servers that block ping)
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 - [ ] Command-line mode for scripts

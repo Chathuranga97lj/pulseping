@@ -1,9 +1,10 @@
-// Sends one probe (HTTP HEAD or ICMP ping) and measures the round-trip time.
+// Sends one probe (HTTP HEAD, ICMP ping or TCP connect) and measures the round-trip time.
 
 using System;
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 
 namespace PulsePing
 {
@@ -30,12 +31,18 @@ namespace PulsePing
             try
             {
                 if (mode == 1) RunIcmp(ToHost(target), timeoutMs, ref r);
+                else if (mode == 2) RunTcp(ToHost(target), ToPort(target), timeoutMs, ref r);
                 else RunHttp(ToUrl(target), timeoutMs, ref r);
             }
             catch (PingException ex)
             {
                 r.Ok = false;
                 r.Info = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+            }
+            catch (SocketException ex)
+            {
+                r.Ok = false;
+                r.Info = Friendly(ex.SocketErrorCode.ToString());
             }
             catch (Exception ex)
             {
@@ -62,6 +69,69 @@ namespace PulsePing
                     r.Info = Friendly(reply.Status.ToString());
                 }
             }
+        }
+
+        /// <summary>
+        /// Times a TCP handshake to host:port, then closes the connection at once. No data is sent.
+        /// DNS is resolved first so the time covers only the handshake, like a ping.
+        /// </summary>
+        static void RunTcp(string host, int port, int timeoutMs, ref ProbeResult r)
+        {
+            ConnectAny(Dns.GetHostAddresses(host), port, timeoutMs, ref r);
+        }
+
+        /// <summary>
+        /// Tries each address in the order DNS returned them until one connects, within one overall
+        /// timeout. A host often has both IPv6 and IPv4 addresses; if the first one can't be reached
+        /// (for example IPv6 on a network that only has IPv4), the next one is tried instead of
+        /// failing the probe. HTTP and ICMP get this fallback from Windows automatically.
+        /// </summary>
+        public static void ConnectAny(IPAddress[] addresses, int port, int timeoutMs, ref ProbeResult r)
+        {
+            r.Ok = false;
+            if (addresses == null || addresses.Length == 0)
+            {
+                r.Info = "DNS lookup failed";
+                return;
+            }
+
+            Stopwatch total = Stopwatch.StartNew();
+            string lastError = "Could not connect";
+            foreach (IPAddress ip in addresses)
+            {
+                int remaining = timeoutMs - (int)total.ElapsedMilliseconds;
+                if (remaining <= 0)
+                {
+                    lastError = "Timed out";
+                    break;
+                }
+                try
+                {
+                    using (Socket s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
+                    {
+                        Stopwatch sw = Stopwatch.StartNew();
+                        IAsyncResult ar = s.BeginConnect(ip, port, null, null);
+                        if (!ar.AsyncWaitHandle.WaitOne(remaining))
+                        {
+                            s.Close();                              // cancels the pending connect
+                            try { s.EndConnect(ar); } catch { }     // and lets it finish cleanly
+                            lastError = "Timed out";
+                            continue;
+                        }
+                        s.EndConnect(ar);                           // throws SocketException on refusal
+                        sw.Stop();
+                        r.Ok = true;
+                        r.Ms = sw.Elapsed.TotalMilliseconds;        // this address only, not the failed tries
+                        r.Info = "connected to " + new IPEndPoint(ip, port);
+                        return;
+                    }
+                }
+                catch (SocketException ex)
+                {
+                    lastError = Friendly(ex.SocketErrorCode.ToString());
+                }
+            }
+            r.Info = lastError;
         }
 
         static void RunHttp(string url, int timeoutMs, ref ProbeResult r)
@@ -156,6 +226,32 @@ namespace PulsePing
         }
 
         /// <summary>
+        /// The TCP port in an address: host:port, [IPv6]:port, or a URL's port (443 for https,
+        /// 80 for http). Anything without a valid port gets 443 (HTTPS), which almost every server answers.
+        /// </summary>
+        public static int ToPort(string t)
+        {
+            t = (t ?? "").Trim();
+            Uri u;
+            if (t.Contains("://") && Uri.TryCreate(t, UriKind.Absolute, out u))
+                return u.Port > 0 ? u.Port : 443;
+            int slash = t.IndexOf('/');
+            if (slash > 0) t = t.Substring(0, slash);
+            int colon = t.LastIndexOf(':');
+            int port;
+            bool hasPort = t.StartsWith("[") ? colon == t.IndexOf(']') + 1 : colon > 0 && colon == t.IndexOf(':');
+            if (hasPort && int.TryParse(t.Substring(colon + 1), out port) && port > 0 && port <= 65535) return port;
+            return 443;
+        }
+
+        /// <summary>The host:port a TCP probe connects to, for display ([ ] around IPv6).</summary>
+        public static string ToEndpoint(string t)
+        {
+            string host = ToHost(t);
+            return (host.IndexOf(':') >= 0 ? "[" + host + "]" : host) + ":" + ToPort(t);
+        }
+
+        /// <summary>
         /// Status codes sent by a proxy or gateway when it could NOT reach the real server.
         /// Counting these as successes would hide an outage behind a proxy.
         /// </summary>
@@ -181,14 +277,21 @@ namespace PulsePing
             {
                 case "TimedOut":
                 case "Timeout": return "Timed out";
-                case "NameResolutionFailure": return "DNS lookup failed";
+                case "NameResolutionFailure":
+                case "HostNotFound":
+                case "TryAgain":
+                case "NoData": return "DNS lookup failed";
+                case "ConnectionRefused": return "Connection refused";
                 case "ConnectFailure": return "Could not connect";
                 case "ConnectionClosed":
                 case "KeepAliveFailure": return "Connection dropped";
                 case "SecureChannelFailure":
                 case "TrustFailure": return "TLS/SSL error";
-                case "DestinationHostUnreachable": return "Host unreachable";
-                case "DestinationNetworkUnreachable": return "Network unreachable";
+                case "DestinationHostUnreachable":
+                case "HostUnreachable": return "Host unreachable";
+                case "DestinationNetworkUnreachable":
+                case "NetworkUnreachable": return "Network unreachable";
+                case "AddressFamilyNotSupported": return "IPv6 not available on this network";
                 default: return status;
             }
         }
