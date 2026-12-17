@@ -77,25 +77,61 @@ namespace PulsePing
         /// </summary>
         static void RunTcp(string host, int port, int timeoutMs, ref ProbeResult r)
         {
-            IPAddress ip = Dns.GetHostAddresses(host)[0];
-            using (Socket s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
+            ConnectAny(Dns.GetHostAddresses(host), port, timeoutMs, ref r);
+        }
+
+        /// <summary>
+        /// Tries each address in the order DNS returned them until one connects, within one overall
+        /// timeout. A host often has both IPv6 and IPv4 addresses; if the first one can't be reached
+        /// (for example IPv6 on a network that only has IPv4), the next one is tried instead of
+        /// failing the probe. HTTP and ICMP get this fallback from Windows automatically.
+        /// </summary>
+        public static void ConnectAny(IPAddress[] addresses, int port, int timeoutMs, ref ProbeResult r)
+        {
+            r.Ok = false;
+            if (addresses == null || addresses.Length == 0)
             {
-                Stopwatch sw = Stopwatch.StartNew();
-                IAsyncResult ar = s.BeginConnect(ip, port, null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(timeoutMs))
-                {
-                    s.Close();                              // cancels the pending connect
-                    try { s.EndConnect(ar); } catch { }     // and lets it finish cleanly
-                    r.Ok = false;
-                    r.Info = "Timed out";
-                    return;
-                }
-                s.EndConnect(ar);                           // throws SocketException on refusal
-                sw.Stop();
-                r.Ok = true;
-                r.Ms = sw.Elapsed.TotalMilliseconds;
-                r.Info = "connected to " + new IPEndPoint(ip, port);
+                r.Info = "DNS lookup failed";
+                return;
             }
+
+            Stopwatch total = Stopwatch.StartNew();
+            string lastError = "Could not connect";
+            foreach (IPAddress ip in addresses)
+            {
+                int remaining = timeoutMs - (int)total.ElapsedMilliseconds;
+                if (remaining <= 0)
+                {
+                    lastError = "Timed out";
+                    break;
+                }
+                try
+                {
+                    using (Socket s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
+                    {
+                        Stopwatch sw = Stopwatch.StartNew();
+                        IAsyncResult ar = s.BeginConnect(ip, port, null, null);
+                        if (!ar.AsyncWaitHandle.WaitOne(remaining))
+                        {
+                            s.Close();                              // cancels the pending connect
+                            try { s.EndConnect(ar); } catch { }     // and lets it finish cleanly
+                            lastError = "Timed out";
+                            continue;
+                        }
+                        s.EndConnect(ar);                           // throws SocketException on refusal
+                        sw.Stop();
+                        r.Ok = true;
+                        r.Ms = sw.Elapsed.TotalMilliseconds;        // this address only, not the failed tries
+                        r.Info = "connected to " + new IPEndPoint(ip, port);
+                        return;
+                    }
+                }
+                catch (SocketException ex)
+                {
+                    lastError = Friendly(ex.SocketErrorCode.ToString());
+                }
+            }
+            r.Info = lastError;
         }
 
         static void RunHttp(string url, int timeoutMs, ref ProbeResult r)
@@ -255,6 +291,7 @@ namespace PulsePing
                 case "HostUnreachable": return "Host unreachable";
                 case "DestinationNetworkUnreachable":
                 case "NetworkUnreachable": return "Network unreachable";
+                case "AddressFamilyNotSupported": return "IPv6 not available on this network";
                 default: return status;
             }
         }

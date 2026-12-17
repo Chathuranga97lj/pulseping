@@ -53,7 +53,7 @@ Each probe runs on a background thread on a fixed timer:
 
 1. **HTTP mode:** sends `HEAD <url>` over a reused keep-alive connection and times it until the response headers arrive. Any HTTP status, even 404, counts as success, because the network path worked.
 2. **ICMP mode:** sends a standard echo request and uses the reported round-trip time.
-3. **TCP mode:** looks up the host, then times the TCP handshake (SYN, SYN-ACK) to its port and closes the connection straight away. The port comes from `host:port`, `[IPv6]:port` or a URL (443 for `https://`, 80 for `http://`); without one, 443 is used. Presets connect to their HTTPS port 443. A refused connection counts as a failure.
+3. **TCP mode:** looks up the host, then times the TCP handshake (SYN, SYN-ACK) to its port and closes the connection straight away. The port comes from `host:port`, `[IPv6]:port` or a URL (443 for `https://`, 80 for `http://`); without one, 443 is used. Presets connect to their HTTPS port 443. If the host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. A refused connection counts as a failure. Many online games use UDP, so a game server's port may not accept TCP at all; use ICMP for those.
 4. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
    - **Jitter** is the average change in latency between consecutive successful probes.
    - **Loss** is the share of failed probes.

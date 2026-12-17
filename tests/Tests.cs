@@ -7,6 +7,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
 
 namespace PulsePing.Tests
 {
@@ -19,6 +21,7 @@ namespace PulsePing.Tests
             ToHost();
             ToUrl();
             ToPort();
+            TcpConnect();
             GatewayFailures();
             StartupCommand();
             Presets();
@@ -70,6 +73,39 @@ namespace PulsePing.Tests
             Equal("1.2.3.4:27015", Prober.ToEndpoint("1.2.3.4:27015"), "endpoint keeps host:port");
             Equal("www.google.com:443", Prober.ToEndpoint("www.google.com"), "endpoint adds 443");
             Equal("[::1]:80", Prober.ToEndpoint("http://[::1]/"), "endpoint brackets IPv6");
+        }
+
+        static void TcpConnect()
+        {
+            // Uses only this PC's own loopback addresses, so it needs no network connection.
+            TcpListener listener = new TcpListener(IPAddress.Loopback, 0);   // IPv4 only, any free port
+            listener.Start();
+            int open = ((IPEndPoint)listener.LocalEndpoint).Port;
+            try
+            {
+                ProbeResult r = new ProbeResult();
+                Prober.ConnectAny(new[] { IPAddress.Loopback }, open, 3000, ref r);
+                True(r.Ok, "TCP connects to an open port");
+
+                // IPv6 first, but the server only listens on IPv4: must fall back, not fail.
+                r = new ProbeResult();
+                Prober.ConnectAny(new[] { IPAddress.IPv6Loopback, IPAddress.Loopback }, open, 3000, ref r);
+                True(r.Ok, "TCP falls back to the next address when the first fails");
+                Equal("connected to 127.0.0.1:" + open, r.Info, "TCP reports the address that worked");
+
+                r = new ProbeResult();
+                Prober.ConnectAny(new IPAddress[0], open, 3000, ref r);
+                True(!r.Ok && r.Info == "DNS lookup failed", "TCP with no addresses reports a DNS failure");
+            }
+            finally
+            {
+                listener.Stop();
+            }
+
+            // A port nothing listens on: the probe must fail (refused), not hang.
+            ProbeResult closed = new ProbeResult();
+            Prober.ConnectAny(new[] { IPAddress.Loopback }, open, 3000, ref closed);
+            True(!closed.Ok, "TCP to a closed port fails");
         }
 
         static void GatewayFailures()

@@ -650,7 +650,7 @@ namespace PulsePing
             else if (settings.Mode == 1)
                 lblHint.Text = "ICMP gives true ping times, but some networks and servers block it.";
             else if (settings.Mode == 2)
-                lblHint.Text = "TCP Connect times a handshake to host:port (443 if no port). Works when servers block ping.";
+                lblHint.Text = "TCP Connect times a handshake to host:port (443 if none). The port must accept TCP; many games use UDP.";
             else
                 lblHint.Text = "HTTP HEAD asks only for headers (<1 KB per probe) and works on every network.";
         }
