@@ -30,6 +30,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 - **Alerts** when 3 probes in a row fail, and again when the connection comes back.
 - **Start with Windows**: opens minimized to the tray and starts pinging automatically.
 - **Keep PC awake** (optional) while pinging.
+- **Command line mode** for scripts: run a few probes with no window and get a summary and an exit code. See [Command line](#command-line).
 - **Tiny and portable**: a single `.exe` under 100 KB. No installer, no runtime to install, no telemetry.
 
 ## Download
@@ -49,6 +50,53 @@ build.bat
 The app is written to `dist\PulsePing.exe`. Run `test.bat` to build and run the automated tests.
 
 **Alternative:** open `src/PulsePing/PulsePing.csproj` in Visual Studio or Rider, or run `dotnet build src/PulsePing`.
+
+## Command line
+
+Run one-off probes from a script, with no window and no tray icon. This works while the tray app is running, and it doesn't read or change your settings.
+
+```
+PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms]
+```
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `--probe <target>` | URL, host name or IP address to probe | required |
+| `--mode http\|icmp\|tcp` | HTTP HEAD, ICMP ping, or TCP connect to `host:port` (port 443 if none is given) | `http` |
+| `--count N` | Number of probes (1-10000) | `4` |
+| `--interval ms` | Time between probes (100-3600000) | `1000` |
+| `--timeout ms` | Time to wait for each probe (500-30000) | `3000` |
+| `--help`, `/?` | Show the help | |
+
+It prints one line per probe, then a summary:
+
+```
+Probing 1.1.1.1 (icmp), 4 probes:
+10:15:01     8.0 ms  reply from 1.1.1.1
+10:15:02     9.0 ms  reply from 1.1.1.1
+10:15:03     FAILED  Timed out
+10:15:06     8.0 ms  reply from 1.1.1.1
+
+Sent 4, failed 1, loss 25.0 %
+Min 8.0 ms, avg 8.3 ms, max 9.0 ms, jitter 1.0 ms
+```
+
+**Exit codes:** `0` all probes succeeded, `1` at least one probe failed, `2` bad arguments (the usage is printed).
+
+PulsePing.exe is a window app, so Windows shells don't always wait for it:
+
+- **Batch files** wait for it, so `%ERRORLEVEL%`, `> file` and `|` work as usual:
+  ```bat
+  PulsePing.exe --probe example.com --count 3 > ping.txt
+  if errorlevel 1 echo Connection problem
+  ```
+- **PowerShell** waits only when the output is piped to a cmdlet. Then `$LASTEXITCODE` is set:
+  ```powershell
+  .\PulsePing.exe --probe 1.1.1.1 --mode icmp --count 3 | Out-Host
+  $lines = .\PulsePing.exe --probe example.com | Write-Output
+  .\PulsePing.exe --probe example.com | Out-File ping.txt
+  ```
+- **An open cmd window** returns to the prompt straight away. Use `start /wait PulsePing.exe --probe ...` to wait for it and set `%ERRORLEVEL%`.
 
 ## How it works
 
@@ -79,6 +127,7 @@ build.bat                      One-click build (uses the compiler built into Win
 test.bat                       Builds and runs the automated tests
 src/PulsePing/
   Program.cs                   Entry point, single-instance guard, --minimized switch
+  CommandLine.cs               Command line mode (--probe) for scripts
   MainForm.cs                  Main window, tray icon, scheduling, statistics, sleep/wake
   Prober.cs                    HTTP HEAD / ICMP / TCP connect probe and timing
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
@@ -114,6 +163,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] Gaming stability stats (P95, spikes) and router-vs-ISP diagnosis
 - [x] Export the log to CSV
 - [x] Compact always-on-top mini view
+- [x] Command-line mode for scripts
 
 **Planned**
 
@@ -125,7 +175,6 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Light theme
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
-- [ ] Command-line mode for scripts
 
 ## FAQ
 
