@@ -16,7 +16,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
   - **TCP Connect**: times a TCP handshake to `host:port` (port 443 if none is given) and closes it at once, without sending data. Use it for game servers and hosts that block ping.
 - **Target presets** with one click:
   - **Global**: Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com
-  - **Valorant**: Mumbai, Singapore, Bahrain, Hong Kong, Tokyo, Frankfurt, plus a **Regions** check tool to rank them by latency, jitter, and loss before queuing.
+  - **Valorant regions (estimate)**: AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo and Frankfurt, plus a **Regions** tool that ranks them by latency, jitter and loss before you queue. These ping Amazon (AWS) data centres in the cities where Valorant has servers, not Riot's own game servers. Riot routes game traffic over its own network, so your in-game ping can differ.
   - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
   - **Custom URL 1-3**: save your own URLs, IPs or game servers.
 - **Dual router vs. ISP monitoring**: auto-detects your default router gateway and graphs it alongside your target so you can tell local Wi-Fi/router spikes apart from ISP routing issues.
@@ -111,17 +111,18 @@ Ideas for future versions. Contributions are welcome.
 - [x] Ignore expected failures for a short time after the PC wakes from sleep
 - [x] Automated tests, run on every build
 - [x] Optional TCP-connect probe mode (for game servers that block ping)
+- [x] Gaming stability stats (P95, spikes) and router-vs-ISP diagnosis
+- [x] Export the log to CSV
+- [x] Compact always-on-top mini view
 
 **Planned**
 
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [x] Export the log or stats to CSV
 - [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Choose which network adapter or interface to probe from
 - [ ] Light theme
-- [x] Compact always-on-top mini view
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 - [ ] Command-line mode for scripts

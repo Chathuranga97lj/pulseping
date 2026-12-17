@@ -54,13 +54,15 @@ namespace PulsePing
             new TargetPreset("youtube",    "YouTube",               "Global", "https://www.youtube.com",              "www.youtube.com", "www.youtube.com:443", Color.FromArgb(255, 0, 0),    0),
             new TargetPreset("fast",       "Fast.com (Netflix)",    "Global", "https://fast.com",                     "fast.com",        "fast.com:443",        Color.FromArgb(229, 9, 20),   0),
 
-            // Valorant regional servers (AWS endpoints in Riot's server cities)
-            new TargetPreset("val_mumbai",    "Valorant \u00b7 Mumbai",    "Valorant", "https://dynamodb.ap-south-1.amazonaws.com",     "dynamodb.ap-south-1.amazonaws.com",     "dynamodb.ap-south-1.amazonaws.com:443",     Color.FromArgb(255, 70, 85), 0),
-            new TargetPreset("val_singapore", "Valorant \u00b7 Singapore", "Valorant", "https://dynamodb.ap-southeast-1.amazonaws.com", "dynamodb.ap-southeast-1.amazonaws.com", "dynamodb.ap-southeast-1.amazonaws.com:443", Color.FromArgb(255, 70, 85), 0),
-            new TargetPreset("val_bahrain",   "Valorant \u00b7 Bahrain",   "Valorant", "https://dynamodb.me-south-1.amazonaws.com",     "dynamodb.me-south-1.amazonaws.com",     "dynamodb.me-south-1.amazonaws.com:443",     Color.FromArgb(255, 70, 85), 0),
-            new TargetPreset("val_hongkong",  "Valorant \u00b7 Hong Kong", "Valorant", "https://dynamodb.ap-east-1.amazonaws.com",      "dynamodb.ap-east-1.amazonaws.com",      "dynamodb.ap-east-1.amazonaws.com:443",      Color.FromArgb(255, 70, 85), 0),
-            new TargetPreset("val_tokyo",     "Valorant \u00b7 Tokyo",     "Valorant", "https://dynamodb.ap-northeast-1.amazonaws.com", "dynamodb.ap-northeast-1.amazonaws.com", "dynamodb.ap-northeast-1.amazonaws.com:443", Color.FromArgb(255, 70, 85), 0),
-            new TargetPreset("val_frankfurt", "Valorant \u00b7 Frankfurt", "Valorant", "https://dynamodb.eu-central-1.amazonaws.com",  "dynamodb.eu-central-1.amazonaws.com",  "dynamodb.eu-central-1.amazonaws.com:443",  Color.FromArgb(255, 70, 85), 0),
+            // Valorant regions, ESTIMATED: these probe Amazon (AWS) data centres in the cities where
+            // Valorant has servers, not Riot's own game servers. Riot routes game traffic over its
+            // own network, so in-game ping can differ. The names say "AWS" so nobody mistakes them.
+            new TargetPreset("val_mumbai",    "AWS Mumbai (est.)",    "Valorant", "https://dynamodb.ap-south-1.amazonaws.com",     "dynamodb.ap-south-1.amazonaws.com",     "dynamodb.ap-south-1.amazonaws.com:443",     Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_singapore", "AWS Singapore (est.)", "Valorant", "https://dynamodb.ap-southeast-1.amazonaws.com", "dynamodb.ap-southeast-1.amazonaws.com", "dynamodb.ap-southeast-1.amazonaws.com:443", Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_bahrain",   "AWS Bahrain (est.)",   "Valorant", "https://dynamodb.me-south-1.amazonaws.com",     "dynamodb.me-south-1.amazonaws.com",     "dynamodb.me-south-1.amazonaws.com:443",     Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_hongkong",  "AWS Hong Kong (est.)", "Valorant", "https://dynamodb.ap-east-1.amazonaws.com",      "dynamodb.ap-east-1.amazonaws.com",      "dynamodb.ap-east-1.amazonaws.com:443",      Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_tokyo",     "AWS Tokyo (est.)",     "Valorant", "https://dynamodb.ap-northeast-1.amazonaws.com", "dynamodb.ap-northeast-1.amazonaws.com", "dynamodb.ap-northeast-1.amazonaws.com:443", Color.FromArgb(255, 70, 85), 0),
+            new TargetPreset("val_frankfurt", "AWS Frankfurt (est.)", "Valorant", "https://dynamodb.eu-central-1.amazonaws.com",  "dynamodb.eu-central-1.amazonaws.com",  "dynamodb.eu-central-1.amazonaws.com:443",  Color.FromArgb(255, 70, 85), 0),
 
             // Sri Lankan mobile operators
             new TargetPreset("hutch",      "Hutch",                 "Sri Lanka", "https://www.hutch.lk",   "www.hutch.lk",   "www.hutch.lk:443",   Color.FromArgb(255, 122, 0),  0),

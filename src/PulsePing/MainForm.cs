@@ -781,7 +781,7 @@ namespace PulsePing
             if (p.IsCustom && settings.EffectiveTarget.Length == 0)
                 lblHint.Text = "Type a URL, host name, IP or game server address in the box, then press Enter.";
             else if (p.Group == "Valorant")
-                lblHint.Text = "Valorant preset: TCP Connect or ICMP Ping at 0.5 s catches Wi-Fi/ISP spikes before you queue.";
+                lblHint.Text = "Estimate: pings an AWS data centre in a Valorant server city, not Riot's game server.";
             else if (p.Group == "Sri Lanka")
                 lblHint.Text = "Carrier preset: choose the operator of your SIM or router so the probes stay inside its network.";
             else if (settings.Mode == Prober.ModeTcp)

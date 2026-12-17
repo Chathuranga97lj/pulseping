@@ -1,4 +1,5 @@
-// Probes all Valorant regional presets concurrently and ranks them by latency, jitter, and loss.
+// Probes all Valorant region presets concurrently and ranks them by latency, jitter, and loss.
+// These are estimates: the presets point at AWS data centres in Valorant's server cities, not Riot's servers.
 
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,7 @@ namespace PulsePing
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "Valorant Region Check";
+            Text = "Valorant Region Estimate";
             ClientSize = new Size(496, 336);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -44,14 +45,14 @@ namespace PulsePing
             Font = Theme.UiFont;
 
             Label title = new Label();
-            title.Text = "Valorant Region Ping & Stability Check";
+            title.Text = "Valorant Region Estimate";
             title.Font = Theme.SectionFont;
             title.AutoSize = true;
             title.Location = new Point(20, 16);
             Controls.Add(title);
 
             lblProgress = new Label();
-            lblProgress.Text = "Testing TCP latency across all Valorant regions...";
+            lblProgress.Text = "Estimate: pings AWS data centres in Valorant's cities, not Riot's game servers.";
             lblProgress.ForeColor = Theme.TextSecondary;
             lblProgress.Font = Theme.SmallFont;
             lblProgress.AutoSize = false;
@@ -159,7 +160,7 @@ namespace PulsePing
 
             RefreshList();
             btnRetest.Enabled = false;
-            lblProgress.Text = "Probing " + rows.Count + " regions (5 TCP samples each)...";
+            lblProgress.Text = "Pinging AWS data centres in " + rows.Count + " Valorant cities (5 TCP samples each)...";
 
             int remaining = rows.Count;
             for (int i = 0; i < rows.Count; i++)
@@ -186,7 +187,7 @@ namespace PulsePing
                         if (remaining == 0)
                         {
                             btnRetest.Enabled = true;
-                            lblProgress.Text = "Done \u2014 sorted by lowest latency + jitter. Double-click a region to monitor it.";
+                            lblProgress.Text = "Done (estimate, real in-game ping may differ). Double-click a region to monitor it.";
                             if (lstResults.Items.Count > 0) lstResults.SelectedIndex = 0;
                         }
                     }, null);

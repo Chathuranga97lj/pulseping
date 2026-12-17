@@ -8,11 +8,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - A third probe mode, **TCP Connect**, for game servers and hosts that block ping. It times a TCP handshake to `host:port`, `[IPv6]:port` or a URL's port (443 if none is given) and closes the connection at once. Presets use their HTTPS port 443. If a host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. Failures show as "Connection refused", "Timed out" or "DNS lookup failed".
 - The tray tooltip now shows the probe mode (HTTP, ICMP or TCP).
+- Gaming stability stats: P95 latency, spike count (above a configurable threshold) and a Stable / Spiky / Unstable status pill. *(Thanks @knirooshan)*
+- Router probe: pings your router alongside the target and tells you whether lag comes from your Wi-Fi/router or from the ISP. The router is looked up again after a network change or 3 failed router probes.
+- Valorant region estimates (AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo, Frankfurt) and a **Regions** tool that ranks them. These ping AWS data centres in Valorant's server cities, not Riot's own game servers, so they're labelled as estimates.
+- Mini overlay: a small always-on-top window with the live ping.
+- Activity log: Copy, Export CSV and Clear buttons, and slow "new connection" probes are marked.
+- A 0.5 s interval.
+
+### Changed
+- Refreshed layout with grouped cards, and a two-line latency graph (target and router).
+- The target address is no longer cached for a whole run. Windows already caches DNS, and a cached address kept failing after switching Wi-Fi, connecting a VPN or waking on another network.
+- "ReceiveFailure", "SendFailure" and "ConnectionReset" errors now show as "Connection dropped".
 
 ## [1.1.0] - 2026-12-16
 
 ### Added
-
 - Target presets with colored dots, grouped as Global (Google, Cloudflare, Google DNS, YouTube, Fast.com), Sri Lanka (Hutch, Dialog, SLT-Mobitel, Airtel) and Custom.
 - Three saved Custom URL slots.
 - An address box showing exactly what is being probed for the selected preset and mode.
@@ -22,7 +32,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - README FAQ covering online games, VPNs, SmartScreen and logs.
 
 ### Changed
-
 - Changing the target or mode while running now restarts the probes instead of being blocked.
 - Mode moved next to Interval.
 - Settings now store `TargetId` and `Custom1-3`. An existing v1.0.0 custom target moves to Custom URL 1 automatically.
@@ -33,7 +42,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The window is slightly shorter (664 px), so it fits a 1366×768 screen at 100% scaling.
 
 ### Fixed
-
 - The window no longer opens with its title bar above the top of the screen when it's taller than the screen (high display scaling on small screens).
 - "Start with Windows" is repaired automatically when the `.exe` has been moved or re-downloaded to another folder.
 - After the PC wakes from sleep, failures for up to 30 seconds while the network reconnects no longer trigger "connection lost" or count toward the stats.
@@ -41,14 +49,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - ICMP mode no longer keeps the square brackets around an IPv6 address taken from a URL (for example, `http://[::1]/`).
 - Switching between HTTP and ICMP while a custom target is running now restarts the probes, so the stats no longer mix both modes.
 - ICMP mode now ignores a `:port` in the address (for example, `1.2.3.4:27015`) instead of failing every probe.
-- Avg, Min, Max and Jitter now show "-" when no successful probes are left in the window, instead of old values.
+- Avg, Min, Max and Jitter now show "—" when no successful probes are left in the window, instead of old values.
 - Jitter is no longer measured across a failed probe.
 - The first probe after a restart or target change is no longer skipped while an earlier probe is still waiting.
 
 ## [1.0.0] - 2026-12-15
 
 ### Added
-
 - HTTP HEAD and ICMP ping probe modes with a custom target.
 - Probe interval presets from 1 s (Turbo) to 60 s.
 - Live stats over the last 120 probes: last, average, min and max latency, jitter and packet loss.

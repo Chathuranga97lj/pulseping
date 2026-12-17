@@ -132,7 +132,7 @@ namespace PulsePing
                 }
             }
 
-            if (target.Verdict == QueueVerdict.Stable) return "Connection looks stable for Valorant";
+            if (target.Verdict == QueueVerdict.Stable) return "Connection looks stable for gaming";
             if (target.Verdict == QueueVerdict.Spiky) return "Noticeable jitter/spikes \u2014 may stutter in-game";
             return "Unstable connection \u2014 high loss or latency spikes";
         }
