@@ -37,6 +37,14 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 
 Get `PulsePing.exe` from the [Releases](../../releases) page and run it. Windows SmartScreen may warn you because the app isn't code-signed yet. Click **More info**, then **Run anyway**.
 
+**Check your download (optional):** each release lists the SHA-256 checksum of `PulsePing.exe`, and also attaches it as `PulsePing.exe.sha256`. In the folder where you saved the file, run:
+
+```bat
+certutil -hashfile PulsePing.exe SHA256
+```
+
+If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code.
+
 ## Quick start
 
 1. Run `PulsePing.exe`.
@@ -184,6 +192,7 @@ src/PulsePing/
   app.manifest                 DPI awareness, no admin rights needed
   PulsePing.csproj             For Visual Studio / dotnet build
 tests/Tests.cs                 Automated tests (no test framework needed)
+SECURITY.md                    How to report a security problem, and what the app does
 .github/workflows/build.yml    CI build and tests; publishes a release on v* tags
 ```
 
@@ -234,6 +243,12 @@ Yes, and it doesn't add lag: each probe is under 1 KB. With a VPN on, the latenc
 **Windows SmartScreen warns me about the .exe. Why?**
 The app isn't code-signed yet. Click **More info**, then **Run anyway**, or build it yourself from source with `build.bat`.
 
+**What does PulsePing send, and what does it store?**
+It sends only the probes you see in the log: an HTTP HEAD request, a ping or a TCP connection to the target you chose, and a ping to your own router. No data, no analytics, no update checks. It stores only its settings (`%APPDATA%\PulsePing\settings.ini`), an error log if something goes wrong, and a CSV file if you export one. Nothing leaves your PC except the probes.
+
+**Why does it sign in to my company's proxy?**
+If your network uses a proxy that requires sign-in (common at work), PulsePing answers the proxy's sign-in request with your Windows account, the same way Edge and Chrome do. Windows handles this securely (your password is never sent), and it only happens with the proxy configured in Windows, never with the target websites.
+
 **Something went wrong. Where are the logs?**
 Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach that file when you [open an issue](../../issues).
 
@@ -244,6 +259,10 @@ Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach th
 - **[Kaveesha Nirooshan](https://github.com/knirooshan)**: gaming stats, router-vs-ISP diagnosis, Valorant region check, mini overlay and CSV export.
 
 Thank you to everyone who reported bugs and suggested ideas!
+
+## Security
+
+PulsePing needs no admin rights, never disables HTTPS certificate checks, and lets Windows choose the TLS version. Its release build runs with read-only permissions, uses GitHub Actions pinned to exact versions, and publishes a SHA-256 checksum with each release. To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

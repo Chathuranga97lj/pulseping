@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+- Windows now chooses the TLS version (TLS 1.2 or 1.3 on Windows 10/11). PulsePing no longer turns on the outdated TLS 1.0 and 1.1 itself.
+- The GitHub build runs with read-only permissions. Only the release job, which runs for version tags, can publish.
+- GitHub Actions are pinned to exact commits, so a moved or hijacked tag can't change the build.
+- Each release lists the SHA-256 checksum of `PulsePing.exe` and attaches it as `PulsePing.exe.sha256`.
+- New `SECURITY.md` explaining how to report a problem and what the app does, plus README FAQ entries on what PulsePing sends and stores, and on proxy sign-in.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
