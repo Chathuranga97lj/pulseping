@@ -5,21 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
 ### Added
-- A third probe mode, **TCP Connect**, for game servers and hosts that block ping. It times a TCP handshake to `host:port`, `[IPv6]:port` or a URL's port (443 if none is given) and closes the connection at once. Presets use their HTTPS port 443. If a host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. Failures show as "Connection refused", "Timed out" or "DNS lookup failed".
+- A third probe mode, **TCP Connect**, for game servers and hosts that block ping. It times a TCP handshake to `host:port`, `[IPv6]:port` or a URL's port (443 if none is given) and closes the connection at once. Presets use their HTTPS port 443. If a host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. Failures show as "Connection refused", "Timed out" or "DNS lookup failed". *(Pulitha Mohotti)*
 - The tray tooltip now shows the probe mode (HTTP, ICMP or TCP).
-- Gaming stability stats: P95 latency, spike count (above a configurable threshold) and a Stable / Spiky / Unstable status pill. *(Thanks @knirooshan)*
-- Router probe: pings your router alongside the target and tells you whether lag comes from your Wi-Fi/router or from the ISP. The router is looked up again after a network change or 3 failed router probes.
-- Valorant region estimates (AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo, Frankfurt) and a **Regions** tool that ranks them. These ping AWS data centres in Valorant's server cities, not Riot's own game servers, so they're labelled as estimates.
-- Mini overlay: a small always-on-top window with the live ping.
-- Activity log: Copy, Export CSV and Clear buttons, and slow "new connection" probes are marked.
+- Gaming stability stats: P95 latency, spike count (above a configurable threshold) and a Stable / Spiky / Unstable status pill. *(Kaveesha Nirooshan)*
+- Router probe: pings your router alongside the target and tells you whether lag comes from your Wi-Fi/router or from the ISP. The router is looked up again after a network change or 3 failed router probes. *(Kaveesha Nirooshan)*
+- Valorant region estimates (AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo, Frankfurt) and a **Regions** tool that ranks them. These ping AWS data centres in Valorant's server cities, not Riot's own game servers, so they're labelled as estimates. *(Kaveesha Nirooshan)*
+- Mini overlay: a small always-on-top window with the live ping. *(Kaveesha Nirooshan)*
+- Activity log: Copy, Export CSV and Clear buttons, and slow "new connection" probes are marked. *(Kaveesha Nirooshan)*
 - A 0.5 s interval.
-- Command line mode for scripts: `PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms]` runs probes with no window, prints each result and a summary (loss, min/avg/max, jitter), and exits with 0 (all succeeded), 1 (a probe failed) or 2 (bad arguments). It works while the tray app is running and leaves the settings alone.
+- Command line mode for scripts: `PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms]` runs probes with no window, prints each result and a summary (loss, min/avg/max, jitter), and exits with 0 (all succeeded), 1 (a probe failed) or 2 (bad arguments). It works while the tray app is running and leaves the settings alone. *(Pulitha Mohotti)*
 
 ### Changed
 - Refreshed layout with grouped cards, and a two-line latency graph (target and router).
 - The target address is no longer cached for a whole run. Windows already caches DNS, and a cached address kept failing after switching Wi-Fi, connecting a VPN or waking on another network.
 - "ReceiveFailure", "SendFailure" and "ConnectionReset" errors now show as "Connection dropped".
+- README: new Quick start, Settings and Credits sections, and an FAQ entry on the Valorant region estimates.
 
 ## [1.1.0] - 2026-12-16
 
@@ -67,6 +70,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Options for starting with Windows, starting pinging automatically, and keeping the PC awake.
 - One-click `build.bat` that needs no installed SDK, and a GitHub Actions build and release workflow.
 
-[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Chathuranga97lj/pulseping/releases/tag/v1.0.0

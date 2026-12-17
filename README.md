@@ -19,23 +19,48 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
   - **Valorant regions (estimate)**: AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo and Frankfurt, plus a **Regions** tool that ranks them by latency, jitter and loss before you queue. These ping Amazon (AWS) data centres in the cities where Valorant has servers, not Riot's own game servers. Riot routes game traffic over its own network, so your in-game ping can differ.
   - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
   - **Custom URL 1-3**: save your own URLs, IPs or game servers.
-- **Dual router vs. ISP monitoring**: auto-detects your default router gateway and graphs it alongside your target so you can tell local Wi-Fi/router spikes apart from ISP routing issues.
+- **Router vs. ISP diagnosis**: pings your router alongside the target and graphs both, so you can tell Wi-Fi/router spikes apart from ISP problems. The router is detected again automatically when you switch networks.
 - **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
 - **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
 - **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
 - **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
 - **Always-on-top Mini View**: compact draggable overlay with ping, jitter, loss, router ping, and a live sparkline.
-- **Activity log**: right-click it to copy, clear, or **export to CSV**.
+- **Activity log** with **Copy**, **Export CSV** and **Clear** buttons. Probes that had to open a new connection (and are therefore slower) are marked, so they aren't mistaken for lag.
 - **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
 - **Alerts** when 3 probes in a row fail, and again when the connection comes back.
 - **Start with Windows**: opens minimized to the tray and starts pinging automatically.
 - **Keep PC awake** (optional) while pinging.
 - **Command line mode** for scripts: run a few probes with no window and get a summary and an exit code. See [Command line](#command-line).
-- **Tiny and portable**: a single `.exe` under 100 KB. No installer, no runtime to install, no telemetry.
+- **Tiny and portable**: a single `.exe` under 200 KB. No installer, no runtime to install, no telemetry.
 
 ## Download
 
 Get `PulsePing.exe` from the [Releases](../../releases) page and run it. Windows SmartScreen may warn you because the app isn't code-signed yet. Click **More info**, then **Run anyway**.
+
+## Quick start
+
+1. Run `PulsePing.exe`.
+2. Pick a **Target**. Google is a good default. If you use a Sri Lankan SIM or router, pick your operator (Hutch, Dialog, SLT-Mobitel or Airtel).
+3. Pick a **Mode** and an **Interval** (5 s is fine for everyday use, 0.5-1 s while gaming), then press **Start**.
+4. Close the window: PulsePing keeps running in the system tray. The tray icon is green while probes succeed and red when they fail.
+
+**Which mode should I use?**
+
+| Mode | Use it for |
+| --- | --- |
+| **HTTP HEAD** | Websites and the built-in presets. Works on every network, including behind proxies. |
+| **ICMP Ping** | Classic ping and true round-trip times. Best for game servers, which usually use UDP. |
+| **TCP Connect** | Servers that block ping but accept connections on a port, such as `host:443`. |
+
+**Custom URLs and game servers:** choose **Custom URL 1**, **2** or **3**, type an address in the box next to it (a URL, host name, IP, or `ip:port`) and press **Enter**. It's saved automatically. To find a game server's IP, check the game's network stats screen, or open **Resource Monitor** while playing and look at the game under *Network*.
+
+**Reading the stats:**
+- **P95**: 95% of probes were faster than this. It shows how bad the bad moments are, better than the average does.
+- **Spikes**: probes noticeably slower than usual (above the spike threshold line on the graph).
+- **Verdict pill**: **Stable**, **Spiky** or **Unstable**, a quick answer to "is now a good time to queue?"
+- **Diagnosis line**: says whether trouble is coming from your router/Wi-Fi or from the ISP, using the router probe.
+
+**Mini** opens a small always-on-top overlay you can drag anywhere (it shows over games running in *borderless* or *windowed* mode). **Regions** ranks the Valorant region estimates by latency, jitter and loss.
 
 ## Build from source
 
@@ -105,9 +130,13 @@ Each probe runs on a background thread on a fixed timer:
 1. **HTTP mode:** sends `HEAD <url>` over a reused keep-alive connection and times it until the response headers arrive. Any HTTP status, even 404, counts as success, because the network path worked.
 2. **ICMP mode:** sends a standard echo request and uses the reported round-trip time.
 3. **TCP mode:** looks up the host, then times the TCP handshake (SYN, SYN-ACK) to its port and closes the connection straight away. The port comes from `host:port`, `[IPv6]:port` or a URL (443 for `https://`, 80 for `http://`); without one, 443 is used. Presets connect to their HTTPS port 443. If the host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. A refused connection counts as a failure. Many online games use UDP, so a game server's port may not accept TCP at all; use ICMP for those.
-4. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
+4. **Router probe** (optional, on by default): at the same time, an ICMP ping goes to your default gateway (router). If the router answers quickly while the target spikes, the problem is past your router (ISP or server); if the router itself is slow or drops replies, it's your Wi-Fi or router. The router is detected again when Windows reports a network change, or after 3 failed router probes.
+5. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
    - **Jitter** is the average change in latency between consecutive successful probes.
    - **Loss** is the share of failed probes.
+   - **P95** is the 95th percentile latency, and **spikes** are probes above the spike threshold (80 ms by default).
+
+Addresses are looked up through Windows for every probe. Windows caches DNS answers, so this costs nothing, and probes keep working after you switch Wi-Fi, connect a VPN or wake on another network.
 
 Steady traffic helps in a few ways:
 
@@ -120,6 +149,15 @@ Steady traffic helps in a few ways:
 - **Device Manager:** go to *Network adapters*, open your Wi-Fi adapter's *Properties*, then *Power Management*, and untick *Allow the computer to turn off this device to save power*.
 - **Power Options:** open *Change advanced power settings*, go to *Wireless Adapter Settings*, and set *Power Saving Mode* to *Maximum Performance*.
 
+## Settings
+
+Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. Two options have no button in the window yet, so you can edit them there while PulsePing is closed:
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `SpikeThresholdMs` | Latency (20-2000 ms) above which a probe counts as a spike | `80` |
+| `MonitorGateway` | `1` to ping the router alongside the target, `0` to turn it off | `1` |
+
 ## Project structure
 
 ```
@@ -128,7 +166,10 @@ test.bat                       Builds and runs the automated tests
 src/PulsePing/
   Program.cs                   Entry point, single-instance guard, --minimized switch
   CommandLine.cs               Command line mode (--probe) for scripts
-  MainForm.cs                  Main window, tray icon, scheduling, statistics, sleep/wake
+  MainForm.cs                  Main window, tray icon, scheduling, router probe, sleep/wake
+  MiniForm.cs                  Always-on-top mini overlay
+  RegionCheckForm.cs           Valorant region estimate ranking
+  StatsCalculator.cs           P95, spikes, jitter, loss, verdict and router-vs-ISP diagnosis
   Prober.cs                    HTTP HEAD / ICMP / TCP connect probe and timing
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
   StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
@@ -136,8 +177,8 @@ src/PulsePing/
   TargetPreset.cs              Built-in target presets (edit here to add more)
   Theme.cs                     Colors, fonts, drawing helpers, dark title bar
   LogEntry.cs                  Log line model
-  Controls/                    Custom dark controls: StatTile, LatencyGraph, Card, StatusPill,
-                               FlatButton, DarkComboBox, DarkCheckBox
+  Controls/                    Custom dark controls: LatencyGraph, MetricStrip, StatTile, Card,
+                               StatusPill, FlatButton, DarkComboBox, DarkCheckBox, DarkMenuRenderer
   Properties/AssemblyInfo.cs   Version number
   Resources/app.ico            App icon
   app.manifest                 DPI awareness, no admin rights needed
@@ -181,6 +222,9 @@ Ideas for future versions. Contributions are welcome.
 **Can PulsePing get me banned in online games?**
 Very unlikely. Anti-cheat systems (Vanguard, BattlEye, Easy Anti-Cheat and others) look for programs that read or change a game's memory, inject code, install drivers or tamper with game traffic. PulsePing does none of these. It never touches the game, needs no admin rights, and only sends its own small requests, like a browser tab in the background. The code is open, so you can check this yourself.
 
+**Are the Valorant region numbers my real in-game ping?**
+No, they're estimates. They ping Amazon (AWS) data centres in the cities where Valorant has servers. Riot routes game traffic over its own network, so your in-game ping can be different. They're still useful for comparing regions and spotting a bad connection before you queue.
+
 **Does it lower my ping to the game server?**
 No. It stops your connection from going idle, which prevents sudden lag spikes. It can't shorten the route to a server.
 
@@ -192,6 +236,14 @@ The app isn't code-signed yet. Click **More info**, then **Run anyway**, or buil
 
 **Something went wrong. Where are the logs?**
 Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach that file when you [open an issue](../../issues).
+
+## Credits
+
+- Inspired by **[Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger)** for Android by ZentixTeam, including the idea of carrier presets. PulsePing is an independent project and isn't affiliated with Z Pinger.
+- **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode and command-line mode.
+- **[Kaveesha Nirooshan](https://github.com/knirooshan)**: gaming stats, router-vs-ISP diagnosis, Valorant region check, mini overlay and CSV export.
+
+Thank you to everyone who reported bugs and suggested ideas!
 
 ## Contributing
 
