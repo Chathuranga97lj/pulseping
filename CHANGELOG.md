@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Choose the network adapter to probe from: a new **Adapter** button in the header lists the connected adapters plus **Automatic** (the default, as before). HTTP, TCP and ICMP probes are sent from that adapter's address, and the router probe pings that adapter's router. Saved as `Adapter=` in `settings.ini`; an adapter that isn't connected falls back to Automatic with one log line. Command-line mode has a matching `--adapter <name or id>` option.
+
 ### Security
 - Windows now chooses the TLS version (TLS 1.2 or 1.3 on Windows 10/11). PulsePing no longer turns on the outdated TLS 1.0 and 1.1 itself.
 - The GitHub build runs with read-only permissions. Only the release job, which runs for version tags, can publish.

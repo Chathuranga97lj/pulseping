@@ -20,6 +20,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
   - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
   - **Custom URL 1-3**: save your own URLs, IPs or game servers.
 - **Router vs. ISP diagnosis**: pings your router alongside the target and graphs both, so you can tell Wi-Fi/router spikes apart from ISP problems. The router is detected again automatically when you switch networks.
+- **Choose the network adapter**: the **Adapter** button in the header sends every probe (and the router probe) through one adapter, for example Wi-Fi while Ethernet or a VPN is also connected. It lists the adapters that are connected and have an address, plus **Automatic** (the default: Windows picks, as before). HTTP, TCP and ICMP probes all go out from that adapter's IPv4 or IPv6 address, and the router probe uses that adapter's router. If the chosen adapter is unplugged, PulsePing says so once in the log, uses Automatic meanwhile, and goes back to it when it reconnects.
 - **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
 - **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
 - **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
@@ -89,7 +90,7 @@ The app is written to `dist\PulsePing.exe`. Run `test.bat` to build and run the 
 Run one-off probes from a script, with no window and no tray icon. This works while the tray app is running, and it doesn't read or change your settings.
 
 ```
-PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms]
+PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms] [--adapter name]
 ```
 
 | Option | Meaning | Default |
@@ -99,6 +100,7 @@ PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms
 | `--count N` | Number of probes (1-10000) | `4` |
 | `--interval ms` | Time between probes (100-3600000) | `1000` |
 | `--timeout ms` | Time to wait for each probe (500-30000) | `3000` |
+| `--adapter name` | Send the probes from this network adapter: its name as shown in Windows (`Wi-Fi`, `Ethernet 2`), its description, its Id, or a unique part of its name. If none matches, the connected adapters are listed and the exit code is 2 | Automatic |
 | `--help`, `/?` | Show the help | |
 
 It prints one line per probe, then a summary:
@@ -159,10 +161,11 @@ Steady traffic helps in a few ways:
 
 ## Settings
 
-Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. Two options have no button in the window yet, so you can edit them there while PulsePing is closed:
+Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. You can also edit these keys there while PulsePing is closed (`SpikeThresholdMs` has no button in the window yet):
 
 | Key | Meaning | Default |
 | --- | --- | --- |
+| `Adapter` | Network adapter to probe from (set with the **Adapter** button). Empty means Automatic. It holds the adapter's Id; a name such as `Wi-Fi` also works. An adapter that isn't connected falls back to Automatic | empty |
 | `SpikeThresholdMs` | Latency (20-2000 ms) above which a probe counts as a spike | `80` |
 | `MonitorGateway` | `1` to ping the router alongside the target, `0` to turn it off | `1` |
 
@@ -179,6 +182,7 @@ src/PulsePing/
   RegionCheckForm.cs           Valorant region estimate ranking
   StatsCalculator.cs           P95, spikes, jitter, loss, verdict and router-vs-ISP diagnosis
   Prober.cs                    HTTP HEAD / ICMP / TCP connect probe and timing
+  NetAdapter.cs                Network adapters to probe from (Adapter setting, --adapter)
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
   StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
   ErrorReporter.cs             Writes unexpected errors to %APPDATA%\PulsePing\error.log
@@ -214,6 +218,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] Export the log to CSV
 - [x] Compact always-on-top mini view
 - [x] Command-line mode for scripts
+- [x] Choose which network adapter or interface to probe from
 
 **Planned**
 
@@ -221,7 +226,6 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
 - [ ] One-click toggle for Wi-Fi adapter power saving
-- [ ] Choose which network adapter or interface to probe from
 - [ ] Light theme
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases

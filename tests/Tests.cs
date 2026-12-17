@@ -30,6 +30,8 @@ namespace PulsePing.Tests
             DiagnosisTests();
             CommandLineArgs();
             CommandLineSummary();
+            AdapterSetting();
+            AdapterMatch();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
@@ -316,6 +318,68 @@ namespace PulsePing.Tests
             rs[0] = new ProbeResult();
             Equal("Sent 1, failed 1, loss 100.0 %\r\nNo successful probes.\r\n",
                 CommandLine.Summary(rs), "summary with no successes");
+        }
+
+        static void AdapterSetting()
+        {
+            Equal("", AppSettings.Parse(new string[] { "Mode=1" }).Adapter, "no Adapter key means Automatic");
+            Equal("", AppSettings.Parse(new string[] { "Adapter=" }).Adapter, "empty Adapter is Automatic");
+            Equal("{4D36E972-E325-11CE-BFC1-08002BE10318}",
+                AppSettings.Parse(new string[] { "Adapter= {4D36E972-E325-11CE-BFC1-08002BE10318} " }).Adapter, "Adapter Id is read and trimmed");
+            AppSettings s = AppSettings.Parse(new string[] { "Adapter=Wi-Fi", "Mode=2", "junk", "IntervalMs=1000" });
+            Equal("Wi-Fi", s.Adapter, "Adapter name is kept");
+            Equal(2, s.Mode, "other keys still read next to Adapter");
+            Equal(1000, s.IntervalMs, "a bad line doesn't stop parsing");
+            Equal(0, AppSettings.Parse(new string[0]).Mode, "empty file gives defaults");
+        }
+
+        static void AdapterMatch()
+        {
+            List<NetAdapter> list = new List<NetAdapter>();
+            list.Add(MakeAdapter("{AAAA-1111}", "Wi-Fi", "Intel(R) Wi-Fi 6 AX201"));
+            list.Add(MakeAdapter("{BBBB-2222}", "Ethernet", "Realtek PCIe GbE"));
+            list.Add(MakeAdapter("{CCCC-3333}", "Ethernet 2", "USB Ethernet"));
+            Equal("Wi-Fi", Name(NetAdapter.Match(list, "{AAAA-1111}")), "match by Id");
+            Equal("Wi-Fi", Name(NetAdapter.Match(list, "aaaa-1111")), "Id without braces, any case");
+            Equal("Ethernet", Name(NetAdapter.Match(list, "ethernet")), "exact name wins over a longer one");
+            Equal("Ethernet 2", Name(NetAdapter.Match(list, "Ethernet 2")), "second Ethernet by name");
+            Equal("Ethernet", Name(NetAdapter.Match(list, "Realtek PCIe GbE")), "match by description");
+            Equal("Wi-Fi", Name(NetAdapter.Match(list, " wi ")), "unique part of a name");
+            Equal("Ethernet 2", Name(NetAdapter.Match(list, "net 2")), "part of a name");
+            Equal(null, Name(NetAdapter.Match(list, "e")), "ambiguous part matches nothing");
+            Equal(null, Name(NetAdapter.Match(list, "{DDDD-4444}")), "unknown Id matches nothing");
+            Equal(null, Name(NetAdapter.Match(list, "")), "empty is Automatic");
+            Equal(null, Name(NetAdapter.Match(list, null)), "null is Automatic");
+            Equal(null, Name(NetAdapter.Match(null, "Wi-Fi")), "no list matches nothing");
+
+            NetAdapter a = MakeAdapter("{X}", "Wi-Fi", "");
+            a.V4 = IPAddress.Parse("192.168.1.6");
+            Equal("192.168.1.6", a.SourceFor(AddressFamily.InterNetwork).ToString(), "IPv4 source address");
+            True(a.SourceFor(AddressFamily.InterNetworkV6) == null, "no IPv6 source when the adapter has none");
+            Equal("Wi-Fi (192.168.1.6)", a.ToString(), "menu text shows the address");
+            Equal("Wi-Fi", NetAdapter.KindOf(System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211), "kind Wi-Fi");
+            Equal("Ethernet", NetAdapter.KindOf(System.Net.NetworkInformation.NetworkInterfaceType.GigabitEthernet), "kind Ethernet");
+
+            string error;
+            CliOptions o = CommandLine.Parse(new string[] { "--probe", "x", "--adapter", " Wi-Fi " }, out error);
+            Equal("Wi-Fi", o == null ? null : o.Adapter, "--adapter is read and trimmed");
+            o = CommandLine.Parse(new string[] { "--probe", "x" }, out error);
+            True(o != null && o.Adapter == null, "no --adapter means Automatic");
+            ParseFails("--adapter needs a value", "--probe", "x", "--adapter");
+        }
+
+        static NetAdapter MakeAdapter(string id, string name, string description)
+        {
+            NetAdapter a = new NetAdapter();
+            a.Id = id;
+            a.Name = name;
+            a.Description = description;
+            return a;
+        }
+
+        static string Name(NetAdapter a)
+        {
+            return a == null ? null : a.Name;
         }
 
         static void Equal<T>(T expected, T actual, string name)

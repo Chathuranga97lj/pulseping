@@ -17,6 +17,7 @@ namespace PulsePing
         public bool KeepAwake = false;
         public bool MonitorGateway = true;
         public int SpikeThresholdMs = 80;
+        public string Adapter = "";     // network adapter Id to probe from; empty = Automatic
 
         public TargetPreset Preset
         {
@@ -49,12 +50,22 @@ namespace PulsePing
 
         public static AppSettings Load()
         {
+            try
+            {
+                if (File.Exists(FilePath)) return Parse(File.ReadAllLines(FilePath));
+            }
+            catch { }
+            return new AppSettings();
+        }
+
+        /// <summary>Reads settings.ini lines. Unknown keys and bad values are ignored (defaults are kept).</summary>
+        public static AppSettings Parse(string[] lines)
+        {
             AppSettings s = new AppSettings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
                 string legacyTarget = null;
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in lines)
                 {
                     int i = line.IndexOf('=');
                     if (i <= 0) continue;
@@ -76,6 +87,7 @@ namespace PulsePing
                         case "KeepAwake": s.KeepAwake = v == "1"; break;
                         case "MonitorGateway": s.MonitorGateway = v == "1"; break;
                         case "SpikeThresholdMs": if (int.TryParse(v, out n) && n >= 20 && n <= 2000) s.SpikeThresholdMs = n; break;
+                        case "Adapter": s.Adapter = v; break;
                     }
                 }
 
@@ -111,7 +123,8 @@ namespace PulsePing
                     "AutoStart=" + (AutoStart ? "1" : "0"),
                     "KeepAwake=" + (KeepAwake ? "1" : "0"),
                     "MonitorGateway=" + (MonitorGateway ? "1" : "0"),
-                    "SpikeThresholdMs=" + SpikeThresholdMs
+                    "SpikeThresholdMs=" + SpikeThresholdMs,
+                    "Adapter=" + Adapter
                 });
                 if (File.Exists(FilePath))
                 {
