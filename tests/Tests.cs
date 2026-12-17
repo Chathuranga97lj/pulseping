@@ -26,10 +26,23 @@ namespace PulsePing.Tests
             StartupCommand();
             Presets();
             EffectiveTarget();
+            GamingStats();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
             return failed == 0 ? 0 : 1;
+        }
+
+        static void GamingStats()
+        {
+            List<double> stable = new List<double> { 20, 22, 21, 23 };
+            Equal("stable", StatsCalculator.QueueVerdict(stable), "stable verdict");
+            List<double> lossy = new List<double> { 20, -1, -1, 25 };
+            Equal("unstable", StatsCalculator.QueueVerdict(lossy), "lossy verdict");
+            Equal(50.0, StatsCalculator.LossPercent(lossy), "loss percent");
+            Equal("router or Wi-Fi problem", StatsCalculator.Diagnose(50, 60), "gateway diagnosis");
+            Equal("ISP or server problem", StatsCalculator.Diagnose(2, 150), "isp diagnosis");
+            Equal("connection looks healthy", StatsCalculator.Diagnose(2, 40), "healthy diagnosis");
         }
 
         static void ToHost()
