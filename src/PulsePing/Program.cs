@@ -9,15 +9,27 @@ namespace PulsePing
 {
     static class Program
     {
-        [STAThread]
-        static int Main(string[] args)
+        /// <summary>
+        /// Lets Windows choose the TLS version (TLS 1.2 or 1.3 on Windows 10/11), so outdated
+        /// TLS 1.0/1.1 are only used if Windows itself still allows them. Numeric values keep this
+        /// compiling with the C# compiler built into Windows: 0 = SystemDefault, 3072 = TLS 1.2.
+        /// </summary>
+        static void UseWindowsTlsSettings()
         {
             try
             {
-                // TLS 1.2 | TLS 1.1 | TLS 1.0 (numeric values so it compiles against older references)
-                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)768 | (SecurityProtocolType)192;
+                // .NET Framework 4.7+ defines SystemDefault (0). On older versions 0 would mean
+                // "no protocols at all" and break every HTTPS probe, so use TLS 1.2 there instead.
+                bool hasSystemDefault = Enum.IsDefined(typeof(SecurityProtocolType), 0);
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)(hasSystemDefault ? 0 : 3072);
             }
             catch { }
+        }
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            UseWindowsTlsSettings();
             ServicePointManager.Expect100Continue = false;
             ServicePointManager.DefaultConnectionLimit = 4;
 

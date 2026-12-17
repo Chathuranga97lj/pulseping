@@ -1,0 +1,31 @@
+# Security policy
+
+## Reporting a problem
+
+If you find a security problem in PulsePing, please **don't open a public issue**. Report it privately instead:
+
+- On GitHub, open the repository's **Security** tab and choose **Report a vulnerability**, or
+- Contact the maintainer, [@Chathuranga97lj](https://github.com/Chathuranga97lj), directly.
+
+Please include what you found, how to reproduce it, and which version you used (shown in the window title). You'll get a reply as soon as possible, and credit in the changelog if you'd like it.
+
+## What PulsePing does
+
+So you know what to expect from the app:
+
+- **Network:** it sends only the probes you choose (HTTP HEAD, ICMP ping or a TCP connection that closes straight away) to your selected target, plus a ping to your own router. It sends no data, analytics or update checks.
+- **Files:** it writes only `%APPDATA%\PulsePing\settings.ini`, `%APPDATA%\PulsePing\error.log` (if an error happens), and CSV files you export yourself.
+- **Registry:** it writes only the current user's "Run at startup" entry, and only when you turn on **Start with Windows**.
+- **Permissions:** it never asks for admin rights.
+- **HTTPS:** certificate checks are never turned off, and Windows chooses the TLS version.
+- **Proxies:** if a proxy configured in Windows asks for sign-in, PulsePing answers with the current Windows account, like a browser does.
+
+## Verifying a release
+
+Every release is built from this repository by GitHub Actions and lists the SHA-256 checksum of `PulsePing.exe`. Check your download with:
+
+```bat
+certutil -hashfile PulsePing.exe SHA256
+```
+
+You can also build the exact same source yourself with `build.bat`.
