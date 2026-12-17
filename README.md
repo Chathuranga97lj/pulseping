@@ -56,13 +56,13 @@ The app is written to `dist\PulsePing.exe`. Run `test.bat` to build and run the 
 Run one-off probes from a script, with no window and no tray icon. This works while the tray app is running, and it doesn't read or change your settings.
 
 ```
-PulsePing.exe --probe <target> [--mode http|icmp] [--count N] [--interval ms] [--timeout ms]
+PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms]
 ```
 
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--probe <target>` | URL, host name or IP address to probe | required |
-| `--mode http\|icmp` | HTTP HEAD or ICMP ping | `http` |
+| `--mode http\|icmp\|tcp` | HTTP HEAD, ICMP ping, or TCP connect to `host:port` (port 443 if none is given) | `http` |
 | `--count N` | Number of probes (1-10000) | `4` |
 | `--interval ms` | Time between probes (100-3600000) | `1000` |
 | `--timeout ms` | Time to wait for each probe (500-30000) | `3000` |

@@ -243,8 +243,25 @@ namespace PulsePing.Tests
             Equal(500, o.TimeoutMs, "--timeout");
             Equal("127.0.0.1", o.Target, "--probe after other options");
 
+            // --mode tcp picks the TCP probe, which connects to the host:port given.
+            o = ParseOk("--probe", "127.0.0.1:1", "--mode", "tcp", "--count", "1");
+            Equal(Prober.ModeTcp, o.Mode, "--mode tcp");
+            TcpListener cliListener = new TcpListener(IPAddress.Loopback, 0);
+            cliListener.Start();
+            try
+            {
+                int cliPort = ((IPEndPoint)cliListener.LocalEndpoint).Port;
+                ProbeResult cr = Prober.Run(o.Mode, "127.0.0.1:" + cliPort, o.TimeoutMs);
+                True(cr.Ok && cr.Info.EndsWith(":" + cliPort), "--mode tcp probe connects to host:port");
+            }
+            finally
+            {
+                cliListener.Stop();
+            }
+
             Equal(0, CommandLine.ModeFromName("http"), "mode name http");
             Equal(1, CommandLine.ModeFromName(" Icmp "), "mode name icmp ignores case and spaces");
+            Equal(Prober.ModeTcp, CommandLine.ModeFromName("TCP"), "mode name tcp");
             Equal(-1, CommandLine.ModeFromName("ping"), "unknown mode name");
             Equal(-1, CommandLine.ModeFromName(null), "null mode name");
 

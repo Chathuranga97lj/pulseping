@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Mini overlay: a small always-on-top window with the live ping.
 - Activity log: Copy, Export CSV and Clear buttons, and slow "new connection" probes are marked.
 - A 0.5 s interval.
-- Command line mode for scripts: `PulsePing.exe --probe <target> [--mode http|icmp] [--count N] [--interval ms] [--timeout ms]` runs probes with no window, prints each result and a summary (loss, min/avg/max, jitter), and exits with 0 (all succeeded), 1 (a probe failed) or 2 (bad arguments). It works while the tray app is running and leaves the settings alone.
+- Command line mode for scripts: `PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms]` runs probes with no window, prints each result and a summary (loss, min/avg/max, jitter), and exits with 0 (all succeeded), 1 (a probe failed) or 2 (bad arguments). It works while the tray app is running and leaves the settings alone.
 
 ### Changed
 - Refreshed layout with grouped cards, and a two-line latency graph (target and router).

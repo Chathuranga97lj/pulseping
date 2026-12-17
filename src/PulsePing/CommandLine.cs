@@ -15,7 +15,7 @@ namespace PulsePing
     sealed class CliOptions
     {
         public string Target;
-        public int Mode;                // Prober mode: 0 = HTTP HEAD, 1 = ICMP
+        public int Mode;                // Prober mode: 0 = HTTP HEAD, 1 = ICMP, 2 = TCP connect
         public int Count = 4;
         public int IntervalMs = 1000;
         public int TimeoutMs = 3000;
@@ -27,17 +27,18 @@ namespace PulsePing
         public const int ExitOk = 0, ExitFailed = 1, ExitBadArgs = 2;
 
         // Mode names for --mode. The index is the Prober mode number; add new modes here.
-        static readonly string[] ModeNames = { "http", "icmp" };
+        static readonly string[] ModeNames = { "http", "icmp", "tcp" };
 
         // Options that take a value.
         static readonly string[] Options = { "--probe", "--mode", "--count", "--interval", "--timeout" };
 
         public const string Usage =
-            "Usage: PulsePing.exe --probe <target> [--mode http|icmp] [--count N]\r\n" +
+            "Usage: PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N]\r\n" +
             "                     [--interval ms] [--timeout ms]\r\n" +
             "\r\n" +
             "  --probe <target>  URL, host name or IP address to probe\r\n" +
-            "  --mode <name>     http (HTTP HEAD, default) or icmp (ping)\r\n" +
+            "  --mode <name>     http (HTTP HEAD, default), icmp (ping) or tcp (TCP connect\r\n" +
+            "                    to host:port, port 443 if none is given)\r\n" +
             "  --count N         number of probes, 1-10000 (default 4)\r\n" +
             "  --interval ms     time between probes, 100-3600000 (default 1000)\r\n" +
             "  --timeout ms      time to wait for each probe, 500-30000 (default 3000)\r\n" +
@@ -97,7 +98,7 @@ namespace PulsePing
                     o.Mode = ModeFromName(v);
                     if (o.Mode < 0)
                     {
-                        error = "Unknown mode '" + v + "'. Use " + string.Join(" or ", ModeNames) + ".";
+                        error = "Unknown mode '" + v + "'. Use " + string.Join(", ", ModeNames) + ".";
                         return null;
                     }
                 }
