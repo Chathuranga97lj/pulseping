@@ -26,6 +26,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 - **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
 - **Always-on-top Mini View**: compact draggable overlay with ping, jitter, loss, router ping, and a live sparkline.
 - **Activity log** with **Copy**, **Export CSV** and **Clear** buttons. Probes that had to open a new connection (and are therefore slower) are marked, so they aren't mistaken for lag.
+- **Light and dark themes**: follows Windows' light/dark app mode by default, or pick Light or Dark from the **Theme** button. Switches at once, no restart; the title bar, menus, Mini View and graph follow along.
 - **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
 - **Alerts** when 3 probes in a row fail, and again when the connection comes back.
 - **Start with Windows**: opens minimized to the tray and starts pinging automatically.
@@ -166,6 +167,8 @@ Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. Two opti
 | `SpikeThresholdMs` | Latency (20-2000 ms) above which a probe counts as a spike | `80` |
 | `MonitorGateway` | `1` to ping the router alongside the target, `0` to turn it off | `1` |
 
+The window's **Theme** button saves `Theme=System`, `Light` or `Dark`. Any other value means `System`.
+
 ## Project structure
 
 ```
@@ -183,9 +186,9 @@ src/PulsePing/
   StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
   ErrorReporter.cs             Writes unexpected errors to %APPDATA%\PulsePing\error.log
   TargetPreset.cs              Built-in target presets (edit here to add more)
-  Theme.cs                     Colors, fonts, drawing helpers, dark title bar
+  Theme.cs                     Light/dark palettes, fonts, drawing helpers, themed title bar
   LogEntry.cs                  Log line model
-  Controls/                    Custom dark controls: LatencyGraph, MetricStrip, StatTile, Card,
+  Controls/                    Custom themed controls: LatencyGraph, MetricStrip, StatTile, Card,
                                StatusPill, FlatButton, DarkComboBox, DarkCheckBox, DarkMenuRenderer
   Properties/AssemblyInfo.cs   Version number
   Resources/app.ico            App icon
@@ -214,6 +217,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] Export the log to CSV
 - [x] Compact always-on-top mini view
 - [x] Command-line mode for scripts
+- [x] Light theme (follows Windows, or pick Light / Dark)
 
 **Planned**
 
@@ -222,7 +226,6 @@ Ideas for future versions. Contributions are welcome.
 - [ ] More carrier presets for other countries
 - [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Choose which network adapter or interface to probe from
-- [ ] Light theme
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 

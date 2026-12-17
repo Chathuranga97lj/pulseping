@@ -1,4 +1,4 @@
-// A check box drawn to match the dark theme: rounded box, accent fill and a check mark when checked.
+// A check box drawn to match the app theme: rounded box, accent fill and a check mark when checked.
 
 using System;
 using System.Drawing;

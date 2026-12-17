@@ -8,13 +8,13 @@ namespace PulsePing
     {
         public readonly bool IsStructured;
         public readonly string Text;
-        public readonly Color Color;
+        public Color Color;
 
         public readonly string Time;
         public readonly string Metric;
-        public readonly Color MetricColor;
+        public Color MetricColor;
         public readonly string Detail;
-        public readonly Color DetailColor;
+        public Color DetailColor;
         public readonly string Gateway;
 
         public LogEntry(string text, Color color)
@@ -36,6 +36,14 @@ namespace PulsePing
             string gw = Gateway.Length > 0 ? "  |  " + Gateway : "";
             Text = time + "   " + metric.PadLeft(9) + "   " + detail + gw;
             Color = detailColor;
+        }
+
+        /// <summary>Moves the colors to the new palette after Theme.Apply.</summary>
+        public void Retheme(Color[] old)
+        {
+            Color = Theme.Remap(Color, old);
+            MetricColor = Theme.Remap(MetricColor, old);
+            DetailColor = Theme.Remap(DetailColor, old);
         }
 
         public override string ToString()

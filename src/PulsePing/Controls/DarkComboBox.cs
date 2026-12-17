@@ -1,4 +1,4 @@
-// A drop-down list styled for the dark theme: rounded border, dark arrow button,
+// A drop-down list styled to match the app theme: rounded border, flat arrow button,
 // and hover / focus highlights. Items are owner-drawn; set CustomDraw to draw them yourself.
 
 using System;

@@ -77,7 +77,7 @@ namespace PulsePing
             lstResults.Location = new Point(4, 30);
             lstResults.Size = new Size(448, 178);
             lstResults.DrawItem += DrawRegionItem;
-            lstResults.HandleCreated += delegate { Theme.UseDarkScrollBars(lstResults.Handle); };
+            lstResults.HandleCreated += delegate { Theme.UseThemedScrollBars(lstResults.Handle); };
             lstResults.SelectedIndexChanged += delegate { UpdateButtons(); };
             lstResults.DoubleClick += delegate { AcceptSelection(); };
             card.Controls.Add(lstResults);
@@ -120,7 +120,7 @@ namespace PulsePing
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            Theme.UseDarkTitleBar(Handle);
+            Theme.UseThemedTitleBar(Handle);
         }
 
         protected override void OnShown(EventArgs e)

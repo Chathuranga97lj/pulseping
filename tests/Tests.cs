@@ -1,5 +1,5 @@
 // Automated tests for the parts of PulsePing that don't need a window or a network:
-// address parsing, HTTP status rules, startup-command parsing, presets, settings and command-line mode.
+// address parsing, HTTP status rules, startup-command parsing, presets, settings (theme too) and command-line mode.
 //
 // Run them with test.bat (no test framework or NuGet packages needed). The process exits
 // with code 1 if any check fails, which also fails the GitHub Actions build.
@@ -26,6 +26,7 @@ namespace PulsePing.Tests
             StartupCommand();
             Presets();
             EffectiveTarget();
+            ThemeSetting();
             StabilityStatsTests();
             DiagnosisTests();
             CommandLineArgs();
@@ -166,6 +167,30 @@ namespace PulsePing.Tests
             Equal("1.2.3.4:27015", s.EffectiveTarget, "custom slot is trimmed");
             s.TargetId = "custom3";
             Equal("", s.EffectiveTarget, "empty custom slot gives empty target");
+        }
+
+        static void ThemeSetting()
+        {
+            Equal(AppSettings.ThemeSystem, new AppSettings().ThemeMode, "theme defaults to System");
+            Equal(AppSettings.ThemeLight, AppSettings.Parse(new[] { "Theme=Light" }).ThemeMode, "Theme=Light");
+            Equal(AppSettings.ThemeDark, AppSettings.Parse(new[] { "Theme=Dark" }).ThemeMode, "Theme=Dark");
+            Equal(AppSettings.ThemeSystem, AppSettings.Parse(new[] { "Theme=System" }).ThemeMode, "Theme=System");
+            Equal(AppSettings.ThemeDark, AppSettings.Parse(new[] { "Theme = dark " }).ThemeMode, "theme name ignores case and spaces");
+            Equal(AppSettings.ThemeSystem, AppSettings.Parse(new[] { "Theme=Solarized" }).ThemeMode, "unknown theme falls back to System");
+            Equal(AppSettings.ThemeSystem, AppSettings.Parse(new[] { "Theme=" }).ThemeMode, "empty theme falls back to System");
+            Equal(AppSettings.ThemeSystem, AppSettings.Parse(new[] { "Theme=2" }).ThemeMode, "numeric theme falls back to System");
+
+            // a settings file from before themes: no Theme key, the other values still load
+            AppSettings old = AppSettings.Parse(new[] { "TargetId=hutch", "Mode=1", "IntervalMs=1000", "MinimizeToTray=0" });
+            Equal(AppSettings.ThemeSystem, old.ThemeMode, "missing Theme key means System");
+            Equal("hutch", old.TargetId, "old settings keep the target");
+            Equal(1, old.Mode, "old settings keep the mode");
+            Equal(1000, old.IntervalMs, "old settings keep the interval");
+            Equal(false, old.MinimizeToTray, "old settings keep MinimizeToTray");
+
+            Equal("Light", AppSettings.ThemeNames[AppSettings.ThemeLight], "Light is saved as 'Light'");
+            Equal("Dark", AppSettings.ThemeNames[AppSettings.ThemeDark], "Dark is saved as 'Dark'");
+            Equal("System", AppSettings.ThemeNames[AppSettings.ThemeSystem], "System is saved as 'System'");
         }
 
         static void StabilityStatsTests()

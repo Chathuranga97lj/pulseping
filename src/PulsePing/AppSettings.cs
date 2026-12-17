@@ -17,6 +17,10 @@ namespace PulsePing
         public bool KeepAwake = false;
         public bool MonitorGateway = true;
         public int SpikeThresholdMs = 80;
+        public int ThemeMode = ThemeSystem;
+
+        public const int ThemeSystem = 0, ThemeLight = 1, ThemeDark = 2;
+        public static readonly string[] ThemeNames = { "System", "Light", "Dark" };
 
         public TargetPreset Preset
         {
@@ -49,12 +53,22 @@ namespace PulsePing
 
         public static AppSettings Load()
         {
+            try
+            {
+                if (File.Exists(FilePath)) return Parse(File.ReadAllLines(FilePath));
+            }
+            catch { }
+            return new AppSettings();
+        }
+
+        /// <summary>Reads settings.ini lines. Unknown keys and out-of-range values keep their defaults.</summary>
+        public static AppSettings Parse(string[] lines)
+        {
             AppSettings s = new AppSettings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
                 string legacyTarget = null;
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in lines)
                 {
                     int i = line.IndexOf('=');
                     if (i <= 0) continue;
@@ -76,6 +90,7 @@ namespace PulsePing
                         case "KeepAwake": s.KeepAwake = v == "1"; break;
                         case "MonitorGateway": s.MonitorGateway = v == "1"; break;
                         case "SpikeThresholdMs": if (int.TryParse(v, out n) && n >= 20 && n <= 2000) s.SpikeThresholdMs = n; break;
+                        case "Theme": s.ThemeMode = ParseTheme(v); break;
                     }
                 }
 
@@ -88,6 +103,14 @@ namespace PulsePing
             }
             catch { }
             return s;
+        }
+
+        /// <summary>"System", "Light" or "Dark" (any case); anything else means System.</summary>
+        public static int ParseTheme(string v)
+        {
+            for (int i = 0; i < ThemeNames.Length; i++)
+                if (string.Equals(v, ThemeNames[i], StringComparison.OrdinalIgnoreCase)) return i;
+            return ThemeSystem;
         }
 
         public void Save()
@@ -111,7 +134,8 @@ namespace PulsePing
                     "AutoStart=" + (AutoStart ? "1" : "0"),
                     "KeepAwake=" + (KeepAwake ? "1" : "0"),
                     "MonitorGateway=" + (MonitorGateway ? "1" : "0"),
-                    "SpikeThresholdMs=" + SpikeThresholdMs
+                    "SpikeThresholdMs=" + SpikeThresholdMs,
+                    "Theme=" + ThemeNames[ThemeMode]
                 });
                 if (File.Exists(FilePath))
                 {

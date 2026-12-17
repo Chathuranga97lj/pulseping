@@ -1,6 +1,7 @@
 // Colors, fonts, drawing and formatting helpers shared by the UI.
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -10,25 +11,107 @@ namespace PulsePing
 {
     static class Theme
     {
-        public static readonly Color Bg = Color.FromArgb(17, 17, 19);
-        public static readonly Color Panel = Color.FromArgb(24, 24, 27);
-        public static readonly Color SurfaceSubtle = Color.FromArgb(20, 20, 23);
-        public static readonly Color PanelHover = Color.FromArgb(34, 34, 38);
-        public static readonly Color Selection = Color.FromArgb(39, 39, 46);
-        public static readonly Color Border = Color.FromArgb(39, 39, 42);
-        public static readonly Color BorderSubtle = Color.FromArgb(31, 31, 35);
-        public static readonly Color BorderHover = Color.FromArgb(63, 63, 70);
-        public static readonly Color Grid = Color.FromArgb(32, 32, 36);
-        public static readonly Color Text = Color.FromArgb(244, 244, 245);
-        public static readonly Color TextSecondary = Color.FromArgb(161, 161, 170);
-        public static readonly Color Dim = Color.FromArgb(113, 113, 122);
-        public static readonly Color Accent = Color.FromArgb(59, 130, 246);
-        public static readonly Color Danger = Color.FromArgb(220, 38, 38);
-        public static readonly Color Good = Color.FromArgb(34, 197, 94);
-        public static readonly Color Warn = Color.FromArgb(234, 179, 8);
-        public static readonly Color Orange = Color.FromArgb(249, 115, 22);
-        public static readonly Color Bad = Color.FromArgb(239, 68, 68);
-        public static readonly Color GatewayLine = Color.FromArgb(167, 139, 250);
+        // Palette, in the order of the arrays below. Set by Apply; read at paint time.
+        public static Color Bg, Panel, SurfaceSubtle, PanelHover, Selection, Border, BorderSubtle, BorderHover, Grid,
+            Text, TextSecondary, Dim, Accent, Danger, Good, Warn, Orange, Bad, GatewayLine;
+
+        // RGB values. Colors within one palette must stay distinct: Retheme maps them by position.
+        static readonly int[] DarkRgb =
+        {
+            0x111113, 0x18181B, 0x141417, 0x222226, 0x27272E, 0x27272A, 0x1F1F23, 0x3F3F46, 0x202024,
+            0xF4F4F5, 0xA1A1AA, 0x71717A, 0x3B82F6, 0xDC2626, 0x22C55E, 0xEAB308, 0xF97316, 0xEF4444, 0xA78BFA
+        };
+        static readonly int[] LightRgb =
+        {
+            0xF3F3F5, 0xFFFFFF, 0xF9F9FA, 0xEEEEF1, 0xE2E8F5, 0xDDDDE2, 0xE8E8EC, 0xB4B4BC, 0xECECF0,
+            0x18181B, 0x52525B, 0x6B6B74, 0x2563EB, 0xCC2424, 0x15803D, 0xA16207, 0xC2410C, 0xDC2626, 0x7C3AED
+        };
+
+        public static bool IsDark = true;
+
+        static Theme()
+        {
+            Apply(true);
+        }
+
+        /// <summary>Switches the palette. Returns the old one, for Retheme.</summary>
+        public static Color[] Apply(bool dark)
+        {
+            Color[] old = Palette();
+            IsDark = dark;
+            int[] v = dark ? DarkRgb : LightRgb;
+            Color[] c = new Color[v.Length];
+            for (int i = 0; i < v.Length; i++) c[i] = Color.FromArgb(v[i] >> 16, (v[i] >> 8) & 0xFF, v[i] & 0xFF);
+            Bg = c[0]; Panel = c[1]; SurfaceSubtle = c[2]; PanelHover = c[3]; Selection = c[4]; Border = c[5];
+            BorderSubtle = c[6]; BorderHover = c[7]; Grid = c[8]; Text = c[9]; TextSecondary = c[10]; Dim = c[11];
+            Accent = c[12]; Danger = c[13]; Good = c[14]; Warn = c[15]; Orange = c[16]; Bad = c[17]; GatewayLine = c[18];
+            return old;
+        }
+
+        static Color[] Palette()
+        {
+            return new Color[]
+            {
+                Bg, Panel, SurfaceSubtle, PanelHover, Selection, Border, BorderSubtle, BorderHover, Grid,
+                Text, TextSecondary, Dim, Accent, Danger, Good, Warn, Orange, Bad, GatewayLine
+            };
+        }
+
+        /// <summary>Maps a color of the old palette to the same role in the current one; other colors are kept.</summary>
+        public static Color Remap(Color c, Color[] old)
+        {
+            int i = Array.IndexOf(old, c);
+            return i < 0 ? c : Palette()[i];
+        }
+
+        /// <summary>
+        /// True when Windows' "app mode" is light (Settings > Personalization > Colors).
+        /// Windows versions without the setting are treated as dark, the app's original look.
+        /// </summary>
+        public static bool SystemUsesLight()
+        {
+            try
+            {
+                object v = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", null);
+                return v is int && (int)v != 0;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Re-colors a form and its controls after Apply: colors set at construction, title bar, scroll bars, menus.</summary>
+        public static void Retheme(Form f, Color[] old)
+        {
+            if (f == null || f.IsDisposed) return;
+            // Read every color first: a child that inherits its parent's color would otherwise be
+            // read after the parent changed, and a new color can equal another role's old one.
+            List<Control> all = new List<Control>();
+            Collect(f, all);
+            Color[] back = new Color[all.Count], fore = new Color[all.Count];
+            for (int i = 0; i < all.Count; i++) { back[i] = all[i].BackColor; fore[i] = all[i].ForeColor; }
+            for (int i = 0; i < all.Count; i++)
+            {
+                Control c = all[i];
+                c.BackColor = Remap(back[i], old);
+                c.ForeColor = Remap(fore[i], old);
+                if (c.ContextMenuStrip != null) StyleMenu(c.ContextMenuStrip);
+                if ((c is ListBox || c is TextBoxBase) && c.IsHandleCreated) UseThemedScrollBars(c.Handle);
+            }
+            if (f.IsHandleCreated)
+            {
+                UseThemedTitleBar(f.Handle);
+                // Windows 10 repaints the caption only when the window is (de)activated.
+                SendMessage(f.Handle, WM_NCACTIVATE, IntPtr.Zero, IntPtr.Zero);
+                if (Form.ActiveForm == f) SendMessage(f.Handle, WM_NCACTIVATE, (IntPtr)1, IntPtr.Zero);
+            }
+            f.Invalidate(true);
+        }
+
+        static void Collect(Control c, List<Control> all)
+        {
+            all.Add(c);
+            foreach (Control child in c.Controls) Collect(child, all);
+        }
 
         // Segoe UI Variable ships with Windows 11; Windows 10 falls back to Segoe UI.
         public static readonly Font UiFont = MakeFont(9f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI");
@@ -123,10 +206,14 @@ namespace PulsePing
             g.SmoothingMode = old;
         }
 
-        // ---------- dark window chrome (Windows 10 1809+ and Windows 11; ignored elsewhere)
+        // ---------- window chrome that follows the palette (Windows 10 1809+ and Windows 11; ignored elsewhere)
 
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+        const int WM_NCACTIVATE = 0x0086;
 
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
@@ -136,11 +223,11 @@ namespace PulsePing
         const int DWMWA_BORDER_COLOR = 34;                  // Windows 11 only
         const int DWMWA_CAPTION_COLOR = 35;                 // Windows 11 only
 
-        public static void UseDarkTitleBar(IntPtr hwnd)
+        public static void UseThemedTitleBar(IntPtr hwnd)
         {
             try
             {
-                int on = 1;
+                int on = IsDark ? 1 : 0;
                 if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, 4) != 0)
                     DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref on, 4);
                 int caption = ColorRef(Bg);
@@ -151,10 +238,10 @@ namespace PulsePing
             catch { }
         }
 
-        /// <summary>Gives the native scrollbars of a control the dark Explorer look.</summary>
-        public static void UseDarkScrollBars(IntPtr hwnd)
+        /// <summary>Gives the native scrollbars of a control the dark or light Explorer look.</summary>
+        public static void UseThemedScrollBars(IntPtr hwnd)
         {
-            try { SetWindowTheme(hwnd, "DarkMode_Explorer", null); }
+            try { SetWindowTheme(hwnd, IsDark ? "DarkMode_Explorer" : "Explorer", null); }
             catch { }
         }
 
