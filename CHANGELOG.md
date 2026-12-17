@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Command line mode for scripts: `PulsePing.exe --probe <target> [--mode http|icmp] [--count N] [--interval ms] [--timeout ms]` runs probes with no window, prints each result and a summary (loss, min/avg/max, jitter), and exits with 0 (all succeeded), 1 (a probe failed) or 2 (bad arguments). It works while the tray app is running and leaves the settings alone.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

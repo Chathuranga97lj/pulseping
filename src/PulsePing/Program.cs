@@ -1,4 +1,4 @@
-// Entry point: single-instance guard, TLS setup, and the --minimized switch used at Windows startup.
+// Entry point: TLS setup, command-line mode, single-instance guard, and the --minimized switch used at Windows startup.
 
 using System;
 using System.Net;
@@ -10,8 +10,20 @@ namespace PulsePing
     static class Program
     {
         [STAThread]
-        static void Main(string[] args)
+        static int Main(string[] args)
         {
+            try
+            {
+                // TLS 1.2 | TLS 1.1 | TLS 1.0 (numeric values so it compiles against older references)
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)768 | (SecurityProtocolType)192;
+            }
+            catch { }
+            ServicePointManager.Expect100Continue = false;
+            ServicePointManager.DefaultConnectionLimit = 4;
+
+            // Command-line mode runs before the single-instance check, so scripts work while the tray app is open.
+            if (CommandLine.IsCommandLine(args)) return CommandLine.Run(args);
+
             bool createdNew;
             using (Mutex mutex = new Mutex(true, "Local\\PulsePing_SingleInstance", out createdNew))
             {
@@ -19,17 +31,8 @@ namespace PulsePing
                 {
                     MessageBox.Show("PulsePing is already running. Look for its icon in the system tray.",
                         "PulsePing", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
+                    return 0;
                 }
-
-                try
-                {
-                    // TLS 1.2 | TLS 1.1 | TLS 1.0 (numeric values so it compiles against older references)
-                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)768 | (SecurityProtocolType)192;
-                }
-                catch { }
-                ServicePointManager.Expect100Continue = false;
-                ServicePointManager.DefaultConnectionLimit = 4;
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -43,6 +46,7 @@ namespace PulsePing
                 Application.Run(new MainForm(startHidden));
                 GC.KeepAlive(mutex);
             }
+            return 0;
         }
     }
 }
