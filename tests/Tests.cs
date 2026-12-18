@@ -33,10 +33,24 @@ namespace PulsePing.Tests
             CommandLineSummary();
             AdapterSetting();
             AdapterMatch();
+            Translations();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
             return failed == 0 ? 0 : 1;
+        }
+
+        static void Translations()
+        {
+            Strings.Language = Strings.Sinhala;
+            Equal("\u0d86\u0dbb\u0db8\u0dca\u0db7 \u0d9a\u0dbb\u0db1\u0dca\u0db1", Strings.T("Start"), "sinhala start");
+            Equal("Untranslated", Strings.T("Untranslated"), "missing key falls back to english");
+            Strings.Language = Strings.Tamil;
+            Equal("\u0ba4\u0bca\u0b9f\u0b99\u0bcd\u0b95\u0bc1", Strings.T("Start"), "tamil start");
+            Strings.Language = Strings.English;
+            Equal("Start", Strings.T("Start"), "english unchanged");
+            Equal(true, Strings.IsSupported("si"), "si supported");
+            Equal(false, Strings.IsSupported("fr"), "fr not supported");
         }
 
         static void ToHost()
