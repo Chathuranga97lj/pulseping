@@ -29,6 +29,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 - **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
 - **Always-on-top Mini View**: compact draggable overlay with ping, target, jitter, loss, router ping, and a live sparkline.
 - **Activity log** with **Copy**, **Export CSV** and **Clear** buttons. Probes that had to open a new connection (and are therefore slower) are marked, so they aren't mistaken for lag.
+- **English, Sinhala and Tamil**: pick from the **Language** button in the header. Labels without a translation stay in English.
 - **Light and dark themes**: follows Windows' light/dark app mode by default, or pick Light or Dark from the **Theme** button. Switches at once, no restart; the title bar, menus, Mini View and graph follow along.
 - **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
 - **Alerts** when 3 probes in a row fail, and again when the connection comes back.
@@ -171,6 +172,7 @@ Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. You can 
 | `Adapter` | Network adapter to probe from (set with the **Adapter** button). Empty means Automatic. It holds the adapter's Id; a name such as `Wi-Fi` also works. An adapter that isn't connected falls back to Automatic | empty |
 | `SpikeThresholdMs` | Latency (20-2000 ms) above which a probe counts as a spike | `80` |
 | `MonitorGateway` | `1` to ping the router alongside the target, `0` to turn it off | `1` |
+| `Language` | `en`, `si` (Sinhala) or `ta` (Tamil), set with the **Language** button. Takes effect after a restart | `en` |
 
 The window's **Theme** button saves `Theme=System`, `Light` or `Dark`. Any other value means `System`.
 
@@ -232,7 +234,7 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
 - [ ] One-click toggle for Wi-Fi adapter power saving
-- [ ] Translations (Sinhala, Tamil, ...)
+- [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
 - [ ] Installer / winget package and code-signed releases
 
 ## FAQ
