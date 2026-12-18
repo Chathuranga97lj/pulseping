@@ -262,7 +262,7 @@ Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach th
 ## Credits
 
 - Inspired by **[Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger)** for Android by ZentixTeam, including the idea of carrier presets. PulsePing is an independent project and isn't affiliated with Z Pinger.
-- **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode and command-line mode.
+- **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode, command-line mode, the light theme, the network adapter picker and the v1.3 UI polish.
 - **[Kaveesha Nirooshan](https://github.com/knirooshan)**: gaming stats, router-vs-ISP diagnosis, Valorant region check, mini overlay and CSV export.
 
 Thank you to everyone who reported bugs and suggested ideas!

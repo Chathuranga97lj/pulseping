@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+The light theme, the network adapter picker and the UI polish in this release were built by Pulitha Mohotti. Thank you!
+
 ### Added
 - Light theme. A new **Theme** button picks System (the default, follows Windows' light/dark app mode, also while PulsePing is running), Light or Dark. The choice applies at once to the main window, Mini View, Regions window, menus and title bar, and is saved as `Theme=` in `settings.ini`. Older settings files without it use System.
 - Choose the network adapter to probe from: a new **Adapter** button in the header lists the connected adapters plus **Automatic** (the default, as before). HTTP, TCP and ICMP probes are sent from that adapter's address, and the router probe pings that adapter's router. Saved as `Adapter=` in `settings.ini`; an adapter that isn't connected falls back to Automatic with one log line. Command-line mode has a matching `--adapter <name or id>` option.
@@ -20,10 +24,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Stats: hovering a stat explains it (what P95, jitter, spikes and loss mean). Stats with no data yet show a quiet dash, Spikes shows how many probes it counts from ("2 of 118"), and a failed last probe reads "Failed" instead of "FAIL".
 - Latency graph: a time axis under the plot shows how far back it goes ("10 min ago" at 5 s, following the interval) up to "now", with the Target / Router legend between them instead of over the lines. The y-axis shows "ms" once instead of on every label, the dashed spike line is labelled with its limit, and the empty graph says "Waiting for the first probe…" once pinging has started.
 - Regions window: the column header (Region / Avg / Jitter / Loss) shows again, all six regions fit without a scroll bar covering the Loss column, rows are numbered with a **Best** tag on the top one, and the selected row is marked. It shows progress while testing, keeps your selection while results come in, explains how regions are ranked, and Enter / Esc monitor or close.
+- The theme follows Windows by default, so PulsePing now opens in light mode on PCs set to light app mode. Use the **Theme** button to pick Dark.
 - The options at the bottom of the window sit in their own card lined up with the rest, grouped as startup (Start with Windows, Start pinging when the app opens) and window (Minimize to tray, Keep PC awake). Each has a tooltip explaining what it does, empty check boxes are easier to see, and options that are on read brighter.
 
 ### Fixed
 - The Regions window's column header (Region, Avg, Jitter, Loss) was never drawn.
+- The latency graph's top label no longer wraps onto two lines when it reaches four digits (for example "2000 ms").
 
 ### Security
 - Windows now chooses the TLS version (TLS 1.2 or 1.3 on Windows 10/11). PulsePing no longer turns on the outdated TLS 1.0 and 1.1 itself.
@@ -97,7 +103,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Options for starting with Windows, starting pinging automatically, and keeping the PC awake.
 - One-click `build.bat` that needs no installed SDK, and a GitHub Actions build and release workflow.
 
-[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Chathuranga97lj/pulseping/releases/tag/v1.0.0
