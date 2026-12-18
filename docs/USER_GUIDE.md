@@ -1,0 +1,281 @@
+# PulsePing v1.3.0 user guide
+
+Updated: 18 December 2026 · [සිංහල අනුවාදය (Sinhala version)](USER_GUIDE.si.md)
+
+## What PulsePing is
+
+PulsePing is a free, open-source Windows app that keeps your internet connection awake and shows how healthy it is, live. It is a single portable `.exe` of under 200 KB: no installer, no ads, no telemetry.
+
+**The problem.** When a connection sits idle for a few seconds, Wi-Fi adapters and 4G/5G modems (including phone hotspots and USB dongles) drop into power-saving mode. The next packet waits for the radio to wake up, and you feel that as a lag spike in a game or a freeze in a call.
+
+**What PulsePing does.** Every few seconds it sends one tiny probe (under 1 KB) to a server you choose, so the link never goes idle. It also pings your own router at the same time, and turns the results into latency, jitter, packet loss and a plain verdict: Stable, Spiky or Unstable.
+
+It does not touch your games or other apps, change network settings, or need admin rights. Source code and releases: [github.com/Chathuranga97lj/pulseping](https://github.com/Chathuranga97lj/pulseping).
+
+## What's new in v1.3.0
+
+Version 1.3.0 adds a light theme and a network adapter picker, polishes the whole window, and hardens security.
+
+| Area | What changed |
+| --- | --- |
+| Light theme | A **Theme** button picks System, Light or Dark. System follows Windows' light/dark setting, even while the app is running. |
+| Adapter picker | An **Adapter** button sends every probe through one connection you choose (Wi-Fi, Ethernet, 4G dongle, hotspot, VPN), or **Automatic**. |
+| Mini View | Two readable lines, a close button, edge snapping, and it no longer takes focus from your game. |
+| Status pill | Says **Measuring…** until it has enough probes; hovering it explains the rating. |
+| Stats | Hover any stat to see what it means. Spikes shows “3 of 18”. |
+| Graph | Time axis (“10 min ago” to “now”) and a labelled spike line. |
+| Activity log | Every line has a time; failed probes have a red-tinted row. |
+| Regions window | Ranked rows, a **Best** tag and a working column header. |
+| Security | Windows chooses the TLS version, and every release lists a SHA-256 checksum. |
+
+**Heads-up:** if Windows is set to light mode, PulsePing now opens in light. Click **Theme**, then **Dark** to switch back.
+
+## Install and first run
+
+PulsePing needs Windows 10 or 11 and nothing else: there is nothing to install.
+
+1. Open the [Releases page](https://github.com/Chathuranga97lj/pulseping/releases) and download `PulsePing.exe` from the latest release.
+2. Optional but recommended: check the download is genuine. In the folder where you saved it, open a command prompt and run `certutil -hashfile PulsePing.exe SHA256`. The result must match the SHA-256 shown on the release page.
+3. Double-click `PulsePing.exe`. If Windows SmartScreen warns you, click **More info**, then **Run anyway**. The warning appears because the app isn't code-signed yet, not because something is wrong.
+4. Put the `.exe` anywhere you like, for example `Documents\PulsePing`. If you move it later, “Start with Windows” repairs itself.
+
+Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. To start fresh, close PulsePing and delete that file.
+
+## Quick start
+
+Five steps get you from a fresh download to a monitored, stable connection in under a minute.
+
+1. **Pick a target** from the Target list. Google (8.8.8.8) or Cloudflare (1.1.1.1) work for almost everyone.
+2. **Pick a mode.** HTTP HEAD (the default) works everywhere. ICMP Ping uses the least data; if ICMP shows only failures (some networks block it), use TCP Connect.
+3. **Set the interval.** 5 seconds keeps most connections awake; use 1 second while gaming.
+4. **Click Start.** The status pill shows Measuring… for the first few probes, then Stable, Spiky or Unstable.
+5. **Minimise it.** With **Minimize to tray on close** on, closing the window keeps PulsePing running in the tray. Turn on **Start with Windows** if you want it every time you log in.
+
+## Feature guide
+
+The main window has a header bar, a settings card, live stats, a graph and an activity log. Each part is explained below, top to bottom.
+
+### Targets
+
+The Target list chooses where probes go. Pick one near you and reliable; the target does not change your game or browsing traffic.
+
+| Group | Targets | Good for |
+| --- | --- | --- |
+| Global | Google (default), Cloudflare 1.1.1.1, Google DNS 8.8.8.8, YouTube, Fast.com | Everyday keep-alive, any country |
+| Valorant (est.) | AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo, Frankfurt | Rough idea of game-region latency |
+| Sri Lanka | Hutch, Dialog, SLT-Mobitel, Airtel | Keeping probes inside your SIM's or router's operator network |
+| Custom URL 1–3 | Any address you type: `example.com`, `https://site.com`, an IP, or `host:port` | Your own server, a game server IP |
+
+To use a custom target, choose **Custom URL 1**, type the address in the box next to it, and press **Enter**. Your three custom addresses are saved automatically.
+
+### Probe modes
+
+| Mode | What it sends | Data per hour at 5 s | Use it when |
+| --- | --- | --- | --- |
+| ICMP Ping | A classic ping packet | about 0.1 MB | Lowest data and true ping times; best for game servers |
+| TCP Connect | Opens and closes a connection (port 443 by default) | about 0.25 MB | ICMP is blocked, e.g. some hotspots or office networks |
+| HTTP HEAD (default) | A tiny web request, headers only | about 0.7–1.4 MB | Works on every network, including behind a VPN or proxy |
+
+HTTP mode treats proxy errors (407, 502, 504) as failures, so it catches captive portals and broken proxies that a ping would miss.
+
+### Interval
+
+Interval is the time between probes, from 0.5 to 60 seconds. Shorter catches more spikes but uses more data. Most power-saving kicks in after about 10 seconds of silence, so anything at 5 seconds or less keeps the link awake.
+
+### Status pill and diagnosis
+
+The pill in the header shows the overall rating. Hover it to see why.
+
+- **Stable**: low jitter, no loss, few spikes.
+- **Spiky**: mostly fine, but some probes go above the spike threshold (80 ms by default).
+- **Unstable**: packet loss or frequent large spikes.
+
+The diagnosis line under the stats compares your router with the internet target. If the router is also slow, the problem is your Wi-Fi or local network; if only the target is slow, it is your ISP or the route beyond.
+
+### Live stats
+
+All stats cover the last 120 probes. Hover any tile for an explanation.
+
+| Stat | Meaning |
+| --- | --- |
+| Last | Latency of the most recent probe |
+| Average | Mean latency of the last 120 probes |
+| P95 | 95% of probes were faster than this; a better “worst normal” figure than the maximum |
+| Jitter | How much latency varies probe to probe; under 10 ms is smooth for games and calls |
+| Spikes | Probes above the threshold, shown as “3 of 18” |
+| Loss | Percentage of probes that failed |
+
+### Graph
+
+The graph shows the last 120 probes. The time axis runs from how far back that is (for example “10 min ago” at a 5 s interval) to “now”. The main line is the target; a second line is your router. A dashed line marks the spike threshold, and failed probes are marked in red.
+
+### Router probe
+
+With the **Router probe** box ticked (on by default), PulsePing also pings your default gateway on every probe. This powers the diagnosis line and the router line on the graph. The router is found again automatically when you change networks.
+
+### Adapter picker (new)
+
+Click **Adapter** in the header to choose which network connection probes use: Wi-Fi, Ethernet, a USB 4G dongle, a phone hotspot or a VPN adapter. **Automatic** uses Windows' normal route. This is useful when the PC has two connections and you want to keep a specific one awake.
+
+### Theme (new)
+
+Click **Theme** to choose **System**, **Light** or **Dark**. System follows Windows and switches live when you change it in Windows settings.
+
+### Mini View
+
+Click **Mini** for a small, always-on-top overlay showing ping, target, jitter, loss and router ping, with a live mini graph. Drag it anywhere; it snaps to screen edges and never steals focus from your game (it shows over games in borderless or windowed mode). Double-click it to open the main window, right-click it to start or stop, and close it with its × or the **Mini** button.
+
+### Regions
+
+Click **Regions** to test several Valorant-area AWS regions at once. Results are ranked, and the fastest gets a **Best** tag. These are estimates from AWS endpoints near Riot's servers, not Riot's own servers, so treat them as a guide.
+
+### Activity log
+
+Every probe is logged with a time, target, result and latency. Failed probes have a red-tinted row. Use **Copy** to copy the log, **Export CSV** to save it for a spreadsheet, and **Clear** to empty it.
+
+### Tray, alerts and options
+
+- **Tray icon**: green when probes succeed, red when they fail. Left-click opens the window; right-click for Open, Start/Stop, a quick **Target** switch and Exit.
+- **Alerts**: a tray notification when 3 probes in a row fail, and again when the connection comes back.
+- **Start with Windows**: launches PulsePing minimised to the tray when you log in.
+- **Keep PC awake while running**: stops Windows from sleeping while PulsePing is pinging.
+- **Start pinging when the app opens** and **Minimize to tray on close**: tick these for a set-and-forget setup.
+- After sleep or wake, PulsePing waits 30 seconds before judging the connection, so wake-up failures do not count against it.
+
+### Command line
+
+For scripts and quick checks, run PulsePing from a command prompt without opening the window:
+
+```
+PulsePing.exe --probe 8.8.8.8 --mode icmp --count 10 --interval 1000
+PulsePing.exe --probe example.com:443 --mode tcp --count 5
+PulsePing.exe --probe https://www.google.com --mode http --timeout 3000
+```
+
+Options: `--mode http|icmp|tcp` (default http), `--count` (default 4), `--interval` (ms, default 1000), `--timeout` (ms, default 3000), `--adapter`. Exit code 0 means all probes succeeded, 1 means some failed, 2 means invalid arguments.
+
+## Recommended settings
+
+For most people, ICMP Ping to Google DNS or Cloudflare every 5 seconds with Router probe on is the right setup. Adjust for your situation:
+
+| Situation | Target | Mode | Interval | Notes |
+| --- | --- | --- | --- | --- |
+| Phone hotspot (Hutch, Dialog, Mobitel, Airtel) | Google 8.8.8.8 or Cloudflare 1.1.1.1 | ICMP; TCP if ICMP fails | 5 s | Keep Router probe on to see whether the phone link or the carrier is the problem |
+| USB 4G/5G dongle or home router | Google or Cloudflare | ICMP | 5 s | Pick the dongle in **Adapter** if the PC also has Wi-Fi |
+| Online gaming | Nearest region from **Regions**, or the game server IP as a Custom URL | ICMP or TCP | 1 s | Use Mini View on top of the game |
+| Video calls / work from home | Google or Cloudflare | ICMP | 2–5 s | Watch Jitter: under 10 ms is smooth |
+| Using a VPN | Google or Cloudflare | HTTP HEAD | 5 s | Pick the VPN adapter in **Adapter** to test through the tunnel |
+| Lowest data use | Cloudflare 1.1.1.1 | ICMP | 10 s | About 0.05 MB per hour |
+| Checking your carrier | Your carrier from the Sri Lanka group | HTTP or TCP | 5 s | Carrier websites can be slow to respond; compare with Google before blaming the network |
+
+## Questions and answers
+
+These are the questions people have asked about PulsePing since launch, with straight answers.
+
+### Will it get me banned in online games? Is it safe with anti-cheat?
+
+Yes, it is safe. PulsePing never opens, reads or injects into any game, and it does not change Windows network settings. It only sends its own small probes, like running `ping` in a command prompt. Anti-cheat systems (Vanguard, Easy Anti-Cheat, BattlEye) have no reason to flag it.
+
+### Will it lower my game ping?
+
+No app can make the path to a game server shorter. What PulsePing does is stop the extra lag caused by your Wi-Fi or mobile radio falling asleep between packets. If your ping is high all the time, the cause is distance or your ISP's route; if it jumps randomly, PulsePing often helps and will show you where the jumps come from.
+
+### Does it work with a VPN? Will it make the VPN laggy?
+
+It works, and it adds no noticeable load: one probe of under 1 KB every few seconds. With a VPN on, probes go through the tunnel, so you see the VPN's real latency. To keep the VPN link itself awake, choose the VPN adapter in **Adapter** and use HTTP HEAD or TCP mode, since some VPNs drop ICMP.
+
+### How much data does it use?
+
+Very little. At the default 5-second interval:
+
+| Mode | Per hour | Per 24 hours |
+| --- | --- | --- |
+| ICMP Ping | about 0.1 MB | about 2 MB |
+| TCP Connect | about 0.25 MB | about 6 MB |
+| HTTP HEAD | about 0.7–1.4 MB | about 17–34 MB |
+
+A 1-second interval uses about five times as much. Router monitoring stays on your local network and uses no mobile data.
+
+### Will it use my data package? What about night or YouTube packages?
+
+PulsePing's probes count as normal internet traffic, so they come out of your main (anytime) data, not a YouTube, social-media or night-only package. Choosing the YouTube target does not make it count as YouTube data. If your main data runs out, stop PulsePing, because the carrier may charge out-of-bundle rates or block the traffic.
+
+### What is the Custom URL for? How do I find a game server's address?
+
+Custom URL lets you probe any server: your own website, a work server, or the game server you play on. To find a game server's IP, look in the game's network stats overlay, or open **Resource Monitor** → Network → TCP Connections while playing and note the remote address the game uses. Many games use UDP, which PulsePing cannot probe directly; in that case ping the same IP with ICMP, or use the nearest region from **Regions**.
+
+### Which mode is best for a phone hotspot?
+
+ICMP Ping to 8.8.8.8 or 1.1.1.1 every 5 seconds, with Router probe on. If ICMP shows only failures, switch to TCP Connect. HTTP mode works too but uses more data, and carrier websites (such as Hutch's) can respond slowly, which looks like lag even when your connection is fine.
+
+### Are the Valorant numbers accurate?
+
+They are estimates. PulsePing probes Amazon (AWS) servers in the same regions as Riot's game servers, because Riot's own servers don't answer pings. Expect the real in-game ping to be close but not identical. That is why those targets are labelled “(est.)”.
+
+### Does it work on a smart TV, phone or Mac?
+
+No. PulsePing is a Windows app (Windows 10 and 11). For Android, the original inspiration, Z Pinger: Network Stabilizer, is on the Play Store. Smart TVs (for example Samsung live-TV apps) can't run it, and running PulsePing on a PC on the same Wi-Fi does not keep the TV's own connection awake.
+
+### What does it send, and what does it store?
+
+It sends only the probes to the target you chose and to your router. There is no account, no analytics and no phoning home. It stores your settings in `%APPDATA%\PulsePing\settings.ini` and errors in `%APPDATA%\PulsePing\error.log`. Nothing else leaves your PC.
+
+### Is it safe? Has it been checked?
+
+The full source code is public on GitHub, every release is built automatically by GitHub Actions from that code, and each release lists a SHA-256 checksum you can verify. A full code and security review before v1.3.0 found no harmful behaviour: no hidden network calls, no file access outside its own settings folder, and no admin rights needed.
+
+### Why does Windows show a SmartScreen warning?
+
+The app isn't code-signed yet, because signing certificates are expensive for a free project. Windows warns about any new unsigned app. Verify the checksum, then click **More info** → **Run anyway**.
+
+### My office or campus Wi-Fi needs a sign-in. Will it work?
+
+If a captive portal or proxy needs sign-in, HTTP mode will show failures (407, 502 or 504) until you sign in through your browser. That is useful: it tells you the connection isn't really online yet.
+
+### What happened to the project? Is it still maintained?
+
+Yes. PulsePing went from a first release to v1.3.0 in a few weeks, with contributions from the community: TCP mode, command line, light theme, adapter picker and UI polish all came from contributors. Updates appear on the Releases page.
+
+## Tips for a more stable connection
+
+PulsePing tells you where the problem is; these changes often fix it.
+
+- **Read the router line first.** If your router itself shows spikes, the problem is inside your home: weak Wi-Fi, a busy channel, or a phone hotspot far from the PC. Fix that before blaming your ISP.
+- **Move closer or use a cable.** For a phone hotspot, keep the phone near the PC and on charge; phones throttle hotspots when the battery is low or hot. A USB-tethered hotspot is usually steadier than Wi-Fi.
+- **Use 5 GHz Wi-Fi** if your router offers it. It has less interference than 2.4 GHz, at shorter range.
+- **Turn off Wi-Fi power saving in Windows.** Device Manager → Network adapters → your Wi-Fi adapter → Power Management → untick “Allow the computer to turn off this device to save power”. Also set the Windows power plan to Best performance while gaming.
+- **Pause big downloads.** Steam updates, cloud backups and Windows Update can cause spikes on slow links. If spikes start suddenly, check what else is downloading.
+- **Compare targets before blaming a carrier.** If Google is smooth but a carrier's website is slow, the website is slow, not your connection.
+- **Export a CSV when you complain.** A log showing loss and spikes with times is strong evidence when you contact your ISP.
+- **Keep the interval sensible.** 5 seconds is enough to stop power saving. 0.5–1 second is only worth it while actively gaming or diagnosing.
+
+## Troubleshooting
+
+| Problem | Likely cause | Fix |
+| --- | --- | --- |
+| Every ICMP probe fails | The network or firewall blocks ping | Switch to TCP Connect or HTTP HEAD |
+| Every probe fails in all modes | No internet, wrong adapter, or a sign-in page | Set **Adapter** to Automatic, open a browser and sign in to any portal |
+| HTTP shows 407, 502 or 504 | A proxy or captive portal | Sign in through your browser, or use ICMP |
+| Latency is high only on a carrier target | That website responds slowly | Compare with Google or Cloudflare |
+| Router line is missing | Router probe is off, or no gateway found (some VPNs) | Tick Router probe; the router is found again on network change |
+| App opened in light mode | Windows is in light mode and Theme is System | **Theme** → **Dark** |
+| Start with Windows stopped working | The `.exe` was moved | Open PulsePing once from its new place; it repairs the entry |
+| A selected adapter vanished | It was unplugged or disabled | PulsePing falls back to Automatic; pick it again when it's back |
+| Probes fail for a moment after waking the PC | The network is reconnecting | Normal: failures in the first 30 s after wake are ignored |
+| The app crashed or behaved oddly | A bug | Send `%APPDATA%\PulsePing\error.log` with a GitHub issue |
+
+## Help, contributing and credits
+
+PulsePing is MIT-licensed and community-built; bug reports, ideas and pull requests are welcome.
+
+- **Report a bug or request a feature:** open an issue on [GitHub](https://github.com/Chathuranga97lj/pulseping/issues). Attach `error.log` and say which mode and target you used.
+- **Report a security issue:** follow `SECURITY.md` in the repository instead of opening a public issue.
+- **Contribute code:** read `CONTRIBUTING.md`. The app builds with Windows' own C# compiler using `build.bat`, and `test.bat` runs the test suite.
+- **Download:** [Releases](https://github.com/Chathuranga97lj/pulseping/releases). Full change history: `CHANGELOG.md`.
+
+**Credits**
+
+- Inspired by [Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger) by ZentixTeam, the Android app whose idea started this project.
+- Pulitha Mohotti ([i12hacku](https://github.com/i12hacku)): TCP mode, command line, light theme, adapter picker, UI polish and bug fixes.
+- Kaveesha Nirooshan ([knirooshan](https://github.com/knirooshan)): router diagnosis improvements, network-change handling and the Valorant region estimates.
+- Created and maintained by Chathuranga ([Chathuranga97lj](https://github.com/Chathuranga97lj)).

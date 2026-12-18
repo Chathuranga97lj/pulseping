@@ -33,6 +33,9 @@ namespace PulsePing
             ServicePointManager.Expect100Continue = false;
             ServicePointManager.DefaultConnectionLimit = 4;
 
+            // The elevated half of the Wi-Fi power saving switch: no window, just an exit code (see WifiPower.cs).
+            if (WifiPower.IsHelperCall(args)) return WifiPower.RunHelper(args);
+
             // Command-line mode runs before the single-instance check, so scripts work while the tray app is open.
             if (CommandLine.IsCommandLine(args)) return CommandLine.Run(args);
 
