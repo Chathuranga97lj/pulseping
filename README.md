@@ -199,6 +199,8 @@ src/PulsePing/
   app.manifest                 DPI awareness, no admin rights needed
   PulsePing.csproj             For Visual Studio / dotnet build
 tests/Tests.cs                 Automated tests (no test framework needed)
+docs/index.html                Project website (static page for GitHub Pages, served from /docs)
+docs/screenshot.png            Screenshot used in this README
 SECURITY.md                    How to report a security problem, and what the app does
 .github/workflows/build.yml    CI build and tests; publishes a release on v* tags
 ```

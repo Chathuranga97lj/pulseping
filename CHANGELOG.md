@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- A project website at `docs/index.html`: a single static page (no build step, no trackers) that GitHub Pages can serve from the `/docs` folder. It has light and dark themes and works on phones.
+
 ## [1.3.0] - 2026-12-18
 
 The light theme, the network adapter picker and the UI polish in this release were built by Pulitha Mohotti. Thank you!
