@@ -30,17 +30,17 @@ namespace PulsePing
             { "Exit", "ඉවත් වන්න" },
             { "Open PulsePing", "PulsePing විවෘත කරන්න" },
             { "Minimize to tray on close", "වසන විට tray එකට කුඩා කරන්න" },
-            { "Start with Windows (runs in tray)", "Windows සමඟ ආරම්භ කරන්න (tray එකේ ධාවනය වේ)" },
+            { "Start with Windows", "Windows සමඟ ආරම්භ කරන්න" },
+            { "Restart PulsePing to apply the language.", "භාෂාව යෙදීමට PulsePing නැවත ආරම්භ කරන්න." },
             { "Start pinging when the app opens", "යෙදුම විවෘත වූ විට ping කිරීම ආරම්භ කරන්න" },
             { "Keep PC awake while running", "ධාවනය වන විට පරිගණකය අවදියෙන් තබන්න" },
             { "Theme", "තේමාව" },
-            { "Mini", "කුඩා" },
             { "Export CSV", "CSV අපනයනය" },
             { "Copy log", "ලොගය පිටපත් කරන්න" },
             { "Clear log", "ලොගය හිස් කරන්න" },
             { "Last", "අවසාන" },
             { "Average", "සාමාන්‍යය" },
-            { "Loss", "අහිමි වීම" },
+            { "Loss", "නැතිවීම" },
             { "Language", "භාෂාව" },
             { "No activity yet. Probe results and events will appear here.", "තවම ක්‍රියාකාරකම් නැත. පරීක්ෂණ ප්‍රතිඵල මෙහි පෙන්වනු ඇත." },
         };
@@ -61,11 +61,11 @@ namespace PulsePing
             { "Exit", "வெளியேறு" },
             { "Open PulsePing", "PulsePing ஐத் திற" },
             { "Minimize to tray on close", "மூடும்போது tray க்கு சிறிதாக்கு" },
-            { "Start with Windows (runs in tray)", "Windows உடன் தொடங்கு (tray இல் இயங்கும்)" },
+            { "Start with Windows", "Windows உடன் தொடங்கு" },
+            { "Restart PulsePing to apply the language.", "மொழியைப் பயன்படுத்த PulsePing ஐ மீண்டும் தொடங்கவும்." },
             { "Start pinging when the app opens", "செயலி திறக்கும்போது ping செய்யத் தொடங்கு" },
             { "Keep PC awake while running", "இயங்கும்போது கணினியை விழித்திருக்க வை" },
             { "Theme", "தீம்" },
-            { "Mini", "சிறியது" },
             { "Export CSV", "CSV ஏற்றுமதி" },
             { "Copy log", "பதிவை நகலெடு" },
             { "Clear log", "பதிவை அழி" },
@@ -82,6 +82,15 @@ namespace PulsePing
             string value;
             if (table != null && table.TryGetValue(english, out value)) return value;
             return english;
+        }
+
+        /// <summary>English keys that the Sinhala or Tamil table has and the other doesn't (for tests).</summary>
+        public static List<string> MissingKeys()
+        {
+            List<string> missing = new List<string>();
+            foreach (string k in Si.Keys) if (!Ta.ContainsKey(k)) missing.Add("ta: " + k);
+            foreach (string k in Ta.Keys) if (!Si.ContainsKey(k)) missing.Add("si: " + k);
+            return missing;
         }
 
         public static bool IsSupported(string language)

@@ -51,6 +51,7 @@ namespace PulsePing.Tests
             Equal("Start", Strings.T("Start"), "english unchanged");
             Equal(true, Strings.IsSupported("si"), "si supported");
             Equal(false, Strings.IsSupported("fr"), "fr not supported");
+            Equal(0, Strings.MissingKeys().Count, "sinhala and tamil have the same keys: " + string.Join(", ", Strings.MissingKeys().ToArray()));
         }
 
         static void ToHost()

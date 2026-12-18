@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- Sinhala and Tamil UI translations with a Language menu (English fallback for untranslated labels).
+- Sinhala and Tamil UI translations with a **Language** button in the header (English fallback for untranslated labels). Thanks to Umesh Tharuka.
+
+### Fixed
+- Translated captions no longer overlap the dropdowns next to them, and the Activity buttons widen to fit longer words.
 
 ## [1.3.0] - 2026-12-18
 
