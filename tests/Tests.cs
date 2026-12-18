@@ -238,6 +238,11 @@ namespace PulsePing.Tests
             StabilityStats targetGood = StatsCalculator.Compute(new double[] { 35, 36, 35, 37, 36, 35, 36, 35, 36, 35 }, 80);
             string okMsg = StatsCalculator.Diagnose(targetGood, gwGood, true, "Ethernet");
             True(okMsg.IndexOf("stable") >= 0, "stable target & router says stable: " + okMsg);
+
+            True(!StatsCalculator.GatewayUnstable(gwGood), "clean router is not unstable");
+            True(StatsCalculator.GatewayUnstable(gwBad), "spiky router is unstable");
+            StabilityStats gwDown = StatsCalculator.Compute(new double[] { double.NaN, double.NaN, double.NaN, double.NaN, double.NaN }, 25);
+            True(StatsCalculator.GatewayUnstable(gwDown), "unreachable router is unstable");
         }
 
         // ---------- tiny assertion helpers

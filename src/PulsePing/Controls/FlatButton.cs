@@ -26,6 +26,7 @@ namespace PulsePing.Controls
         bool hover, pressed;
         ButtonGlyph glyph;
         ButtonVariant variant = ButtonVariant.Secondary;
+        bool active;
 
         public FlatButton()
         {
@@ -46,6 +47,13 @@ namespace PulsePing.Controls
         {
             get { return variant; }
             set { if (variant != value) { variant = value; Invalidate(); } }
+        }
+
+        /// <summary>Marks a Secondary button as switched on (for example the Mini button while the overlay is open).</summary>
+        public bool Active
+        {
+            get { return active; }
+            set { if (active != value) { active = value; Invalidate(); } }
         }
 
         protected override void OnMouseEnter(System.EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
@@ -116,6 +124,11 @@ namespace PulsePing.Controls
                      : Theme.Panel;
                 border = !Enabled ? Theme.BorderSubtle : (hover ? Theme.BorderHover : Theme.Border);
                 textCol = Enabled ? Theme.Text : Theme.Dim;
+                if (active && Enabled)
+                {
+                    fill = Theme.Mix(fill, Theme.Accent, 0.14f);
+                    border = Theme.Mix(Theme.Border, Theme.Accent, hover ? 0.85f : 0.65f);
+                }
             }
 
             Theme.DrawCard(g, ClientRectangle, outside, fill, border, radius);

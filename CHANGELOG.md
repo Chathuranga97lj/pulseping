@@ -9,6 +9,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Light theme. A new **Theme** button picks System (the default, follows Windows' light/dark app mode, also while PulsePing is running), Light or Dark. The choice applies at once to the main window, Mini View, Regions window, menus and title bar, and is saved as `Theme=` in `settings.ini`. Older settings files without it use System.
 - Choose the network adapter to probe from: a new **Adapter** button in the header lists the connected adapters plus **Automatic** (the default, as before). HTTP, TCP and ICMP probes are sent from that adapter's address, and the router probe pings that adapter's router. Saved as `Adapter=` in `settings.ini`; an adapter that isn't connected falls back to Automatic with one log line. Command-line mode has a matching `--adapter <name or id>` option.
 
+### Changed
+- Mini View: two lines with the live ping and the target's name on top and jitter, loss and router ping below, so nothing is cut off at 125% scaling and up. It shows **Stopped** (with a dimmed trace) when pinging stops instead of the last result, and **Waiting…** until the first probe of a run comes back.
+- Mini View: a close button, Start/Stop pinging in its right-click menu, rounded corners, edge snapping while dragging, and it can no longer be dragged or left off-screen. Opening it no longer takes focus from the app in front.
+- The **Mini** button is highlighted while the Mini View is open, and its tooltip explains how to move, open and close the overlay.
+- The diagnosis line under the controls is colored by its verdict (green, amber or red) and ends in "…" with the full text as a tooltip when it doesn't fit.
+- The activity log says "No activity yet" instead of showing an empty box, and Copy, Export CSV and Clear are greyed out until there's something to copy, export or clear.
+- Activity log: every line has a time, including Started, Stopped and network events, which now show with a colored dot in the normal font so they stand out from probe results. Failed probes get a red-tinted row with a red edge. The router column reads "Router 3.0 ms" (red when the router probe fails) instead of "GW".
+- Status pill: a rounded badge that no longer looks like a button, with a hollow dot when stopped and a glowing one while pinging. It says "Measuring…" until there are enough probes to rate the connection, and hovering it explains the rating (for example "Jitter 16 ms, 1 spike"). The Regions button has a tooltip too.
+- Stats: hovering a stat explains it (what P95, jitter, spikes and loss mean). Stats with no data yet show a quiet dash, Spikes shows how many probes it counts from ("2 of 118"), and a failed last probe reads "Failed" instead of "FAIL".
+- Latency graph: a time axis under the plot shows how far back it goes ("10 min ago" at 5 s, following the interval) up to "now", with the Target / Router legend between them instead of over the lines. The y-axis shows "ms" once instead of on every label, the dashed spike line is labelled with its limit, and the empty graph says "Waiting for the first probe…" once pinging has started.
+- Regions window: the column header (Region / Avg / Jitter / Loss) shows again, all six regions fit without a scroll bar covering the Loss column, rows are numbered with a **Best** tag on the top one, and the selected row is marked. It shows progress while testing, keeps your selection while results come in, explains how regions are ranked, and Enter / Esc monitor or close.
+- The options at the bottom of the window sit in their own card lined up with the rest, grouped as startup (Start with Windows, Start pinging when the app opens) and window (Minimize to tray, Keep PC awake). Each has a tooltip explaining what it does, empty check boxes are easier to see, and options that are on read brighter.
+
 ### Fixed
 - The Regions window's column header (Region, Avg, Jitter, Loss) was never drawn.
 

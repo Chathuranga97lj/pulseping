@@ -25,7 +25,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 - **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
 - **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
 - **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
-- **Always-on-top Mini View**: compact draggable overlay with ping, jitter, loss, router ping, and a live sparkline.
+- **Always-on-top Mini View**: compact draggable overlay with ping, target, jitter, loss, router ping, and a live sparkline.
 - **Activity log** with **Copy**, **Export CSV** and **Clear** buttons. Probes that had to open a new connection (and are therefore slower) are marked, so they aren't mistaken for lag.
 - **Light and dark themes**: follows Windows' light/dark app mode by default, or pick Light or Dark from the **Theme** button. Switches at once, no restart; the title bar, menus, Mini View and graph follow along.
 - **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
@@ -70,7 +70,7 @@ If the result matches the checksum on the release page, your file is exactly the
 - **Verdict pill**: **Stable**, **Spiky** or **Unstable**, a quick answer to "is now a good time to queue?"
 - **Diagnosis line**: says whether trouble is coming from your router/Wi-Fi or from the ISP, using the router probe.
 
-**Mini** opens a small always-on-top overlay you can drag anywhere (it shows over games running in *borderless* or *windowed* mode). **Regions** ranks the Valorant region estimates by latency, jitter and loss.
+**Mini** opens a small always-on-top overlay you can drag anywhere (it shows over games running in *borderless* or *windowed* mode). Double-click it to open the main window, right-click it to start or stop pinging, and close it with its **×** or the **Mini** button. **Regions** ranks the Valorant region estimates by latency, jitter and loss.
 
 ## Build from source
 

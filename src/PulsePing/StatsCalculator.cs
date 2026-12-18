@@ -110,6 +110,12 @@ namespace PulsePing
             return s;
         }
 
+        /// <summary>True when the router probe itself shows loss, jitter or slow replies (so the trouble is local).</summary>
+        public static bool GatewayUnstable(StabilityStats gateway)
+        {
+            return gateway.OkCount == 0 || gateway.LossPercent >= 2.0 || gateway.Jitter >= 8.0 || gateway.P95 >= 25.0;
+        }
+
         public static string Diagnose(StabilityStats target, StabilityStats gateway, bool hasGateway, string connType)
         {
             if (target.TotalCount < 5) return "";
@@ -117,7 +123,7 @@ namespace PulsePing
 
             if (hasGateway && gateway.TotalCount >= 5)
             {
-                if (gateway.OkCount == 0 || gateway.LossPercent >= 2.0 || gateway.Jitter >= 8.0 || gateway.P95 >= 25.0)
+                if (GatewayUnstable(gateway))
                 {
                     string gwDetail = gateway.OkCount == 0
                         ? "router unreachable"
