@@ -89,6 +89,7 @@ namespace PulsePing
         {
             allowVisible = !startHidden;
             settings = AppSettings.Load();
+            Strings.Language = settings.Language;
 
             // Made before the theme is applied: the tray icons keep the dark palette on their dark disc.
             icoIdle = MakePulseIcon(Theme.Dim);
@@ -231,39 +232,48 @@ namespace PulsePing
             btnAdapter = new FlatButton();
             btnAdapter.Font = Theme.SmallFont;
             btnAdapter.Variant = ButtonVariant.Secondary;
-            btnAdapter.Location = new Point(250, 12);
+            btnAdapter.Location = new Point(190, 12);
             btnAdapter.Size = new Size(80, 28);
             btnAdapter.Click += delegate { ShowAdapterMenu(); };
             Controls.Add(btnAdapter);
 
             btnTheme = new FlatButton();
-            btnTheme.Text = "Theme";
+            btnTheme.Text = Strings.T("Theme");
             btnTheme.Font = Theme.SmallFont;
             btnTheme.Variant = ButtonVariant.Secondary;
-            btnTheme.Location = new Point(338, 12);
+            btnTheme.Location = new Point(278, 12);
             btnTheme.Size = new Size(70, 28);
             btnTheme.Click += delegate { ShowThemeMenu(); };
             Controls.Add(btnTheme);
 
             btnMini = new FlatButton();
-            btnMini.Text = "Mini";
+            btnMini.Text = Strings.T("Mini");
             btnMini.Font = Theme.SmallFont;
             btnMini.Variant = ButtonVariant.Secondary;
-            btnMini.Location = new Point(416, 12);
+            btnMini.Location = new Point(356, 12);
             btnMini.Size = new Size(62, 28);
             btnMini.Click += delegate { ToggleMini(); };
             toolTip.SetToolTip(btnMini, "Show or hide the always-on-top Mini View.\nDrag it to move it, double-click it to open this window, right-click it for more.");
             Controls.Add(btnMini);
 
             btnRegions = new FlatButton();
-            btnRegions.Text = "Regions";
+            btnRegions.Text = Strings.T("Regions");
             btnRegions.Font = Theme.SmallFont;
             btnRegions.Variant = ButtonVariant.Secondary;
-            btnRegions.Location = new Point(486, 12);
+            btnRegions.Location = new Point(426, 12);
             btnRegions.Size = new Size(76, 28);
             btnRegions.Click += delegate { OpenRegionCheck(); };
             toolTip.SetToolTip(btnRegions, "Estimate your ping to each Valorant region, then monitor the one you pick.");
             Controls.Add(btnRegions);
+
+            FlatButton btnLanguage = new FlatButton();
+            btnLanguage.Text = Strings.T("Language");
+            btnLanguage.Font = Theme.SmallFont;
+            btnLanguage.Variant = ButtonVariant.Secondary;
+            btnLanguage.Location = new Point(510, 12);
+            btnLanguage.Size = new Size(56, 28);
+            btnLanguage.Click += delegate { ShowLanguageMenu(btnLanguage); };
+            Controls.Add(btnLanguage);
 
             lblStatus = new StatusPill();
             lblStatus.Font = Theme.LabelFont;
@@ -279,7 +289,7 @@ namespace PulsePing
             Controls.Add(controlCard);
 
             // row 1: target preset + the address it probes (editable for custom slots)
-            lblTargetCaption = MakeLabel("Target", 14, 15);
+            lblTargetCaption = MakeLabel(Strings.T("Target"), 14, 15);
             controlCard.Controls.Add(lblTargetCaption);
             DarkComboBox target = new DarkComboBox();
             target.CustomDraw = true;
@@ -308,7 +318,7 @@ namespace PulsePing
             controlCard.Controls.Add(addressCard);
 
             // row 2: interval + mode + start
-            lblIntervalCaption = MakeLabel("Interval", 14, 53);
+            lblIntervalCaption = MakeLabel(Strings.T("Interval"), 14, 53);
             controlCard.Controls.Add(lblIntervalCaption);
             cboInterval = new DarkComboBox();
             cboInterval.Items.AddRange(IntervalNames);
@@ -316,7 +326,7 @@ namespace PulsePing
             cboInterval.Width = 160;
             controlCard.Controls.Add(cboInterval);
 
-            lblModeCaption = MakeLabel("Mode", 248, 53);
+            lblModeCaption = MakeLabel(Strings.T("Mode"), 248, 53);
             controlCard.Controls.Add(lblModeCaption);
             cboMode = new DarkComboBox();
             cboMode.Items.AddRange(new object[] { "HTTP HEAD", "ICMP Ping", "TCP Connect" });
@@ -341,7 +351,7 @@ namespace PulsePing
             lblHint.AutoEllipsis = true;   // a long diagnosis ends in "..." and shows in full as a tooltip
             Controls.Add(lblHint);
 
-            metricStrip = new MetricStrip("Last", "Average", "P95", "Jitter", "Spikes", "Loss");
+            metricStrip = new MetricStrip(Strings.T("Last"), Strings.T("Average"), "P95", "Jitter", "Spikes", Strings.T("Loss"));
             metricStrip.Location = new Point(20, 182);
             metricStrip.Size = new Size(672, 68);
             metricStrip.SetHint(0, "Round-trip time of the most recent probe.");
@@ -359,7 +369,7 @@ namespace PulsePing
             Controls.Add(graph);
 
             chkGateway = new DarkCheckBox();
-            chkGateway.Text = "Router probe";
+            chkGateway.Text = Strings.T("Router probe");
             chkGateway.AutoSize = true;
             chkGateway.Font = Theme.SmallFont;
             chkGateway.ForeColor = Theme.TextSecondary;
@@ -368,21 +378,21 @@ namespace PulsePing
             graph.Controls.Add(chkGateway);
 
             logCard = new Card();
-            logCard.Title = "Activity";
+            logCard.Title = Strings.T("Activity");
             logCard.ShowHeaderDivider = true;
             logCard.Location = new Point(20, 444);
             logCard.Size = new Size(672, 140);
 
-            btnCopyLog = MakeHeaderGhostButton("Copy", 494);
+            btnCopyLog = MakeHeaderGhostButton(Strings.T("Copy"), 494);
             btnCopyLog.Click += delegate { CopyLog(); };
             logCard.Controls.Add(btnCopyLog);
 
-            btnExportCsv = MakeHeaderGhostButton("Export CSV", 546);
+            btnExportCsv = MakeHeaderGhostButton(Strings.T("Export CSV"), 546);
             btnExportCsv.Width = 76;
             btnExportCsv.Click += delegate { ExportCsv(); };
             logCard.Controls.Add(btnExportCsv);
 
-            btnClearLog = MakeHeaderGhostButton("Clear", 626);
+            btnClearLog = MakeHeaderGhostButton(Strings.T("Clear"), 626);
             btnClearLog.Click += delegate { ClearLog(); };
             logCard.Controls.Add(btnClearLog);
 
@@ -401,9 +411,9 @@ namespace PulsePing
             ContextMenuStrip logMenu = new ContextMenuStrip();
             Theme.StyleMenu(logMenu);
             logMenu.ShowImageMargin = false;
-            ToolStripItem miCopyLog = logMenu.Items.Add("Copy log", null, delegate { CopyLog(); });
+            ToolStripItem miCopyLog = logMenu.Items.Add(Strings.T("Copy log"), null, delegate { CopyLog(); });
             ToolStripItem miExportCsv = logMenu.Items.Add("Export CSV...", null, delegate { ExportCsv(); });
-            ToolStripItem miClearLog = logMenu.Items.Add("Clear log", null, delegate { ClearLog(); });
+            ToolStripItem miClearLog = logMenu.Items.Add(Strings.T("Clear log"), null, delegate { ClearLog(); });
             logMenu.Opening += delegate
             {
                 miCopyLog.Enabled = miClearLog.Enabled = lstLog.Items.Count > 0;
@@ -421,7 +431,7 @@ namespace PulsePing
             lblLogEmpty.TextAlign = ContentAlignment.MiddleCenter;
             lblLogEmpty.BackColor = Theme.Panel;
             lblLogEmpty.ForeColor = Theme.Dim;
-            lblLogEmpty.Text = "No activity yet. Probe results and events will appear here.";
+            lblLogEmpty.Text = Strings.T("No activity yet. Probe results and events will appear here.");
             lblLogEmpty.ContextMenuStrip = logMenu;
             logCard.Controls.Add(lblLogEmpty);
             Controls.Add(logCard);
@@ -669,6 +679,29 @@ namespace PulsePing
             for (int i = 0; i < themeMenu.Items.Count; i++)
                 ((ToolStripMenuItem)themeMenu.Items[i]).Checked = i == settings.ThemeMode;
             themeMenu.Show(btnTheme, new Point(0, btnTheme.Height));
+        }
+
+        void ShowLanguageMenu(Control anchor)
+        {
+            ContextMenuStrip menu = new ContextMenuStrip();
+            string[] codes = { Strings.English, Strings.Sinhala, Strings.Tamil };
+            string[] names = { "English", "\u0dc3\u0dd2\u0d82\u0dc4\u0dbd", "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd" };
+            for (int i = 0; i < codes.Length; i++)
+            {
+                ToolStripMenuItem mi = new ToolStripMenuItem(names[i]);
+                mi.Tag = codes[i];
+                mi.Checked = settings.Language == codes[i];
+                mi.Click += delegate (object sender, EventArgs e)
+                {
+                    settings.Language = (string)((ToolStripMenuItem)sender).Tag;
+                    settings.Save();
+                    MessageBox.Show("Restart PulsePing to apply the language.",
+                        "PulsePing", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                };
+                menu.Items.Add(mi);
+            }
+            Theme.StyleMenu(menu);
+            menu.Show(anchor, new Point(0, anchor.Height));
         }
 
         void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -1172,10 +1205,10 @@ namespace PulsePing
 
         void UpdateRunningUi()
         {
-            btnStart.Text = running ? "Stop" : "Start";
+            btnStart.Text = Strings.T(running ? "Stop" : "Start");
             btnStart.Glyph = running ? ButtonGlyph.Stop : ButtonGlyph.Play;
             btnStart.Variant = running ? ButtonVariant.Danger : ButtonVariant.Primary;
-            miToggle.Text = running ? "Stop" : "Start";
+            miToggle.Text = Strings.T(running ? "Stop" : "Start");
             string empty = running ? "Waiting for the first probe\u2026" : "Press Start to begin monitoring";
             if (graph.EmptyText != empty) { graph.EmptyText = empty; graph.Invalidate(); }
             if (!running) SetStatus("Stopped", Theme.Dim, "Not pinging. Press Start to begin.");

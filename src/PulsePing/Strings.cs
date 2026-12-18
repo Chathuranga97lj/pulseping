@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+
+namespace PulsePing
+{
+    /// <summary>
+    /// UI strings for English, Sinhala and Tamil. Keys are the English text, so a
+    /// missing translation falls back to English instead of showing a blank label.
+    /// </summary>
+    static class Strings
+    {
+        public const string English = "en";
+        public const string Sinhala = "si";
+        public const string Tamil = "ta";
+
+        public static string Language = English;
+
+        static readonly Dictionary<string, string> Si = new Dictionary<string, string>
+        {
+            { "Start", "ආරම්භ කරන්න" },
+            { "Stop", "නවත්වන්න" },
+            { "Stopped", "නවත්වා ඇත" },
+            { "Target", "ඉලක්කය" },
+            { "Interval", "අන්තරය" },
+            { "Mode", "ක්‍රමය" },
+            { "Router probe", "රවුටර් පරීක්ෂාව" },
+            { "Activity", "ක්‍රියාකාරකම්" },
+            { "Copy", "පිටපත් කරන්න" },
+            { "Clear", "මකන්න" },
+            { "Regions", "කලාප" },
+            { "Exit", "ඉවත් වන්න" },
+            { "Open PulsePing", "PulsePing විවෘත කරන්න" },
+            { "Minimize to tray on close", "වසන විට tray එකට කුඩා කරන්න" },
+            { "Start with Windows (runs in tray)", "Windows සමඟ ආරම්භ කරන්න (tray එකේ ධාවනය වේ)" },
+            { "Start pinging when the app opens", "යෙදුම විවෘත වූ විට ping කිරීම ආරම්භ කරන්න" },
+            { "Keep PC awake while running", "ධාවනය වන විට පරිගණකය අවදියෙන් තබන්න" },
+        };
+
+        static readonly Dictionary<string, string> Ta = new Dictionary<string, string>
+        {
+            { "Start", "தொடங்கு" },
+            { "Stop", "நிறுத்து" },
+            { "Stopped", "நிறுத்தப்பட்டது" },
+            { "Target", "இலக்கு" },
+            { "Interval", "இடைவெளி" },
+            { "Mode", "முறை" },
+            { "Router probe", "ரவுட்டர் சோதனை" },
+            { "Activity", "செயல்பாடு" },
+            { "Copy", "நகலெடு" },
+            { "Clear", "அழி" },
+            { "Regions", "பிராந்தியங்கள்" },
+            { "Exit", "வெளியேறு" },
+            { "Open PulsePing", "PulsePing ஐத் திற" },
+            { "Minimize to tray on close", "மூடும்போது tray க்கு சிறிதாக்கு" },
+            { "Start with Windows (runs in tray)", "Windows உடன் தொடங்கு (tray இல் இயங்கும்)" },
+            { "Start pinging when the app opens", "செயலி திறக்கும்போது ping செய்யத் தொடங்கு" },
+            { "Keep PC awake while running", "இயங்கும்போது கணினியை விழித்திருக்க வை" },
+        };
+
+        public static string T(string english)
+        {
+            Dictionary<string, string> table = Language == Sinhala ? Si : Language == Tamil ? Ta : null;
+            string value;
+            if (table != null && table.TryGetValue(english, out value)) return value;
+            return english;
+        }
+
+        public static bool IsSupported(string language)
+        {
+            return language == English || language == Sinhala || language == Tamil;
+        }
+    }
+}
