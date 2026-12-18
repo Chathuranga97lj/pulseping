@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Light theme. A new **Theme** button picks System (the default, follows Windows' light/dark app mode, also while PulsePing is running), Light or Dark. The choice applies at once to the main window, Mini View, Regions window, menus and title bar, and is saved as `Theme=` in `settings.ini`. Older settings files without it use System.
+- Choose the network adapter to probe from: a new **Adapter** button in the header lists the connected adapters plus **Automatic** (the default, as before). HTTP, TCP and ICMP probes are sent from that adapter's address, and the router probe pings that adapter's router. Saved as `Adapter=` in `settings.ini`; an adapter that isn't connected falls back to Automatic with one log line. Command-line mode has a matching `--adapter <name or id>` option.
 
 ### Fixed
 - The Regions window's column header (Region, Avg, Jitter, Loss) was never drawn.
