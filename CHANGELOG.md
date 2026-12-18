@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Sinhala and Tamil UI translations with a **Language** button in the header (English fallback for untranslated labels). Thanks to Umesh Tharuka.
+- One-click switch for Wi-Fi power saving: the **Adapter** menu shows whether it's on and has **Turn off Wi-Fi power saving**, which sets the power plan's Wireless Adapter *Power Saving Mode* to Maximum Performance (plugged in and on battery) and unticks Device Manager's *Allow the computer to turn off this device to save power* for the Wi-Fi adapter. The Device Manager part needs admin rights, so Windows asks once (UAC); saying No leaves it as it was. **Restore Wi-Fi power saving** puts back the earlier values, saved as `WifiPowerBackup=` in `settings.ini`. The items don't appear on PCs without Wi-Fi.
 
 ### Fixed
 - Translated captions no longer overlap the dropdowns next to them, and the Activity buttons widen to fit longer words.

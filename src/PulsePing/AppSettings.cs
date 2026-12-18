@@ -20,6 +20,7 @@ namespace PulsePing
         public string Adapter = "";     // network adapter Id to probe from; empty = Automatic
         public int ThemeMode = ThemeSystem;
         public string Language = Strings.English;   // en, si or ta
+        public string WifiPowerBackup = "";   // what Restore puts back, see WifiPower.cs
 
         public const int ThemeSystem = 0, ThemeLight = 1, ThemeDark = 2;
         public static readonly string[] ThemeNames = { "System", "Light", "Dark" };
@@ -95,6 +96,7 @@ namespace PulsePing
                         case "Theme": s.ThemeMode = ParseTheme(v); break;
                         case "Adapter": s.Adapter = v; break;
                         case "Language": if (Strings.IsSupported(v)) s.Language = v; break;
+                        case "WifiPowerBackup": s.WifiPowerBackup = v; break;
                     }
                 }
 
@@ -141,7 +143,8 @@ namespace PulsePing
                     "SpikeThresholdMs=" + SpikeThresholdMs,
                     "Theme=" + ThemeNames[ThemeMode],
                     "Language=" + Language,
-                    "Adapter=" + Adapter
+                    "Adapter=" + Adapter,
+                    "WifiPowerBackup=" + WifiPowerBackup
                 });
                 if (File.Exists(FilePath))
                 {
