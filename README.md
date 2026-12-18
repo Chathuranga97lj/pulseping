@@ -8,6 +8,8 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 
 ![PulsePing screenshot](docs/screenshot.png)
 
+**User guide:** [English](docs/USER_GUIDE.md) · [සිංහල (Sinhala)](docs/USER_GUIDE.si.md): every feature, recommended settings, and answers to common questions.
+
 ## Features
 
 - **Three probe modes**
