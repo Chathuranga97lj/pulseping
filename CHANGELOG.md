@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- One-click switch for Wi-Fi power saving: the **Adapter** menu shows whether it's on and has **Turn off Wi-Fi power saving**, which sets the power plan's Wireless Adapter *Power Saving Mode* to Maximum Performance (plugged in and on battery) and unticks Device Manager's *Allow the computer to turn off this device to save power* for the Wi-Fi adapter. The Device Manager part needs admin rights, so Windows asks once (UAC); saying No leaves it as it was. **Restore Wi-Fi power saving** puts back the earlier values, saved as `WifiPowerBackup=` in `settings.ini`. The items don't appear on PCs without Wi-Fi.
+
 ## [1.3.0] - 2026-12-18
 
 The light theme, the network adapter picker and the UI polish in this release were built by Pulitha Mohotti. Thank you!

@@ -21,6 +21,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
   - **Custom URL 1-3**: save your own URLs, IPs or game servers.
 - **Router vs. ISP diagnosis**: pings your router alongside the target and graphs both, so you can tell Wi-Fi/router spikes apart from ISP problems. The router is detected again automatically when you switch networks.
 - **Choose the network adapter**: the **Adapter** button in the header sends every probe (and the router probe) through one adapter, for example Wi-Fi while Ethernet or a VPN is also connected. It lists the adapters that are connected and have an address, plus **Automatic** (the default: Windows picks, as before). HTTP, TCP and ICMP probes all go out from that adapter's IPv4 or IPv6 address, and the router probe uses that adapter's router. If the chosen adapter is unplugged, PulsePing says so once in the log, uses Automatic meanwhile, and goes back to it when it reconnects.
+- **One-click Wi-Fi power saving off**: the **Adapter** menu shows whether Wi-Fi power saving is on and has **Turn off Wi-Fi power saving** and **Restore Wi-Fi power saving**. See the [Wi-Fi tip](#how-it-works) below.
 - **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
 - **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
 - **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
@@ -155,10 +156,14 @@ Steady traffic helps in a few ways:
 - **USB 4G/5G modems and phone hotspots:** stops the radio from dropping into its idle state.
 - **Routers and firewalls:** keeps NAT entries from timing out.
 
-**Tip:** for the best results on Wi-Fi, also turn off the adapter's power saving:
+**Tip:** for the best results on Wi-Fi, also turn off the adapter's power saving. Open the **Adapter** menu and click **Turn off Wi-Fi power saving**. It changes two settings:
 
-- **Device Manager:** go to *Network adapters*, open your Wi-Fi adapter's *Properties*, then *Power Management*, and untick *Allow the computer to turn off this device to save power*.
-- **Power Options:** open *Change advanced power settings*, go to *Wireless Adapter Settings*, and set *Power Saving Mode* to *Maximum Performance*.
+- **Power Options:** *Wireless Adapter Settings* > *Power Saving Mode* is set to *Maximum Performance* in the active power plan, both plugged in and on battery. This needs no admin rights.
+- **Device Manager:** *Allow the computer to turn off this device to save power* (on the Wi-Fi adapter's *Power Management* tab) is unticked. This needs admin rights, so Windows asks once (a UAC prompt) and PulsePing makes just this change as administrator. If you say No, only the power plan is changed.
+
+The top line of that part of the menu shows what is still on, for example *Wi-Fi power saving: on (adapter)*. **Restore Wi-Fi power saving** puts back the values from before PulsePing changed them (they're kept as `WifiPowerBackup` in `settings.ini`), and leaves alone anything you had already turned off yourself. On a PC without Wi-Fi these items don't appear.
+
+You can also change both by hand: in Device Manager, open your Wi-Fi adapter's *Properties*, then *Power Management*; in Power Options, open *Change advanced power settings*, then *Wireless Adapter Settings*.
 
 ## Settings
 
@@ -167,6 +172,7 @@ Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. You can 
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `Adapter` | Network adapter to probe from (set with the **Adapter** button). Empty means Automatic. It holds the adapter's Id; a name such as `Wi-Fi` also works. An adapter that isn't connected falls back to Automatic | empty |
+| `WifiPowerBackup` | What **Restore Wi-Fi power saving** puts back, written by **Turn off Wi-Fi power saving**: the power plan's GUID, its two Power Saving Mode values before the change, and the Wi-Fi adapters whose Device Manager box PulsePing unticked. Empty means nothing to restore. Don't edit it by hand | empty |
 | `SpikeThresholdMs` | Latency (20-2000 ms) above which a probe counts as a spike | `80` |
 | `MonitorGateway` | `1` to ping the router alongside the target, `0` to turn it off | `1` |
 
@@ -186,6 +192,7 @@ src/PulsePing/
   StatsCalculator.cs           P95, spikes, jitter, loss, verdict and router-vs-ISP diagnosis
   Prober.cs                    HTTP HEAD / ICMP / TCP connect probe and timing
   NetAdapter.cs                Network adapters to probe from (Adapter setting, --adapter)
+  WifiPower.cs                 Turn off / restore Wi-Fi power saving (power plan and Device Manager)
   AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
   StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
   ErrorReporter.cs             Writes unexpected errors to %APPDATA%\PulsePing\error.log
@@ -196,7 +203,7 @@ src/PulsePing/
                                StatusPill, FlatButton, DarkComboBox, DarkCheckBox, DarkMenuRenderer
   Properties/AssemblyInfo.cs   Version number
   Resources/app.ico            App icon
-  app.manifest                 DPI awareness, no admin rights needed
+  app.manifest                 DPI awareness, runs without admin rights
   PulsePing.csproj             For Visual Studio / dotnet build
 tests/Tests.cs                 Automated tests (no test framework needed)
 SECURITY.md                    How to report a security problem, and what the app does
@@ -223,20 +230,20 @@ Ideas for future versions. Contributions are welcome.
 - [x] Command-line mode for scripts
 - [x] Light theme (follows Windows, or pick Light / Dark)
 - [x] Choose which network adapter or interface to probe from
+- [x] One-click toggle for Wi-Fi adapter power saving
 
 **Planned**
 
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [ ] One-click toggle for Wi-Fi adapter power saving
 - [ ] Translations (Sinhala, Tamil, ...)
 - [ ] Installer / winget package and code-signed releases
 
 ## FAQ
 
 **Can PulsePing get me banned in online games?**
-Very unlikely. Anti-cheat systems (Vanguard, BattlEye, Easy Anti-Cheat and others) look for programs that read or change a game's memory, inject code, install drivers or tamper with game traffic. PulsePing does none of these. It never touches the game, needs no admin rights, and only sends its own small requests, like a browser tab in the background. The code is open, so you can check this yourself.
+Very unlikely. Anti-cheat systems (Vanguard, BattlEye, Easy Anti-Cheat and others) look for programs that read or change a game's memory, inject code, install drivers or tamper with game traffic. PulsePing does none of these. It never touches the game, runs without admin rights, and only sends its own small requests, like a browser tab in the background. The code is open, so you can check this yourself.
 
 **Are the Valorant region numbers my real in-game ping?**
 No, they're estimates. They ping Amazon (AWS) data centres in the cities where Valorant has servers. Riot routes game traffic over its own network, so your in-game ping can be different. They're still useful for comparing regions and spotting a bad connection before you queue.
@@ -269,7 +276,7 @@ Thank you to everyone who reported bugs and suggested ideas!
 
 ## Security
 
-PulsePing needs no admin rights, never disables HTTPS certificate checks, and lets Windows choose the TLS version. Its release build runs with read-only permissions, uses GitHub Actions pinned to exact versions, and publishes a SHA-256 checksum with each release. To report a security problem, see [SECURITY.md](SECURITY.md).
+PulsePing runs without admin rights (only **Turn off** / **Restore Wi-Fi power saving** asks for them, for the Device Manager setting), never disables HTTPS certificate checks, and lets Windows choose the TLS version. Its release build runs with read-only permissions, uses GitHub Actions pinned to exact versions, and publishes a SHA-256 checksum with each release. To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

@@ -19,6 +19,7 @@ namespace PulsePing
         public int SpikeThresholdMs = 80;
         public string Adapter = "";     // network adapter Id to probe from; empty = Automatic
         public int ThemeMode = ThemeSystem;
+        public string WifiPowerBackup = "";   // what Restore puts back, see WifiPower.cs
 
         public const int ThemeSystem = 0, ThemeLight = 1, ThemeDark = 2;
         public static readonly string[] ThemeNames = { "System", "Light", "Dark" };
@@ -93,6 +94,7 @@ namespace PulsePing
                         case "SpikeThresholdMs": if (int.TryParse(v, out n) && n >= 20 && n <= 2000) s.SpikeThresholdMs = n; break;
                         case "Theme": s.ThemeMode = ParseTheme(v); break;
                         case "Adapter": s.Adapter = v; break;
+                        case "WifiPowerBackup": s.WifiPowerBackup = v; break;
                     }
                 }
 
@@ -138,7 +140,8 @@ namespace PulsePing
                     "MonitorGateway=" + (MonitorGateway ? "1" : "0"),
                     "SpikeThresholdMs=" + SpikeThresholdMs,
                     "Theme=" + ThemeNames[ThemeMode],
-                    "Adapter=" + Adapter
+                    "Adapter=" + Adapter,
+                    "WifiPowerBackup=" + WifiPowerBackup
                 });
                 if (File.Exists(FilePath))
                 {

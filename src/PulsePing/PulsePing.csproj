@@ -21,6 +21,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Reference Include="System.Management" />
     <!-- Lets the project build without the .NET Framework 4.8 Developer Pack installed. -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>

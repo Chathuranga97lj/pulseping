@@ -16,7 +16,8 @@ So you know what to expect from the app:
 - **Network:** it sends only the probes you choose (HTTP HEAD, ICMP ping or a TCP connection that closes straight away) to your selected target, plus a ping to your own router. It sends no data, analytics or update checks.
 - **Files:** it writes only `%APPDATA%\PulsePing\settings.ini`, `%APPDATA%\PulsePing\error.log` (if an error happens), and CSV files you export yourself.
 - **Registry:** it writes only the current user's "Run at startup" entry, and only when you turn on **Start with Windows**.
-- **Permissions:** it never asks for admin rights.
+- **Power settings:** only when you click **Turn off** or **Restore Wi-Fi power saving** in the **Adapter** menu, it changes the power plan's Wi-Fi *Power Saving Mode* and the Wi-Fi adapter's *Allow the computer to turn off this device to save power* box.
+- **Permissions:** it runs without admin rights. The only time it asks for them is for that Device Manager box: Windows shows a UAC prompt, and PulsePing starts itself as administrator just to change that one setting, then exits.
 - **HTTPS:** certificate checks are never turned off, and Windows chooses the TLS version.
 - **Proxies:** if a proxy configured in Windows asks for sign-in, PulsePing answers with the current Windows account, like a browser does.
 

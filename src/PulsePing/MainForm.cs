@@ -985,6 +985,7 @@ namespace PulsePing
                 gone.Enabled = false;
                 adapterMenu.Items.Add(gone);
             }
+            WifiPower.AddMenuItems(adapterMenu.Items, settings.WifiPowerBackup, ChangeWifiPower);
             Theme.StyleMenu(adapterMenu);
             adapterMenu.Show(btnAdapter, new Point(0, btnAdapter.Height));
         }
@@ -996,6 +997,23 @@ namespace PulsePing
             mi.Click += delegate { SelectAdapter(id); };
             adapterMenu.Items.Add(mi);
             return mi;
+        }
+
+        /// <summary>Turns Wi-Fi power saving off, or restores it, on a worker thread: it can wait for a UAC prompt.</summary>
+        void ChangeWifiPower(bool restore)
+        {
+            WifiPowerBackup b = WifiPowerBackup.Parse(settings.WifiPowerBackup);
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool ok;
+                string msg = WifiPower.Change(restore, b, out ok);
+                ui.Post(delegate
+                {
+                    settings.WifiPowerBackup = b.ToString();
+                    settings.Save();
+                    if (!exiting) Log(msg, ok ? Theme.Dim : Theme.Warn);
+                }, null);
+            });
         }
 
         void SelectAdapter(string id)

@@ -22,7 +22,7 @@ echo Building dist\PulsePing.exe ...
   /out:dist\PulsePing.exe ^
   /win32icon:src\PulsePing\Resources\app.ico ^
   /win32manifest:src\PulsePing\app.manifest ^
-  /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
+  /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll ^
   /recurse:src\PulsePing\*.cs
 if errorlevel 1 (
   echo.

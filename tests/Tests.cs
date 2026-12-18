@@ -1,5 +1,6 @@
 // Automated tests for the parts of PulsePing that don't need a window or a network:
-// address parsing, HTTP status rules, startup-command parsing, presets, settings (theme too) and command-line mode.
+// address parsing, HTTP status rules, startup-command parsing, presets, settings (theme too), command-line mode
+// and the Wi-Fi power saving backup and hidden switch.
 //
 // Run them with test.bat (no test framework or NuGet packages needed). The process exits
 // with code 1 if any check fails, which also fails the GitHub Actions build.
@@ -33,6 +34,8 @@ namespace PulsePing.Tests
             CommandLineSummary();
             AdapterSetting();
             AdapterMatch();
+            WifiPowerBackupSetting();
+            WifiPowerSwitch();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
@@ -405,6 +408,90 @@ namespace PulsePing.Tests
             a.Name = name;
             a.Description = description;
             return a;
+        }
+
+        const string WifiId = @"PCI\VEN_8086&DEV_02F0&SUBSYS_00308086&REV_00\3&11583659&1&A3";
+        const string UsbWifiId = @"USB\VID_2357&PID_010C\00E04C0001";
+
+        static void WifiPowerBackupSetting()
+        {
+            True(WifiPowerBackup.Parse(null).IsEmpty, "no backup is empty");
+            True(WifiPowerBackup.Parse("").IsEmpty, "empty backup");
+            Equal("", new WifiPowerBackup().ToString(), "empty backup saves as an empty value");
+
+            WifiPowerBackup b = new WifiPowerBackup();
+            b.Scheme = "381b4222-f694-41f0-9685-ff5bb260df2e";
+            b.Ac = 3;
+            b.Dc = 2;
+            b.Devices.Add(WifiId);
+            b.Devices.Add(UsbWifiId);
+            string saved = b.ToString();
+            Equal("381b4222-f694-41f0-9685-ff5bb260df2e;3;2;" + WifiId + "|" + UsbWifiId, saved, "backup format");
+
+            // through settings.ini and back
+            AppSettings s = AppSettings.Parse(new string[] { "Mode=1", "WifiPowerBackup=" + saved, "Theme=Dark" });
+            Equal(saved, s.WifiPowerBackup, "WifiPowerBackup is read from settings.ini");
+            Equal(1, s.Mode, "other keys still read next to WifiPowerBackup");
+            Equal("", AppSettings.Parse(new string[] { "Mode=1" }).WifiPowerBackup, "no WifiPowerBackup key means nothing to restore");
+            WifiPowerBackup r = WifiPowerBackup.Parse(s.WifiPowerBackup);
+            Equal(b.Scheme, r.Scheme, "plan GUID round-trips");
+            Equal(3, r.Ac, "AC value round-trips");
+            Equal(2, r.Dc, "DC value round-trips");
+            Equal(2, r.Devices.Count, "both devices round-trip");
+            Equal(UsbWifiId, r.Devices.Count > 1 ? r.Devices[1] : null, "device ID round-trips");
+
+            r = WifiPowerBackup.Parse(";-1;-1;" + WifiId);
+            Equal("", r.Scheme, "adapter only: plan not changed");
+            Equal(-1, r.Ac, "adapter only: no AC value");
+            Equal(1, r.Devices.Count, "adapter only: device kept");
+            True(!r.IsEmpty, "adapter only is something to restore");
+
+            r = WifiPowerBackup.Parse("381B4222-F694-41F0-9685-FF5BB260DF2E;0;1;");
+            True(r.Scheme.Length > 0 && r.Ac == 0 && r.Dc == 1 && r.Devices.Count == 0, "plan only");
+            Equal(b.Scheme, r.Scheme, "plan GUID is normalized");
+
+            True(WifiPowerBackup.Parse("381b4222-f694-41f0-9685-ff5bb260df2e;4;0;").IsEmpty, "index above 3 is ignored");
+            True(WifiPowerBackup.Parse("not-a-guid;1;1;").IsEmpty, "bad plan GUID is ignored");
+            True(WifiPowerBackup.Parse("381b4222-f694-41f0-9685-ff5bb260df2e;1;1").IsEmpty, "missing field is ignored");
+            Equal(2, WifiPowerBackup.Parse(";;;" + WifiId + "|nonsense||" + UsbWifiId + "|" + WifiId).Devices.Count,
+                "bad, empty and duplicate device IDs are dropped");
+        }
+
+        static void WifiPowerSwitch()
+        {
+            True(WifiPower.IsHelperCall(new[] { "--wifi-power", "off", WifiId }), "--wifi-power is the elevated run");
+            True(WifiPower.IsHelperCall(new[] { "--WIFI-POWER" }), "switch ignores case");
+            True(!WifiPower.IsHelperCall(new string[0]), "no arguments opens the window");
+            True(!WifiPower.IsHelperCall(new[] { "--minimized" }), "--minimized is not the elevated run");
+            True(!WifiPower.IsHelperCall(new[] { "--probe", "--wifi-power" }), "switch must come first");
+            True(!CommandLine.IsCommandLine(new[] { "--wifi-power", "off", WifiId }), "--wifi-power is not command-line mode");
+
+            bool enable;
+            string error;
+            List<string> ids = WifiPower.ParseHelperArgs(new[] { "--wifi-power", "OFF", WifiId, UsbWifiId, WifiId }, out enable, out error);
+            True(ids != null && error == null, "off with two devices parses");
+            True(!enable, "off unticks the box");
+            Equal(2, ids == null ? 0 : ids.Count, "duplicate device is dropped");
+            ids = WifiPower.ParseHelperArgs(new[] { "--wifi-power", "on", WifiId }, out enable, out error);
+            True(ids != null && enable, "on ticks the box");
+
+            foreach (string[] bad in new string[][]
+            {
+                new[] { "--wifi-power" },
+                new[] { "--wifi-power", "off" },
+                new[] { "--wifi-power", "toggle", WifiId },
+                new[] { "--wifi-power", "off", "Wi-Fi" },
+                new[] { "--wifi-power", "off", WifiId + "\\" },
+                new[] { "--wifi-power", "off", WifiId + (char)34 + " evil" },
+                new[] { "--probe", "off", WifiId }
+            })
+            {
+                ids = WifiPower.ParseHelperArgs(bad, out enable, out error);
+                True(ids == null && !string.IsNullOrEmpty(error), "rejected: " + string.Join(" ", bad));
+            }
+            True(WifiPower.IsDeviceId(WifiId), "PCI device ID");
+            True(!WifiPower.IsDeviceId("a|b\\c"), "| would break the backup");
+            True(!WifiPower.IsDeviceId("a;b\\c"), "; would break the backup");
         }
 
         static string Name(NetAdapter a)
