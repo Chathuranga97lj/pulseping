@@ -19,6 +19,7 @@ namespace PulsePing
         public int Count = 4;
         public int IntervalMs = 1000;
         public int TimeoutMs = 3000;
+        public string Adapter;          // name or Id; null = Automatic
         public bool Help;
     }
 
@@ -30,11 +31,11 @@ namespace PulsePing
         static readonly string[] ModeNames = { "http", "icmp", "tcp" };
 
         // Options that take a value.
-        static readonly string[] Options = { "--probe", "--mode", "--count", "--interval", "--timeout" };
+        static readonly string[] Options = { "--probe", "--mode", "--count", "--interval", "--timeout", "--adapter" };
 
         public const string Usage =
             "Usage: PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N]\r\n" +
-            "                     [--interval ms] [--timeout ms]\r\n" +
+            "                     [--interval ms] [--timeout ms] [--adapter name]\r\n" +
             "\r\n" +
             "  --probe <target>  URL, host name or IP address to probe\r\n" +
             "  --mode <name>     http (HTTP HEAD, default), icmp (ping) or tcp (TCP connect\r\n" +
@@ -42,6 +43,7 @@ namespace PulsePing
             "  --count N         number of probes, 1-10000 (default 4)\r\n" +
             "  --interval ms     time between probes, 100-3600000 (default 1000)\r\n" +
             "  --timeout ms      time to wait for each probe, 500-30000 (default 3000)\r\n" +
+            "  --adapter name    send from this network adapter (name like Wi-Fi, or its Id)\r\n" +
             "  --help, /?        show this help\r\n" +
             "\r\n" +
             "Exit code: 0 = all probes succeeded, 1 = a probe failed, 2 = bad arguments.\r\n";
@@ -93,6 +95,7 @@ namespace PulsePing
                 }
                 string v = args[++i];
                 if (name == "--probe") o.Target = v.Trim();
+                else if (name == "--adapter") o.Adapter = v.Trim();
                 else if (name == "--mode")
                 {
                     o.Mode = ModeFromName(v);
@@ -147,7 +150,22 @@ namespace PulsePing
                     return ExitOk;
                 }
 
-                Console.WriteLine("Probing " + o.Target + " (" + ModeNames[o.Mode] + "), " + o.Count +
+                string via = "";
+                if (!string.IsNullOrEmpty(o.Adapter))
+                {
+                    List<NetAdapter> all = NetAdapter.List();
+                    Prober.Adapter = NetAdapter.Match(all, o.Adapter);
+                    if (Prober.Adapter == null)
+                    {
+                        List<string> names = new List<string>();
+                        foreach (NetAdapter a in all) names.Add(a.Name);
+                        Console.Error.WriteLine("PulsePing: no connected adapter matches '" + o.Adapter + "'. Connected: " +
+                            (names.Count > 0 ? string.Join(", ", names) : "none") + ".");
+                        return ExitBadArgs;
+                    }
+                    via = " via " + Prober.Adapter;
+                }
+                Console.WriteLine("Probing " + o.Target + " (" + ModeNames[o.Mode] + ")" + via + ", " + o.Count +
                     (o.Count == 1 ? " probe" : " probes") + ":");
                 List<ProbeResult> results = new List<ProbeResult>();
                 for (int i = 0; i < o.Count; i++)

@@ -69,7 +69,7 @@ namespace PulsePing
         int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP, 2 = TCP)
         int runId;                    // bumped on every start so late results from a previous run are ignored
         int busyRun;                  // run id of the probe in flight, 0 if none
-        FlatButton btnStart, btnRegions, btnMini, btnTheme, btnCopyLog, btnExportCsv, btnClearLog;
+        FlatButton btnStart, btnRegions, btnMini, btnTheme, btnAdapter, btnCopyLog, btnExportCsv, btnClearLog;
         Label lblStatus, lblHint, lblTitle, lblVersion;
         MetricStrip metricStrip;
         LatencyGraph graph;
@@ -78,7 +78,9 @@ namespace PulsePing
         MiniForm miniForm;
         NotifyIcon tray;
         ToolStripMenuItem miToggle, miTargets;
-        ContextMenuStrip trayMenu, themeMenu;
+        ContextMenuStrip trayMenu, themeMenu, adapterMenu;
+        List<NetAdapter> adapters = new List<NetAdapter>();   // adapters that are up, refreshed on network changes
+        bool adapterMissing;          // the saved adapter isn't connected, so Automatic is used
         Icon icoIdle, icoOk, icoBad, appIcon;
 
         public MainForm(bool startHidden)
@@ -102,6 +104,8 @@ namespace PulsePing
             timer.Tick += delegate { Probe(); };
 
             LoadSettingsIntoUi();
+            adapters = NetAdapter.List();
+            ApplyAdapter();
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
@@ -221,6 +225,14 @@ namespace PulsePing
             lblVersion.AutoSize = true;
             lblVersion.Location = new Point(140, 20);
             Controls.Add(lblVersion);
+
+            btnAdapter = new FlatButton();
+            btnAdapter.Font = Theme.SmallFont;
+            btnAdapter.Variant = ButtonVariant.Secondary;
+            btnAdapter.Location = new Point(250, 12);
+            btnAdapter.Size = new Size(80, 28);
+            btnAdapter.Click += delegate { ShowAdapterMenu(); };
+            Controls.Add(btnAdapter);
 
             btnTheme = new FlatButton();
             btnTheme.Text = "Theme";
@@ -417,7 +429,7 @@ namespace PulsePing
                 settings.Save();
                 if (running)
                 {
-                    activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
+                    RefreshNetworkInfo();
                     gwWindow.Clear();
                 }
             };
@@ -872,17 +884,91 @@ namespace PulsePing
         /// <summary>Looks up the router and connection type again (at start and after network changes).</summary>
         void RefreshNetworkInfo()
         {
-            activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
-            activeConnType = Prober.DetectConnectionType();
+            NetAdapter a = Prober.Adapter;
+            if (a == null)
+            {
+                activeGatewayIp = settings.MonitorGateway ? Prober.DetectDefaultGateway() : null;
+                activeConnType = Prober.DetectConnectionType();
+            }
+            else
+            {
+                activeGatewayIp = settings.MonitorGateway && a.Gateway != null ? a.Gateway.ToString() : null;
+                activeConnType = a.Kind;
+            }
             gatewayFails = 0;
+        }
+
+        // ---------- network adapter
+
+        /// <summary>
+        /// Points the probes at the adapter in settings. One that isn't connected (or unknown) falls back
+        /// to Automatic with one log line, and is used again once it's back.
+        /// </summary>
+        void ApplyAdapter()
+        {
+            NetAdapter a = NetAdapter.Match(adapters, settings.Adapter);
+            bool missing = settings.Adapter.Length > 0 && a == null;
+            if (missing && !adapterMissing)
+                Log(DateTime.Now.ToString("HH:mm:ss") + "   Saved network adapter not found - using Automatic", Theme.Warn);
+            else if (adapterMissing && a != null)
+                Log(DateTime.Now.ToString("HH:mm:ss") + "   Network adapter " + a + " is back", Theme.Dim);
+            adapterMissing = missing;
+            Prober.Adapter = a;
+            string name = a != null ? a.Name : "Adapter";
+            btnAdapter.Text = name.Length > 10 ? name.Substring(0, 9) + "\u2026" : name;
+        }
+
+        void ShowAdapterMenu()
+        {
+            if (adapterMenu == null) adapterMenu = new ContextMenuStrip();
+            while (adapterMenu.Items.Count > 0) adapterMenu.Items[0].Dispose();
+            AddAdapterItem("Automatic", "", Prober.Adapter == null && !adapterMissing);
+            adapterMenu.Items.Add(new ToolStripSeparator());
+            foreach (NetAdapter a in adapters)
+                AddAdapterItem(a.ToString(), a.Id, Prober.Adapter != null && Prober.Adapter.Id == a.Id).ToolTipText = a.Description;
+            if (adapterMissing)
+            {
+                ToolStripMenuItem gone = new ToolStripMenuItem("Saved adapter (not connected)");
+                gone.Checked = true;
+                gone.Enabled = false;
+                adapterMenu.Items.Add(gone);
+            }
+            Theme.StyleMenu(adapterMenu);
+            adapterMenu.Show(btnAdapter, new Point(0, btnAdapter.Height));
+        }
+
+        ToolStripMenuItem AddAdapterItem(string text, string id, bool check)
+        {
+            ToolStripMenuItem mi = new ToolStripMenuItem(text);
+            mi.Checked = check;
+            mi.Click += delegate { SelectAdapter(id); };
+            adapterMenu.Items.Add(mi);
+            return mi;
+        }
+
+        void SelectAdapter(string id)
+        {
+            if (id == settings.Adapter && !adapterMissing) return;
+            settings.Adapter = id;
+            settings.Save();
+            adapterMissing = false;
+            ApplyAdapter();
+            if (!running) return;
+            Log("Adapter changed - restarting", Theme.Dim);
+            StopPinging(false);
+            StartPinging();
         }
 
         void OnNetworkAddressChanged(object sender, EventArgs e)
         {
             // Raised on a background thread, often several times in a row while Windows reconnects.
+            List<NetAdapter> list = NetAdapter.List();
             ui.Post(delegate
             {
-                if (!running || exiting) return;
+                if (exiting) return;
+                adapters = list;
+                ApplyAdapter();
+                if (!running) return;
                 string oldGw = activeGatewayIp;
                 RefreshNetworkInfo();
                 if (activeGatewayIp != oldGw)
@@ -988,7 +1074,8 @@ namespace PulsePing
 
             string iv = settings.IntervalMs < 1000 ? settings.IntervalMs + " ms" : (settings.IntervalMs / 1000) + " s";
             string gwMsg = !string.IsNullOrEmpty(activeGatewayIp) ? " (+ router " + activeGatewayIp + ")" : "";
-            Log("Started: " + settings.Preset.Name + " - " + modeDesc + " every " + iv + gwMsg, Theme.Accent);
+            string via = Prober.Adapter != null ? " via " + Prober.Adapter : "";
+            Log("Started: " + settings.Preset.Name + " - " + modeDesc + via + " every " + iv + gwMsg, Theme.Accent);
             Probe();
         }
 

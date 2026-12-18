@@ -1,10 +1,12 @@
 // Sends one probe (HTTP HEAD, ICMP ping or TCP connect) and measures the round-trip time.
 
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 
 namespace PulsePing
 {
@@ -23,6 +25,11 @@ namespace PulsePing
         public const int ModeIcmp = 1;
         public const int ModeTcp = 2;
 
+        /// <summary>The adapter probes are sent from; null = Automatic (Windows picks the route).</summary>
+        public static NetAdapter Adapter;
+
+        static string lastHttpGroup;   // connection group of the last HTTP probe
+
         static readonly string UserAgent = "PulsePing/" + typeof(Prober).Assembly.GetName().Version.ToString(3);
 
         // Note: HttpWebRequest.Timeout doesn't cover DNS lookups, which Windows may let run for up
@@ -33,11 +40,13 @@ namespace PulsePing
         {
             ProbeResult r = new ProbeResult();
             r.Time = DateTime.Now;
+            NetAdapter a = Adapter;   // read once: the UI thread may change it meanwhile
             try
             {
-                if (mode == ModeIcmp) RunIcmp(ToHost(target), timeoutMs, ref r);
-                else if (mode == ModeTcp) RunTcp(ToHost(target), ToPort(target), timeoutMs, ref r);
-                else RunHttp(ToUrl(target), timeoutMs, ref r);
+                if (mode == ModeIcmp && a != null) RunIcmpFrom(a, ToHost(target), timeoutMs, ref r);
+                else if (mode == ModeIcmp) RunIcmp(ToHost(target), timeoutMs, ref r);
+                else if (mode == ModeTcp) ConnectAny(Dns.GetHostAddresses(ToHost(target)), ToPort(target), timeoutMs, ref r, a);
+                else RunHttp(ToUrl(target), timeoutMs, a, ref r);
             }
             catch (PingException ex)
             {
@@ -67,11 +76,7 @@ namespace PulsePing
                 if (reply.Status == IPStatus.Success)
                 {
                     r.Ok = true;
-                    // Windows reports replies under 1 ms as 0 ms. Show a sub-millisecond estimate
-                    // instead, so a fast router doesn't look like a broken 0 ms reading.
-                    r.Ms = reply.RoundtripTime == 0
-                        ? Math.Max(0.1, Math.Min(0.9, Math.Round(sw.Elapsed.TotalMilliseconds, 1)))
-                        : reply.RoundtripTime;
+                    r.Ms = IcmpMs(reply.RoundtripTime, sw);
                     r.Info = "reply from " + reply.Address;
                 }
                 else
@@ -82,13 +87,97 @@ namespace PulsePing
             }
         }
 
-        /// <summary>
-        /// Times a TCP handshake to host:port, then closes the connection at once. No data is sent.
-        /// DNS is resolved first so the time covers only the handshake, like a ping.
-        /// </summary>
-        static void RunTcp(string host, int port, int timeoutMs, ref ProbeResult r)
+        // Windows reports replies under 1 ms as 0 ms. Show a sub-millisecond estimate
+        // instead, so a fast router doesn't look like a broken 0 ms reading.
+        static double IcmpMs(long rtt, Stopwatch sw)
         {
-            ConnectAny(Dns.GetHostAddresses(host), port, timeoutMs, ref r);
+            return rtt == 0 ? Math.Max(0.1, Math.Min(0.9, Math.Round(sw.Elapsed.TotalMilliseconds, 1))) : rtt;
+        }
+
+        [DllImport("iphlpapi.dll", SetLastError = true)]
+        static extern IntPtr IcmpCreateFile();
+        [DllImport("iphlpapi.dll", SetLastError = true)]
+        static extern IntPtr Icmp6CreateFile();
+        [DllImport("iphlpapi.dll")]
+        static extern bool IcmpCloseHandle(IntPtr handle);
+        [DllImport("iphlpapi.dll", SetLastError = true)]
+        static extern int IcmpSendEcho2Ex(IntPtr handle, IntPtr ev, IntPtr apc, IntPtr ctx, uint source, uint dest,
+            byte[] data, short size, IntPtr options, IntPtr reply, int replySize, int timeout);
+        [DllImport("iphlpapi.dll", SetLastError = true)]
+        static extern int Icmp6SendEcho2(IntPtr handle, IntPtr ev, IntPtr apc, IntPtr ctx, byte[] source, byte[] dest,
+            byte[] data, short size, IntPtr options, IntPtr reply, int replySize, int timeout);
+
+        /// <summary>
+        /// ICMP ping sent from the adapter's address. The Ping class can't choose a source address,
+        /// so this calls the same Windows functions it uses, with the source filled in.
+        /// </summary>
+        static void RunIcmpFrom(NetAdapter a, string host, int timeoutMs, ref ProbeResult r)
+        {
+            IPAddress[] all = Dns.GetHostAddresses(host);
+            IPAddress dst = null, src = null;
+            foreach (IPAddress ip in all)
+            {
+                src = a.SourceFor(ip.AddressFamily);
+                if (src != null) { dst = ip; break; }
+            }
+            if (dst == null)
+            {
+                r.Info = all.Length == 0 ? "DNS lookup failed" : NoAddress(a, all[0]);
+                return;
+            }
+
+            bool v6 = dst.AddressFamily == AddressFamily.InterNetworkV6;
+            IntPtr h = v6 ? Icmp6CreateFile() : IcmpCreateFile();
+            if (h == new IntPtr(-1)) throw new Win32Exception();
+            const int ReplySize = 256;   // reply header + 32 bytes of echoed data + room for an ICMP error
+            IntPtr buf = Marshal.AllocHGlobal(ReplySize);
+            try
+            {
+                byte[] data = new byte[32];
+                Stopwatch sw = Stopwatch.StartNew();
+                int n = v6
+                    ? Icmp6SendEcho2(h, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, SockAddr6(src), SockAddr6(dst),
+                        data, (short)data.Length, IntPtr.Zero, buf, ReplySize, timeoutMs)
+                    : IcmpSendEcho2Ex(h, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, V4(src), V4(dst),
+                        data, (short)data.Length, IntPtr.Zero, buf, ReplySize, timeoutMs);
+                int status = n == 0 ? Marshal.GetLastWin32Error() : Marshal.ReadInt32(buf, v6 ? 28 : 4);
+                sw.Stop();
+                if (n > 0 && status == 0)
+                {
+                    r.Ok = true;
+                    r.Ms = IcmpMs((uint)Marshal.ReadInt32(buf, v6 ? 32 : 8), sw);
+                    r.Info = "reply from " + dst;
+                }
+                else
+                {
+                    r.Ok = false;   // IP_* status codes (11000+) have the same numbers as IPStatus
+                    r.Info = status >= 11000 ? Friendly(((IPStatus)status).ToString()) : new Win32Exception(status).Message;
+                }
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buf);
+                IcmpCloseHandle(h);
+            }
+        }
+
+        static uint V4(IPAddress ip)
+        {
+            return BitConverter.ToUInt32(ip.GetAddressBytes(), 0);   // network byte order, as Windows wants
+        }
+
+        static byte[] SockAddr6(IPAddress ip)
+        {
+            byte[] b = new byte[28];   // sockaddr_in6: family, port, flow info, address, scope id
+            b[0] = (byte)AddressFamily.InterNetworkV6;
+            Buffer.BlockCopy(ip.GetAddressBytes(), 0, b, 8, 16);
+            Buffer.BlockCopy(BitConverter.GetBytes((uint)ip.ScopeId), 0, b, 24, 4);
+            return b;
+        }
+
+        static string NoAddress(NetAdapter a, IPAddress target)
+        {
+            return a.Name + " has no " + (target.AddressFamily == AddressFamily.InterNetworkV6 ? "IPv6" : "IPv4") + " address";
         }
 
         /// <summary>
@@ -96,8 +185,10 @@ namespace PulsePing
         /// timeout. A host often has both IPv6 and IPv4 addresses; if the first one can't be reached
         /// (for example IPv6 on a network that only has IPv4), the next one is tried instead of
         /// failing the probe. HTTP and ICMP get this fallback from Windows automatically.
+        /// Times the TCP handshake only (DNS is already done), then closes at once. No data is sent.
+        /// With an adapter, the socket is bound to its address and addresses it can't reach are skipped.
         /// </summary>
-        public static void ConnectAny(IPAddress[] addresses, int port, int timeoutMs, ref ProbeResult r)
+        public static void ConnectAny(IPAddress[] addresses, int port, int timeoutMs, ref ProbeResult r, NetAdapter from = null)
         {
             r.Ok = false;
             if (addresses == null || addresses.Length == 0)
@@ -116,10 +207,17 @@ namespace PulsePing
                     lastError = "Timed out";
                     break;
                 }
+                IPAddress src = from != null ? from.SourceFor(ip.AddressFamily) : null;
+                if (from != null && src == null)
+                {
+                    lastError = NoAddress(from, ip);
+                    continue;
+                }
                 try
                 {
                     using (Socket s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp))
                     {
+                        if (src != null) s.Bind(new IPEndPoint(src, 0));
                         Stopwatch sw = Stopwatch.StartNew();
                         IAsyncResult ar = s.BeginConnect(ip, port, null, null);
                         if (!ar.AsyncWaitHandle.WaitOne(remaining))
@@ -145,7 +243,7 @@ namespace PulsePing
             r.Info = lastError;
         }
 
-        static void RunHttp(string url, int timeoutMs, ref ProbeResult r)
+        static void RunHttp(string url, int timeoutMs, NetAdapter a, ref ProbeResult r)
         {
             HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "HEAD";
@@ -158,11 +256,27 @@ namespace PulsePing
             // (like a browser does) instead of failing every probe with HTTP 407.
             if (req.Proxy != null) req.Proxy.Credentials = CredentialCache.DefaultCredentials;
             req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+            if (a != null)
+            {
+                // Own connection group, so connections opened from another adapter (or address) aren't reused.
+                req.ConnectionGroupName = "adapter " + a.Id + " " + a.V4 + " " + a.V6;
+                req.ServicePoint.BindIPEndPointDelegate = delegate (ServicePoint sp, IPEndPoint remote, int retry)
+                {
+                    // No address of the right kind, or it failed to bind: use loopback, so the connection
+                    // fails instead of quietly going out through another adapter.
+                    IPAddress src = retry == 0 ? a.SourceFor(remote.AddressFamily) : null;
+                    if (src == null) src = remote.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Loopback : IPAddress.Loopback;
+                    return new IPEndPoint(src, 0);
+                };
+            }
+            else req.ServicePoint.BindIPEndPointDelegate = null;
 
             // No open connection to reuse means this probe pays for a new TCP/TLS handshake,
             // so it's slower than usual. It's marked so the log can show it isn't real lag.
-            bool cold = false;
-            try { cold = req.ServicePoint.CurrentConnections == 0; } catch { }
+            // After an adapter switch the old adapter's idle connections still count, so check the group too.
+            bool cold = req.ConnectionGroupName != lastHttpGroup;
+            lastHttpGroup = req.ConnectionGroupName;
+            try { cold |= req.ServicePoint.CurrentConnections == 0; } catch { }
 
             Stopwatch sw = Stopwatch.StartNew();
             try
@@ -244,11 +358,7 @@ namespace PulsePing
                         ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
                     IPInterfaceProperties props = ni.GetIPProperties();
                     if (props == null || props.GatewayAddresses.Count == 0) continue;
-                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) return "Wi-Fi";
-                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Ethernet ||
-                        ni.NetworkInterfaceType == NetworkInterfaceType.GigabitEthernet ||
-                        ni.NetworkInterfaceType == NetworkInterfaceType.FastEthernetT) return "Ethernet";
-                    return "Network";
+                    return NetAdapter.KindOf(ni.NetworkInterfaceType);
                 }
             }
             catch { }
@@ -361,6 +471,7 @@ namespace PulsePing
                 case "DestinationNetworkUnreachable":
                 case "NetworkUnreachable": return "Network unreachable";
                 case "AddressFamilyNotSupported": return "IPv6 not available on this network";
+                case "AddressNotAvailable": return "Adapter address not available";
                 default: return status;
             }
         }
