@@ -20,12 +20,12 @@ namespace PulsePing
             { "Stop", "නවත්වන්න" },
             { "Stopped", "නවත්වා ඇත" },
             { "Target", "ඉලක්කය" },
-            { "Interval", "අන්තරය" },
+            { "Interval", "කාල පරතරය" },
             { "Mode", "ක්‍රමය" },
             { "Router probe", "රවුටර් පරීක්ෂාව" },
             { "Activity", "ක්‍රියාකාරකම්" },
             { "Copy", "පිටපත් කරන්න" },
-            { "Clear", "මකන්න" },
+            { "Clear", "හිස් කරන්න" },
             { "Regions", "කලාප" },
             { "Exit", "ඉවත් වන්න" },
             { "Open PulsePing", "PulsePing විවෘත කරන්න" },
@@ -33,6 +33,16 @@ namespace PulsePing
             { "Start with Windows (runs in tray)", "Windows සමඟ ආරම්භ කරන්න (tray එකේ ධාවනය වේ)" },
             { "Start pinging when the app opens", "යෙදුම විවෘත වූ විට ping කිරීම ආරම්භ කරන්න" },
             { "Keep PC awake while running", "ධාවනය වන විට පරිගණකය අවදියෙන් තබන්න" },
+            { "Theme", "තේමාව" },
+            { "Mini", "කුඩා" },
+            { "Export CSV", "CSV අපනයනය" },
+            { "Copy log", "ලොගය පිටපත් කරන්න" },
+            { "Clear log", "ලොගය හිස් කරන්න" },
+            { "Last", "අවසාන" },
+            { "Average", "සාමාන්‍යය" },
+            { "Loss", "අහිමි වීම" },
+            { "Language", "භාෂාව" },
+            { "No activity yet. Probe results and events will appear here.", "තවම ක්‍රියාකාරකම් නැත. පරීක්ෂණ ප්‍රතිඵල මෙහි පෙන්වනු ඇත." },
         };
 
         static readonly Dictionary<string, string> Ta = new Dictionary<string, string>
@@ -54,6 +64,16 @@ namespace PulsePing
             { "Start with Windows (runs in tray)", "Windows உடன் தொடங்கு (tray இல் இயங்கும்)" },
             { "Start pinging when the app opens", "செயலி திறக்கும்போது ping செய்யத் தொடங்கு" },
             { "Keep PC awake while running", "இயங்கும்போது கணினியை விழித்திருக்க வை" },
+            { "Theme", "தீம்" },
+            { "Mini", "சிறியது" },
+            { "Export CSV", "CSV ஏற்றுமதி" },
+            { "Copy log", "பதிவை நகலெடு" },
+            { "Clear log", "பதிவை அழி" },
+            { "Last", "கடைசி" },
+            { "Average", "சராசரி" },
+            { "Loss", "இழப்பு" },
+            { "Language", "மொழி" },
+            { "No activity yet. Probe results and events will appear here.", "இன்னும் செயல்பாடு இல்லை. சோதனை முடிவுகள் இங்கே தோன்றும்." },
         };
 
         public static string T(string english)

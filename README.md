@@ -230,7 +230,7 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
 - [ ] One-click toggle for Wi-Fi adapter power saving
-- [ ] Translations (Sinhala, Tamil, ...)
+- [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
 - [ ] Installer / winget package and code-signed releases
 
 ## FAQ
