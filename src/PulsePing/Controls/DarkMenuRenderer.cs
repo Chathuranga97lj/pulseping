@@ -1,4 +1,4 @@
-// Dark-themed ToolStrip renderer for context menus (tray, activity log, mini view).
+// ToolStrip renderer that follows the app theme, for context menus (tray, activity log, mini view).
 
 using System.Drawing;
 using System.Windows.Forms;

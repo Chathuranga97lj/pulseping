@@ -69,7 +69,7 @@ namespace PulsePing
         int activeMode;               // probe mode of the current run (0 = HTTP, 1 = ICMP, 2 = TCP)
         int runId;                    // bumped on every start so late results from a previous run are ignored
         int busyRun;                  // run id of the probe in flight, 0 if none
-        FlatButton btnStart, btnRegions, btnMini, btnCopyLog, btnExportCsv, btnClearLog;
+        FlatButton btnStart, btnRegions, btnMini, btnTheme, btnCopyLog, btnExportCsv, btnClearLog;
         Label lblStatus, lblHint, lblTitle, lblVersion;
         MetricStrip metricStrip;
         LatencyGraph graph;
@@ -78,6 +78,7 @@ namespace PulsePing
         MiniForm miniForm;
         NotifyIcon tray;
         ToolStripMenuItem miToggle, miTargets;
+        ContextMenuStrip trayMenu, themeMenu;
         Icon icoIdle, icoOk, icoBad, appIcon;
 
         public MainForm(bool startHidden)
@@ -85,12 +86,14 @@ namespace PulsePing
             allowVisible = !startHidden;
             settings = AppSettings.Load();
 
+            // Made before the theme is applied: the tray icons keep the dark palette on their dark disc.
             icoIdle = MakePulseIcon(Theme.Dim);
             icoOk = MakePulseIcon(Theme.Good);
             icoBad = MakePulseIcon(Theme.Bad);
             try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch { appIcon = null; }
             if (appIcon == null) appIcon = MakePulseIcon(Theme.Accent);
+            Theme.Apply(WantsDark());
 
             BuildUi();
             BuildTray();
@@ -100,6 +103,7 @@ namespace PulsePing
 
             LoadSettingsIntoUi();
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
 
             if (settings.AutoStart || startHidden) StartPinging();
@@ -163,7 +167,8 @@ namespace PulsePing
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // static event: must unsubscribe
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // static events: must unsubscribe
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
             if (miniForm != null) { miniForm.Close(); miniForm.Dispose(); miniForm = null; }
             if (tray != null) tray.Dispose();
@@ -216,6 +221,15 @@ namespace PulsePing
             lblVersion.AutoSize = true;
             lblVersion.Location = new Point(140, 20);
             Controls.Add(lblVersion);
+
+            btnTheme = new FlatButton();
+            btnTheme.Text = "Theme";
+            btnTheme.Font = Theme.SmallFont;
+            btnTheme.Variant = ButtonVariant.Secondary;
+            btnTheme.Location = new Point(338, 12);
+            btnTheme.Size = new Size(70, 28);
+            btnTheme.Click += delegate { ShowThemeMenu(); };
+            Controls.Add(btnTheme);
 
             btnMini = new FlatButton();
             btnMini.Text = "Mini";
@@ -360,7 +374,7 @@ namespace PulsePing
             lstLog.Location = new Point(4, 36);
             lstLog.Size = new Size(664, 98);
             lstLog.DrawItem += DrawLogItem;
-            lstLog.HandleCreated += delegate { Theme.UseDarkScrollBars(lstLog.Handle); };
+            lstLog.HandleCreated += delegate { Theme.UseThemedScrollBars(lstLog.Handle); };
             ContextMenuStrip logMenu = new ContextMenuStrip();
             Theme.StyleMenu(logMenu);
             logMenu.ShowImageMargin = false;
@@ -412,7 +426,7 @@ namespace PulsePing
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            Theme.UseDarkTitleBar(Handle);
+            Theme.UseThemedTitleBar(Handle);
         }
 
         protected override void OnLoad(EventArgs e)
@@ -534,7 +548,7 @@ namespace PulsePing
 
         void BuildTray()
         {
-            ContextMenuStrip menu = new ContextMenuStrip();
+            ContextMenuStrip menu = trayMenu = new ContextMenuStrip();
             Theme.StyleMenu(menu);
             menu.Items.Add("Open PulsePing", null, delegate { ShowFromTray(); });
             miToggle = new ToolStripMenuItem("Start", null, delegate { Toggle(); });
@@ -562,6 +576,63 @@ namespace PulsePing
                 if (e.Button == MouseButtons.Left) ShowFromTray();
             };
             tray.Visible = true;
+        }
+
+        // ---------- theme
+
+        bool WantsDark()
+        {
+            if (settings.ThemeMode == AppSettings.ThemeSystem) return !Theme.SystemUsesLight();
+            return settings.ThemeMode == AppSettings.ThemeDark;
+        }
+
+        void ShowThemeMenu()
+        {
+            if (themeMenu == null)
+            {
+                themeMenu = new ContextMenuStrip();
+                for (int i = 0; i < AppSettings.ThemeNames.Length; i++)
+                {
+                    ToolStripMenuItem mi = new ToolStripMenuItem(AppSettings.ThemeNames[i]);
+                    mi.Tag = i;
+                    mi.Click += delegate (object s, EventArgs e)
+                    {
+                        settings.ThemeMode = (int)((ToolStripMenuItem)s).Tag;
+                        settings.Save();
+                        ApplyTheme();
+                    };
+                    themeMenu.Items.Add(mi);
+                }
+            }
+            Theme.StyleMenu(themeMenu);
+            for (int i = 0; i < themeMenu.Items.Count; i++)
+                ((ToolStripMenuItem)themeMenu.Items[i]).Checked = i == settings.ThemeMode;
+            themeMenu.Show(btnTheme, new Point(0, btnTheme.Height));
+        }
+
+        void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            // Windows' light/dark app mode arrives as a General change.
+            if (e.Category == UserPreferenceCategory.General && settings.ThemeMode == AppSettings.ThemeSystem)
+                ui.Post(delegate { ApplyTheme(); }, null);
+        }
+
+        /// <summary>Switches every open window to the palette the setting asks for, without a restart.</summary>
+        void ApplyTheme()
+        {
+            if (IsDisposed || WantsDark() == Theme.IsDark) return;
+            Color[] old = Theme.Apply(!Theme.IsDark);
+            List<Form> forms = new List<Form>();
+            foreach (Form f in Application.OpenForms) forms.Add(f);
+            if (miniForm != null && !forms.Contains(miniForm)) forms.Add(miniForm);
+            foreach (Form f in forms) Theme.Retheme(f, old);
+            metricStrip.Retheme(old);
+            foreach (object o in lstLog.Items)
+            {
+                LogEntry le = o as LogEntry;
+                if (le != null) le.Retheme(old);
+            }
+            Theme.StyleMenu(trayMenu);
         }
 
         static Icon MakePulseIcon(Color c)

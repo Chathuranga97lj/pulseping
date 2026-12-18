@@ -42,6 +42,13 @@ namespace PulsePing.Controls
             Invalidate();
         }
 
+        /// <summary>Moves the value colors to the new palette after Theme.Apply.</summary>
+        public void Retheme(Color[] old)
+        {
+            for (int i = 0; i < cells.Length; i++) cells[i].Color = Theme.Remap(cells[i].Color, old);
+            Invalidate();
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
