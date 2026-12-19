@@ -51,6 +51,8 @@ certutil -hashfile PulsePing.exe SHA256
 
 If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code.
 
+On Linux? See [Linux](#linux) below for the `pulseping` command.
+
 ## Linux
 
 PulsePing for Linux is a terminal command, `pulseping`, with the same probes, stats and router-vs-ISP diagnosis as the Windows app. It's one self-contained file, so you don't need .NET or Mono.
@@ -274,13 +276,13 @@ Ideas for future versions. Contributions are welcome.
 - [x] Choose which network adapter or interface to probe from
 - [x] One-click toggle for Wi-Fi adapter power saving
 - [x] Linux command-line version, with a systemd service for keep-alive
+- [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
 
 **Planned**
 
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
 - [ ] Installer / winget package and code-signed releases
 
 ## FAQ
@@ -290,6 +292,10 @@ Very unlikely. Anti-cheat systems (Vanguard, BattlEye, Easy Anti-Cheat and other
 
 **Are the Valorant region numbers my real in-game ping?**
 No, they're estimates. They ping Amazon (AWS) data centres in the cities where Valorant has servers. Riot routes game traffic over its own network, so your in-game ping can be different. They're still useful for comparing regions and spotting a bad connection before you queue.
+
+**Is PulsePing a VPN or a speed booster?**
+
+Neither. It doesn't hide your IP, unblock sites, give free data or raise your download speed above your package, and your traffic goes the same way as before. What it removes is the wake-up delay and the lag spikes after your connection has been idle for a few seconds. It works alongside a VPN, and can show how stable the VPN connection is.
 
 **Does it lower my ping to the game server?**
 No. It stops your connection from going idle, which prevents sudden lag spikes. It can't shorten the route to a server.

@@ -1,38 +1,36 @@
-# PulsePing v1.3.0 භාවිත මාර්ගෝපදේශය (සිංහල)
+# PulsePing v1.4.0 භාවිත මාර්ගෝපදේශය (සිංහල)
 
-යාවත්කාලීන කළේ: 2026 දෙසැම්බර් 18 · [English version](USER_GUIDE.md)
+යාවත්කාලීන කළේ: 2026 දෙසැම්බර් 19 · [English version](USER_GUIDE.md)
 
 ## PulsePing යනු කුමක්ද?
 
-PulsePing කියන්නේ ඔබේ internet connection එක නිදාගන්න නොදී, ඒකේ තත්ත්වය live පෙන්වන නොමිලේ ලැබෙන open-source Windows app එකක්. මේක 200 KB ට අඩු portable `.exe` එකක් විතරයි: installer එකක් නැහැ, ads නැහැ, telemetry නැහැ.
+PulsePing කියන්නේ ඔබේ internet connection එක නිදාගන්න නොදී, ඒකේ තත්ත්වය live පෙන්වන නොමිලේ ලැබෙන open-source app එකක්. Windows වල මේක 200 KB ට අඩු portable `.exe` එකක්; Linux වල `pulseping` කියන terminal command එකක්. Ads නැහැ, telemetry නැහැ.
 
 **ප්‍රශ්නය.** Connection එක තත්පර කිහිපයක් idle වුණාම Wi-Fi adapters සහ 4G/5G modems (phone hotspot, USB dongle ඇතුළුව) power-saving mode එකට යනවා. ඊළඟ packet එක යන්න radio එක ආයේ wake වෙනකම් ඉන්න වෙනවා. ඒක game එකක lag spike එකක් විදිහට, නැත්නම් call එකක freeze එකක් විදිහට ඔබට දැනෙනවා.
 
 **PulsePing කරන දේ.** තත්පර කිහිපයකට සැරයක් ඔබ තෝරන server එකකට පොඩි probe එකක් (1 KB ට අඩු) යවනවා. ඒ නිසා link එක කවදාවත් idle වෙන්නේ නැහැ. ඒ එක්කම ඔබේ router එකටත් ping කරලා latency, jitter, packet loss සහ සරල තීරණයක් (Stable, Spiky හෝ Unstable) පෙන්වනවා.
 
-මේක ඔබේ games හෝ වෙනත් apps වලට අත තියන්නේ නැහැ, network settings වෙනස් කරන්නේ නැහැ, admin rights ඕනේ නැහැ. Source code සහ releases: [github.com/Chathuranga97lj/pulseping](https://github.com/Chathuranga97lj/pulseping)
+මේක ඔබේ games හෝ වෙනත් apps වලට අත තියන්නේ නැහැ, admin rights නැතුවම run වෙනවා. කවදාවත් වෙනස් කරන එකම setting එක Wi-Fi power saving, ඒකත් ඔබ ඒ switch එක ක්ලික් කළොත් විතරයි. Source code සහ releases: [github.com/Chathuranga97lj/pulseping](https://github.com/Chathuranga97lj/pulseping)
 
-## v1.3.0 හි අලුත් දේ
+## v1.4.0 හි අලුත් දේ
 
-Version 1.3.0 එකේ light theme එකක් සහ network adapter picker එකක් එකතු කරලා, මුළු window එකම polish කරලා, security තවත් ශක්තිමත් කළා.
+Version 1.4.0 එකෙන් PulsePing Linux වලටත් ආවා, Wi-Fi power saving off කරන්න one-click switch එකක් ආවා, ඒ වගේම දැන් සිංහලෙන් සහ දෙමළෙනුත් පාවිච්චි කරන්න පුළුවන්.
 
 | කොටස | වෙනස් වුණු දේ |
 | --- | --- |
-| Light theme | **Theme** button එකෙන් System, Light හෝ Dark තෝරන්න පුළුවන්. System තේරුවොත් Windows එකේ light/dark setting එකට අනුව app එකත් මාරු වෙනවා, app එක run වෙද්දිම. |
-| Adapter picker | **Adapter** button එකෙන් හැම probe එකක්ම ඔබ තෝරන connection එක (Wi-Fi, Ethernet, 4G dongle, hotspot, VPN) හරහා යවන්න පුළුවන්. නැත්නම් **Automatic**. |
-| Mini View | පැහැදිලි පේළි දෙකක්, close button එකක්, screen edge එකට snap වෙනවා, game එකෙන් focus එක ගන්නේ නැහැ. |
-| Status pill | ප්‍රමාණවත් probes ලැබෙනකම් **Measuring…** කියලා පෙන්වනවා. Mouse එක උඩින් තිබ්බොත් rating එකට හේතුව කියනවා. |
-| Stats | ඕනෑම stat එකක් උඩින් mouse එක තිබ්බොත් තේරුම පෙන්වනවා. Spikes "18 න් 3" විදිහට පෙන්වනවා. |
-| Graph | කාල axis එකක් ("10 min ago" සිට "now") සහ label කරපු spike line එකක්. |
-| Activity log | හැම පේළියකටම වෙලාවක් තියෙනවා. Fail වුණු probes රතු පාට පේළි. |
-| Regions window | Rank කරපු පේළි, **Best** tag එක, වැඩ කරන column header. |
-| Security | TLS version එක Windows එකම තෝරනවා. හැම release එකකම SHA-256 checksum එකක් තියෙනවා. |
+| Linux | අලුත් `pulseping` terminal command එකේ Windows app එකේ තියෙන probes, stats සහ router vs ISP diagnosis එකම තියෙනවා. Systemd service එකක් විදිහට background එකේ run කරන්නත් පුළුවන්. [Linux වල PulsePing](#linux-වල-pulseping) බලන්න. |
+| Wi-Fi power saving | **Adapter** menu එකෙන් Wi-Fi power saving on ද කියලා පෙන්වනවා, **Turn off Wi-Fi power saving** සහ **Restore Wi-Fi power saving** තියෙනවා. |
+| භාෂා | Header එකේ **Language** button එකෙන් window එක English, සිංහල හෝ தமிழ் වලට මාරු කරන්න පුළුවන්. |
+| පැහැදිලි HTTP errors | Fail වුණු HTTP probes වලට හේතුව කියනවා, උදා: "Connection refused" හෝ "Proxy refused the connection". |
+| උදව් | මේ user guide එක (English සහ සිංහල) සහ project website එකක්. |
 
-**දැනගන්න:** Windows light mode එකේ තියෙනවා නම් PulsePing දැන් light theme එකෙන් open වෙනවා. ආයේ dark කරන්න **Theme** → **Dark** ක්ලික් කරන්න.
+**දැනගන්න:** PulsePing එකේ admin rights ඉල්ලන එකම දේ **Turn off Wi-Fi power saving**. Windows එක UAC prompt එකක් එක සැරයක් පෙන්වනවා; No කිව්වොත් කිසිම දෙයක් වෙනස් වෙන්නේ නැහැ.
+
+Version 1.3.0 එකෙන් light theme එක, adapter picker එක, polish කරපු window එක සහ හැම release එකකම SHA-256 checksums ආවා.
 
 ## Install කිරීම සහ පළමු වතාවට run කිරීම
 
-PulsePing ට ඕනේ Windows 10 හෝ 11 විතරයි. Install කරන්න දෙයක් නැහැ.
+Windows වල PulsePing ට ඕනේ Windows 10 හෝ 11 විතරයි. Install කරන්න දෙයක් නැහැ. Linux සඳහා [Linux වල PulsePing](#linux-වල-pulseping) බලන්න.
 
 1. [Releases page](https://github.com/Chathuranga97lj/pulseping/releases) එකට ගිහින් අලුත්ම release එකෙන් `PulsePing.exe` download කරන්න.
 2. අනිවාර්ය නැහැ, හැබැයි හොඳයි: download එක ඇත්ත එකද කියලා check කරන්න. File එක save කරපු folder එකේ command prompt එකක් open කරලා `certutil -hashfile PulsePing.exe SHA256` run කරන්න. එන අගය release page එකේ තියෙන SHA-256 එකට සමාන වෙන්න ඕනේ.
@@ -45,7 +43,7 @@ Settings automatically save වෙන්නේ `%APPDATA%\PulsePing\settings.ini
 
 පියවර පහකින් විනාඩියකට අඩු කාලයකින් stable connection එකක් හදාගන්න පුළුවන්.
 
-1. **Target එකක් තෝරන්න.** Google (8.8.8.8) හෝ Cloudflare (1.1.1.1) හැමෝටම වගේ හරියනවා.
+1. **Target එකක් තෝරන්න.** Google, Google DNS (8.8.8.8) හෝ Cloudflare (1.1.1.1) හැමෝටම වගේ හරියනවා.
 2. **Mode එකක් තෝරන්න.** HTTP HEAD (default) ඕනෑම තැනක වැඩ කරනවා. ICMP Ping එකේ අඩුම data ප්‍රමාණය යන්නේ; ICMP එකේ failures විතරක් පෙන්වනවා නම් (සමහර networks ICMP block කරනවා) TCP Connect පාවිච්චි කරන්න.
 3. **Interval එක දාන්න.** තත්පර 5 ක් බොහෝ connections නිදාගන්න නොදී තියාගන්න ඇති. Game ගහද්දි තත්පර 1 ක් දාන්න.
 4. **Start ක්ලික් කරන්න.** මුල් probes කිහිපය යනකම් status pill එකේ Measuring… පෙන්වලා, ඊට පස්සේ Stable, Spiky හෝ Unstable පෙන්වනවා.
@@ -113,13 +111,26 @@ Graph එකෙන් අන්තිම probes 120 පෙන්වනවා. �
 
 **Router probe** box එක tick කරලා නම් (default on) PulsePing හැම probe එකකදීම ඔබේ default gateway එකටත් ping කරනවා. Diagnosis line එකයි graph එකේ router line එකයි වැඩ කරන්නේ මේකෙන්. Network එක මාරු කළාම router එක automatically ආයේ හොයාගන්නවා.
 
-### Adapter picker (අලුත්)
+### Adapter picker
 
 Header එකේ **Adapter** ක්ලික් කරලා probes යවන network connection එක තෝරන්න: Wi-Fi, Ethernet, USB 4G dongle, phone hotspot හෝ VPN adapter. **Automatic** කියන්නේ Windows එකේ සාමාන්‍ය route එක. PC එකේ connections දෙකක් තියෙද්දි එක specific එකක් wake කරලා තියාගන්න මේක ප්‍රයෝජනවත්.
 
-### Theme (අලුත්)
+### Wi-Fi power saving switch (අලුත්)
+
+Lag spikes එන්න ගොඩක් වෙලාවට හේතුව Wi-Fi power saving, ඒ නිසා v1.4.0 එකට ඒක ඔබ වෙනුවෙන් off කරන්න පුළුවන්. **Adapter** menu එක open කරන්න: ඒකේ අන්තිම කොටසේ power saving on ද කියලා පෙන්වනවා, උදා: *Wi-Fi power saving: on (adapter)*.
+
+- **Turn off Wi-Fi power saving** ක්ලික් කළාම power plan එකේ Wireless Adapter setting එක Maximum Performance කරනවා (charge වෙද්දි සහ battery එකේදී), ඒ වගේම ඔබේ Wi-Fi adapter එකේ Device Manager එකේ *Allow the computer to turn off this device to save power* untick කරනවා. Device Manager කොටසට admin rights ඕනේ නිසා Windows එක සැරයක් අහනවා. No කිව්වොත් ඒ කොටස තිබුණු විදිහටම තියෙනවා.
+- **Restore Wi-Fi power saving** කලින් තිබුණු දේම ආපහු දානවා. ඔබ කලින්ම off කරලා තිබුණු දේවල් වලට අත තියන්නේ නැහැ.
+
+මේ options පේන්නේ Wi-Fi තියෙන PC වල විතරයි. Laptop එකක power saving off කළාම battery එක ටිකක් වැඩිපුර යනවා.
+
+### Theme
 
 **Theme** ක්ලික් කරලා **System**, **Light** හෝ **Dark** තෝරන්න. System තේරුවොත් Windows settings එකේ වෙනස් කරද්දිම app එකත් live මාරු වෙනවා.
+
+### Language (අලුත්)
+
+Header එකේ **Language** ක්ලික් කරලා **English**, **සිංහල** හෝ **தமிழ்** තෝරලා PulsePing restart කරන්න. තවම translate නොකරපු labels English වලින්ම තියෙනවා. Activity log එකයි CSV exports වලයි හැම වෙලේම English, ඒ නිසා share කරන්න ලේසියි.
 
 ### Mini View
 
@@ -154,19 +165,54 @@ PulsePing.exe --probe https://www.google.com --mode http --timeout 3000
 
 Options: `--mode http|icmp|tcp` (default http), `--count` (default 4), `--interval` (ms, default 1000), `--timeout` (ms, default 3000), `--adapter`. Exit code 0 නම් හැම probe එකක්ම සාර්ථකයි, 1 නම් සමහර ඒවා fail වුණා, 2 නම් arguments වැරදියි.
 
+## Linux වල PulsePing
+
+Linux වල PulsePing කියන්නේ `pulseping` කියන terminal command එක. Windows app එකේ තියෙන probes, rolling stats, verdict සහ router vs ISP diagnosis එකම මේකෙත් තියෙනවා. මේක තනි self-contained file එකක්, ඒ නිසා .NET හෝ Mono install කරන්න ඕනේ නැහැ.
+
+**Install කිරීම**
+
+1. [Releases page](https://github.com/Chathuranga97lj/pulseping/releases) එකෙන් සාමාන්‍ය PC වලට `pulseping-linux-x64.tar.gz`, Raspberry Pi හෝ වෙනත් ARM board එකකට `pulseping-linux-arm64.tar.gz` download කරන්න.
+2. අනිවාර්ය නැහැ: `sha256sum -c pulseping-linux-x64.tar.gz.sha256` එකෙන් check කරන්න.
+3. Unpack කරලා install කරන්න. Sudo ඕනේ නැහැ: ඒක යන්නේ `~/.local/bin` එකට.
+
+```
+tar xzf pulseping-linux-x64.tar.gz
+cd pulseping-linux-x64
+./install.sh              # නැත්නම් background එකේ run කරන්න ./install.sh --service
+```
+
+**පාවිච්චි කිරීම**
+
+```
+pulseping                        Google, තත්පර 5 කට සැරයක් HTTP HEAD, Ctrl+C දක්වා
+pulseping 1.1.1.1 -m icmp        Cloudflare ට ping (අඩුම data)
+pulseping hutch -m tcp -i 1      Hutch network එක, තත්පරෙන් තත්පරේ
+pulseping -q --csv ~/ping.csv    CSV log එකක් එක්ක quiet keep-alive
+pulseping --list                 හැම preset එකක්ම
+```
+
+හැම probe එකක්ම router ping එකත් එක්ක එක පේළියකින් පෙන්වනවා. Probes 12 කට සැරයක් Stable, Spiky හෝ Unstable verdict එකයි diagnosis එකයි එක්ක rolling stats පෙන්වනවා, Ctrl+C එබුවම summary එකක් දෙනවා. `ping` වගේම `-i` සහ `-W` ගන්නේ තත්පර වලින්. Windows `--probe` mode එක ගන්නේ milliseconds වලින්.
+
+**Background එකේ:** `./install.sh --service` දැම්මාම හැම login එකකදීම PulsePing start වෙලා quiet mode එකේ තත්පර 5 කට සැරයක් Cloudflare ට ping කරනවා. Quiet mode එකේ log කරන්නේ drops, recoveries සහ විනාඩි 15 කට සැරයක් summary එකක් විතරයි: `journalctl --user -u pulseping -f` එකෙන් බලන්න. Target එක හරි interval එක හරි වෙනස් කරන්න `systemctl --user edit pulseping` run කරන්න.
+
+**Linux වල Wi-Fi power saving:** `sudo iw dev wlan0 set power_save off` එකෙන් ඊළඟ reboot එක දක්වා off වෙනවා. NetworkManager තියෙනවා නම්, `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` එකේ `[connection]` සහ `wifi.powersave = 2` දාලා NetworkManager restart කරන්න, එතකොට හැම වෙලේම off.
+
+**අයින් කරන්න:** `./install.sh --uninstall`.
+
 ## නිර්දේශිත settings
 
 බොහෝ දෙනාට හරියන්නේ Router probe on කරලා, Google DNS හෝ Cloudflare ට තත්පර 5 කට සැරයක් ICMP Ping. ඔබේ තත්ත්වයට අනුව වෙනස් කරන්න:
 
 | තත්ත්වය | Target | Mode | Interval | සටහන් |
 | --- | --- | --- | --- | --- |
-| Phone hotspot (Hutch, Dialog, Mobitel, Airtel) | Google 8.8.8.8 හෝ Cloudflare 1.1.1.1 | ICMP; ICMP fail නම් TCP | 5 s | ප්‍රශ්නය phone link එකේද carrier එකේද කියලා බලන්න Router probe on කරලා තියන්න |
+| Phone hotspot (Hutch, Dialog, Mobitel, Airtel) | Google 8.8.8.8 හෝ Cloudflare 1.1.1.1 | ICMP; ICMP fail නම් TCP | 5 s | ප්‍රශ්නය phone link එකේද carrier එකේද කියලා බලන්න Router probe on කරලා තියන්න. PC එක hotspot එකට Wi-Fi වලින් connect නම් Wi-Fi power saving off කරන්න |
 | USB 4G/5G dongle හෝ home router | Google හෝ Cloudflare | ICMP | 5 s | PC එකේ Wi-Fi එකත් තියෙනවා නම් **Adapter** එකෙන් dongle එක තෝරන්න |
 | Online gaming | **Regions** එකෙන් ළඟම region එක, හෝ game server IP එක Custom URL එකක් විදිහට | ICMP හෝ TCP | 1 s | Game එක උඩින් Mini View පාවිච්චි කරන්න |
 | Video calls / work from home | Google හෝ Cloudflare | ICMP | 2–5 s | Jitter බලන්න: 10 ms ට අඩු නම් smooth |
 | VPN පාවිච්චි කරද්දි | Google හෝ Cloudflare | HTTP HEAD | 5 s | Tunnel එක හරහා test කරන්න **Adapter** එකෙන් VPN adapter එක තෝරන්න |
 | අඩුම data ප්‍රමාණය | Cloudflare 1.1.1.1 | ICMP | 10 s | පැයකට 0.05 MB පමණ |
 | ඔබේ carrier එක check කරන්න | Sri Lanka කාණ්ඩයෙන් ඔබේ carrier | HTTP හෝ TCP | 5 s | Carrier websites response එක slow වෙන්න පුළුවන්; network එකට දොස් කියන්න කලින් Google එක්ක සසඳන්න |
+| Linux PC හෝ Raspberry Pi | `cloudflare` | `-m icmp` | `-i 5` | `./install.sh --service` දැම්මොත් හැම login එකකදීම run වෙනවා |
 
 ## ප්‍රශ්න සහ පිළිතුරු
 
@@ -175,6 +221,10 @@ PulsePing launch කළාට පස්සේ users අහපු ප්‍රශ
 ### Online games වලින් ban වෙයිද? Anti-cheat එක්ක ආරක්ෂිතද?
 
 ඔව්, ආරක්ෂිතයි. PulsePing කිසිම game එකක් open කරන්නේ, කියවන්නේ, inject කරන්නේ නැහැ. Windows network settings වෙනස් කරන්නෙත් නැහැ. Command prompt එකේ `ping` run කරනවා වගේ තමන්ගේම පොඩි probes විතරයි යවන්නේ. Anti-cheat systems (Vanguard, Easy Anti-Cheat, BattlEye) වලට මේක flag කරන්න හේතුවක් නැහැ.
+
+### PulsePing කියන්නේ VPN එකක්ද, speed booster එකක්ද?
+
+දෙකම නෙවෙයි. IP එක හංගන්නේ නැහැ, block කරපු sites open කරන්නේ නැහැ, free data දෙන්නේ නැහැ, package එකට වඩා download speed වැඩි කරන්නෙත් නැහැ. ඔබේ traffic එක යන්නේ කලින් ගිය පාරෙන්ම. කරන්නේ connection එක තත්පර කිහිපයක් idle වුණාට පස්සේ එන wake-up delay එකයි lag spikes ටිකයි නැති කරන එක. සාමාන්‍ය `ping -t 1.1.1.1` එකකිනුත් link එක wake කරලා තියාගන්න පුළුවන්. PulsePing ඒකට tray icon එක, login වෙද්දි auto start, stats, graph, alerts සහ router vs ISP check එක එකතු කරනවා.
 
 ### මගේ game ping එක අඩු කරයිද?
 
@@ -212,9 +262,13 @@ Router probe on කරලා, 8.8.8.8 හෝ 1.1.1.1 ට තත්පර 5 ක�
 
 ඒවා ඇස්තමේන්තු. Riot ගේම servers ping වලට පිළිතුරු දෙන්නේ නැති නිසා PulsePing probe කරන්නේ Riot game servers තියෙන ප්‍රදේශවලම තියෙන Amazon (AWS) servers. ඇත්ත in-game ping එක ළඟින්ම තියෙයි, හැබැයි හරියටම සමාන නැහැ. ඒ නිසා තමයි ඒ targets "(est.)" කියලා label කරලා තියෙන්නේ.
 
-### Smart TV, phone හෝ Mac එකක වැඩ කරයිද?
+### Linux, Mac, phone හෝ smart TV එකක වැඩ කරයිද?
 
-නැහැ. PulsePing කියන්නේ Windows app එකක් (Windows 10 සහ 11). Android සඳහා, මේකට ආදර්ශය වුණු Z Pinger: Network Stabilizer Play Store එකේ තියෙනවා. Smart TVs (උදා: Samsung live-TV apps) වල මේක run කරන්න බැහැ. ඒ වගේම එකම Wi-Fi එකේ PC එකක PulsePing run කළා කියලා TV එකේ connection එක wake වෙන්නේ නැහැ.
+Linux වල නම් ඔව්: [Linux වල PulsePing](#linux-වල-pulseping) බලන්න. Mac version එකක් තවම නැහැ. Android සඳහා, මේකට ආදර්ශය වුණු Z Pinger: Network Stabilizer Play Store එකේ තියෙනවා. Smart TVs (උදා: Samsung live-TV apps) වල මේක run කරන්න බැහැ. ඒ වගේම එකම Wi-Fi එකේ PC එකක PulsePing run කළා කියලා TV එකේ connection එක wake වෙන්නේ නැහැ.
+
+### Admin rights ඉල්ලන්නේ ඇයි?
+
+ඉල්ලන්නේ **Turn off** සහ **Restore Wi-Fi power saving** විතරයි, මොකද ඒවා වෙනස් කරන Device Manager setting එක Windows ආරක්ෂා කරනවා. ඒ දෙකෙන් එකක් ක්ලික් කරන හැම සැරේම Windows UAC prompt එකක් පෙන්වනවා. Probing, stats සහ අනිත් හැම දෙයක්ම admin rights නැතුවම ඔබ විදිහටම run වෙනවා.
 
 ### මොනවද යවන්නේ, මොනවද save කරන්නේ?
 
@@ -222,7 +276,7 @@ Router probe on කරලා, 8.8.8.8 හෝ 1.1.1.1 ට තත්පර 5 ක�
 
 ### ආරක්ෂිතද? Check කරලා තියෙනවද?
 
-සම්පූර්ණ source code එක GitHub එකේ public. හැම release එකක්ම ඒ code එකෙන්ම GitHub Actions මගින් automatically build වෙනවා, ඒ වගේම හැම release එකකම verify කරන්න පුළුවන් SHA-256 checksum එකක් තියෙනවා. v1.3.0 ට කලින් කරපු සම්පූර්ණ code සහ security review එකකදී හානිකර හැසිරීමක් හමු වුණේ නැහැ: හංගපු network calls නැහැ, තමන්ගේ settings folder එකෙන් පිට files access කරන්නේ නැහැ, admin rights ඕනේ නැහැ.
+සම්පූර්ණ source code එක GitHub එකේ public. හැම release එකක්ම ඒ code එකෙන්ම GitHub Actions මගින් automatically build වෙනවා, ඒ වගේම හැම release එකකම verify කරන්න පුළුවන් SHA-256 checksum එකක් තියෙනවා. v1.3.0 ට කලින් කරපු සම්පූර්ණ code සහ security review එකකදී හානිකර හැසිරීමක් හමු වුණේ නැහැ: හංගපු network calls නැහැ, තමන්ගේ settings folder එකෙන් පිට files access කරන්නේ නැහැ. v1.4.0 එකේ ආපු Wi-Fi power saving switch එකත් ඒ විදිහටම review කළා: ඒකේ admin කොටසට වෙනස් කරන්න පුළුවන් ඇත්තටම install කරලා තියෙන Wi-Fi adapters වල power setting එක විතරයි.
 
 ### Windows SmartScreen warning එකක් පෙන්වන්නේ ඇයි?
 
@@ -234,7 +288,7 @@ Captive portal එකකට හෝ proxy එකකට sign-in ඕනේ නම�
 
 ### Project එකට මොකද වුණේ? තවම maintain කරනවද?
 
-ඔව්. PulsePing පළමු release එකේ ඉඳන් සති කිහිපයකින් v1.3.0 දක්වා ආවා, community එකේ දායකත්වයෙන්: TCP mode, command line, light theme, adapter picker සහ UI polish හැම එකක්ම contributors ලාගෙන්. අලුත් updates Releases page එකේ පළ වෙනවා.
+ඔව්. PulsePing පළමු release එකේ ඉඳන් සති කිහිපයකින් v1.4.0 දක්වා ආවා, community එකේ දායකත්වයෙන්: TCP mode, command line, light theme, adapter picker, UI polish, Wi-Fi power saving switch එක, website එක සහ සිංහල/දෙමළ translations හැම එකක්ම contributors ලාගෙන්. v1.4.0 එකෙන් Linux version එකත් ආවා. අලුත් updates Releases page එකේ පළ වෙනවා.
 
 ## වඩා stable connection එකකට උපදෙස්
 
@@ -243,7 +297,7 @@ Captive portal එකකට හෝ proxy එකකට sign-in ඕනේ නම�
 - **මුලින්ම router line එක බලන්න.** Router එකේම spikes තියෙනවා නම් ප්‍රශ්නය ගෙදර ඇතුළේ: දුර්වල Wi-Fi, කාර්යබහුල channel එකක්, නැත්නම් PC එකෙන් ඈත තියෙන phone hotspot එකක්. ISP එකට දොස් කියන්න කලින් ඒක හදන්න.
 - **ළඟට යන්න හෝ cable එකක් පාවිච්චි කරන්න.** Phone hotspot එකක් නම් phone එක PC එකට ළඟින්, charge වෙන්න තියන්න. Battery එක අඩු වුණාම හෝ රත් වුණාම phones hotspot එක throttle කරනවා. USB tether කරපු hotspot එකක් සාමාන්‍යයෙන් Wi-Fi එකට වඩා stable.
 - **5 GHz Wi-Fi පාවිච්චි කරන්න**, router එකේ තියෙනවා නම්. 2.4 GHz එකට වඩා interference අඩුයි, හැබැයි range එක අඩුයි.
-- **Windows එකේ Wi-Fi power saving off කරන්න.** Device Manager → Network adapters → ඔබේ Wi-Fi adapter → Power Management → "Allow the computer to turn off this device to save power" untick කරන්න. Game ගහද්දි Windows power plan එක Best performance කරන්න.
+- **Wi-Fi power saving off කරන්න.** **Adapter** → **Turn off Wi-Fi power saving** ක්ලික් කරලා Windows prompt එකට Yes දෙන්න. Game ගහද්දි Windows power plan එක Best performance කරන්න.
 - **ලොකු downloads නවත්වන්න.** Steam updates, cloud backups සහ Windows Update slow links වල spikes ඇති කරනවා. හදිසියේ spikes එන්න පටන් ගත්තොත් වෙන මොනවද download වෙන්නේ කියලා බලන්න.
 - **Carrier එකකට දොස් කියන්න කලින් targets සසඳන්න.** Google smooth, carrier website එක slow නම් slow වෙලා තියෙන්නේ website එක, ඔබේ connection එක නෙවෙයි.
 - **පැමිණිලි කරද්දි CSV එකක් export කරන්න.** වෙලාවල් එක්ක loss සහ spikes පෙන්වන log එකක් ISP එකට කතා කරද්දි ශක්තිමත් සාක්ෂියක්.
@@ -262,6 +316,10 @@ Captive portal එකකට හෝ proxy එකකට sign-in ඕනේ නම�
 | Start with Windows වැඩ කරන්නේ නැහැ | `.exe` එක වෙන තැනකට ගෙනිච්චා | අලුත් තැනින් PulsePing එක සැරයක් open කරන්න; entry එක තනියම හදාගන්නවා |
 | තේරූ adapter එක නැති වුණා | Unplug කළා හෝ disable කළා | PulsePing Automatic එකට මාරු වෙනවා; ආයේ ආවම තෝරන්න |
 | PC එක wake කළාට පස්සේ මොහොතකට probes fail | Network එක reconnect වෙනවා | සාමාන්‍යයි: wake වෙලා මුල් තත්පර 30 ඇතුළත failures ගණන් ගන්නේ නැහැ |
+| Menu එකේ තවම *Wi-Fi power saving: on (adapter)* කියනවා | Windows prompt එකට No කිව්වා | ආයේ ක්ලික් කරලා Yes තෝරන්න; power plan කොටස දැනටමත් කරලා ඉවරයි |
+| භාෂාව තේරුවට පස්සෙත් window එක English | භාෂාව යෙදෙන්නේ restart කළාට පස්සේ | Tray එකෙන් PulsePing close කරලා (Exit) ආයේ open කරන්න |
+| Linux: `pulseping: command not found` | `~/.local/bin` තවම PATH එකේ නැහැ | Logout වෙලා ආයේ login වෙන්න, නැත්නම් `~/.profile` එකට `export PATH="$HOME/.local/bin:$PATH"` දාන්න |
+| Linux: හැම ICMP probe එකක්ම fail | ICMP block කරලා, නැත්නම් ඔබේ user ට ping කරන්න අවසර නැහැ | `-m tcp` හෝ `-m http` පාවිච්චි කරන්න |
 | App එක crash වුණා හෝ අමුතු විදිහට හැසිරුණා | Bug එකක් | GitHub issue එකක් එක්ක `%APPDATA%\PulsePing\error.log` යවන්න |
 
 ## උදව්, දායක වීම සහ ස්තුතිය
@@ -276,6 +334,7 @@ PulsePing MIT license එක යටතේ community එකෙන් හදන pr
 **ස්තුතිය**
 
 - [Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger) (ZentixTeam) — මේ project එක පටන් ගන්න අදහස දුන්නු Android app එක. ඔවුන්ට අපගේ හෘදයාංගම ස්තුතිය.
-- Pulitha Mohotti ([i12hacku](https://github.com/i12hacku)): TCP mode, command line, light theme, adapter picker, UI polish සහ bug fixes.
+- Pulitha Mohotti ([i12hacku](https://github.com/i12hacku)): TCP mode, command line, light theme, adapter picker, UI polish, Wi-Fi power saving switch එක, website එක සහ bug fixes.
+- Umesh Tharuka ([umeshtharukaofficial](https://github.com/umeshtharukaofficial)): සිංහල සහ දෙමළ translations සහ Language menu එක.
 - Kaveesha Nirooshan ([knirooshan](https://github.com/knirooshan)): router diagnosis වැඩිදියුණු කිරීම්, network-change handling සහ Valorant region estimates.
 - නිර්මාණය සහ නඩත්තුව: Chathuranga ([Chathuranga97lj](https://github.com/Chathuranga97lj)).
