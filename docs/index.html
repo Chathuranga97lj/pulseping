@@ -560,7 +560,8 @@
     color: var(--text); background: var(--sunk); border: 1px solid var(--border);
     padding: 3px 8px; border-radius: 6px; font-size: 13px;
   }
-  .js .closing.reveal .bgline .trace { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  /* dash 2 > the path's length of 1: Chrome mis-sizes dashes on stretched non-scaling strokes, so a dash of exactly 1 stopped short on wide screens */
+  .js .closing.reveal .bgline .trace { stroke-dasharray: 2; stroke-dashoffset: 2; }
   .js .closing.reveal.in .bgline .trace { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s var(--ease-in-out) .25s; }
   .js .closing.reveal .live-dot { opacity: 0; transition: opacity .4s var(--ease-out) 1.7s; }
   .js .closing.reveal.in .live-dot { opacity: 1; }
