@@ -210,6 +210,8 @@ src/PulsePing/
   app.manifest                 DPI awareness, runs without admin rights
   PulsePing.csproj             For Visual Studio / dotnet build
 tests/Tests.cs                 Automated tests (no test framework needed)
+docs/index.html                Project website (static page for GitHub Pages, served from /docs)
+docs/screenshot.png            Screenshot used in this README
 SECURITY.md                    How to report a security problem, and what the app does
 .github/workflows/build.yml    CI build and tests; publishes a release on v* tags
 ```
@@ -273,8 +275,9 @@ Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach th
 ## Credits
 
 - Inspired by **[Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger)** for Android by ZentixTeam, including the idea of carrier presets. PulsePing is an independent project and isn't affiliated with Z Pinger.
-- **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode, command-line mode, the light theme, the network adapter picker and the v1.3 UI polish.
+- **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode, command-line mode, the light theme, the network adapter picker, the v1.3 UI polish, the Wi-Fi power saving switch and the project website.
 - **[Kaveesha Nirooshan](https://github.com/knirooshan)**: gaming stats, router-vs-ISP diagnosis, Valorant region check, mini overlay and CSV export.
+- **[Umesh Tharuka](https://github.com/umeshtharukaofficial)**: Sinhala and Tamil translations and the Language menu.
 
 Thank you to everyone who reported bugs and suggested ideas!
 
