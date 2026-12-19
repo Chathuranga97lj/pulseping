@@ -2,6 +2,8 @@
 
 **A lightweight network keep-alive and latency monitor for Windows, with a command-line version for Linux.**
 
+🌐 **Website:** [chathuranga97lj.github.io/pulseping](https://chathuranga97lj.github.io/pulseping/) · ⬇️ **Download:** [latest release](https://github.com/Chathuranga97lj/pulseping/releases/latest)
+
 PulsePing sends one tiny request to a server every few seconds. This keeps your connection from going idle and shows you how healthy it is in real time: latency, jitter, packet loss and drop-outs.
 
 It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G radio awake, and brings the same idea to the PC.
@@ -41,7 +43,7 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 
 ## Download
 
-Get `PulsePing.exe` from the [Releases](../../releases) page and run it. Windows SmartScreen may warn you because the app isn't code-signed yet. Click **More info**, then **Run anyway**.
+Get `PulsePing.exe` from the [Releases](../../releases) page (or the [website](https://chathuranga97lj.github.io/pulseping/)) and run it. Windows SmartScreen may warn you because the app isn't code-signed yet. Click **More info**, then **Run anyway**.
 
 **Check your download (optional):** each release lists the SHA-256 checksum of `PulsePing.exe`, and also attaches it as `PulsePing.exe.sha256`. In the folder where you saved the file, run:
 

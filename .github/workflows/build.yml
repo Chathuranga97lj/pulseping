@@ -109,6 +109,8 @@ jobs:
             pulseping-linux-*.tar.gz.sha256
           generate_release_notes: true
           body: |
+            🌐 Website: https://chathuranga97lj.github.io/pulseping/
+
             **SHA-256 of PulsePing.exe:** `${{ steps.hash.outputs.sha256 }}`
 
             To check your download on Windows, run `certutil -hashfile PulsePing.exe SHA256` in the folder where you saved it and compare the result with the line above.
