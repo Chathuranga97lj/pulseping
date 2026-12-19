@@ -6,11 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **PulsePing for Linux**: a `pulseping` terminal command with the same probes, rolling stats, Stable/Spiky/Unstable verdict and router-vs-ISP diagnosis, plus presets (`pulseping hutch`), a quiet keep-alive mode (`-q`), CSV logging, drop/recovery alerts and sleep/wake handling. Released as self-contained `pulseping-linux-x64.tar.gz` and `-arm64.tar.gz` (no .NET needed), with `install.sh` and an optional systemd user service.
 - Sinhala and Tamil UI translations with a **Language** button in the header (English fallback for untranslated labels). Thanks to Umesh Tharuka.
 - One-click switch for Wi-Fi power saving: the **Adapter** menu shows whether it's on and has **Turn off Wi-Fi power saving**, which sets the power plan's Wireless Adapter *Power Saving Mode* to Maximum Performance (plugged in and on battery) and unticks Device Manager's *Allow the computer to turn off this device to save power* for the Wi-Fi adapter. The Device Manager part needs admin rights, so Windows asks once (UAC); saying No leaves it as it was. **Restore Wi-Fi power saving** puts back the earlier values, saved as `WifiPowerBackup=` in `settings.ini`. The items don't appear on PCs without Wi-Fi.
 - A project website at `docs/index.html`: a single static page (no build step, no trackers) that GitHub Pages can serve from the `/docs` folder. It has light and dark themes and works on phones.
 
 ### Fixed
+- HTTP probe failures that .NET reports only as "UnknownError" now show the real reason (connection refused, DNS lookup failed, TLS error, proxy refused).
 - Translated captions no longer overlap the dropdowns next to them, and the Activity buttons widen to fit longer words.
 
 ## [1.3.0] - 2026-12-18

@@ -37,9 +37,45 @@ jobs:
           name: PulsePing
           path: dist/PulsePing.exe
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build pulseping for Linux (x64 and arm64)
+        run: ./build-linux.sh
+
+      - name: Smoke test the x64 build
+        run: |
+          set -eu
+          p=dist/linux/pulseping-linux-x64/pulseping
+          $p --version
+          $p --help > /dev/null
+          $p --list > /dev/null
+          if $p -m bogus 2>/dev/null; then echo "bad arguments should fail"; exit 1; fi
+          python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1
+          $p http://127.0.0.1:8000/ -m http -c 3 -i 0.5 --no-router
+          $p 127.0.0.1:8000 -m tcp -c 3 -i 0.5 --no-router
+          $p 127.0.0.1 -m icmp -c 3 -i 0.5 --no-router
+          if $p 127.0.0.1:1 -m tcp -c 1 --no-router; then echo "a refused port should fail"; exit 1; fi
+
+      - name: Show SHA-256 of the builds
+        run: sha256sum dist/linux/*.tar.gz
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pulseping-linux
+          path: dist/linux/*.tar.gz
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # publish the GitHub release
@@ -49,11 +85,19 @@ jobs:
         with:
           name: PulsePing
 
-      - name: Compute SHA-256 checksum
+      - name: Download the tested Linux packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pulseping-linux
+
+      - name: Compute SHA-256 checksums
         id: hash
         run: |
           sha256sum PulsePing.exe > PulsePing.exe.sha256
           echo "sha256=$(cut -d' ' -f1 PulsePing.exe.sha256)" >> "$GITHUB_OUTPUT"
+          for f in pulseping-linux-*.tar.gz; do sha256sum "$f" > "$f.sha256"; done
+          echo "linux_x64=$(cut -d' ' -f1 pulseping-linux-x64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
+          echo "linux_arm64=$(cut -d' ' -f1 pulseping-linux-arm64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -61,8 +105,16 @@ jobs:
           files: |
             PulsePing.exe
             PulsePing.exe.sha256
+            pulseping-linux-*.tar.gz
+            pulseping-linux-*.tar.gz.sha256
           generate_release_notes: true
           body: |
             **SHA-256 of PulsePing.exe:** `${{ steps.hash.outputs.sha256 }}`
 
             To check your download on Windows, run `certutil -hashfile PulsePing.exe SHA256` in the folder where you saved it and compare the result with the line above.
+
+            **Linux** (command line, no .NET needed): `pulseping-linux-x64.tar.gz` for most PCs, `pulseping-linux-arm64.tar.gz` for Raspberry Pi and other ARM boards.
+            - SHA-256 x64: `${{ steps.hash.outputs.linux_x64 }}`
+            - SHA-256 arm64: `${{ steps.hash.outputs.linux_arm64 }}`
+
+            Check with `sha256sum -c pulseping-linux-x64.tar.gz.sha256`, then `tar xzf pulseping-linux-x64.tar.gz && cd pulseping-linux-x64 && ./install.sh`.
