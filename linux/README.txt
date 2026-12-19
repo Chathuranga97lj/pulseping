@@ -33,4 +33,5 @@ To keep it off with NetworkManager, create /etc/NetworkManager/conf.d/wifi-power
 
 then run: sudo systemctl restart NetworkManager
 
-More: https://github.com/Chathuranga97lj/pulseping
+Website: https://chathuranga97lj.github.io/pulseping/
+Source:  https://github.com/Chathuranga97lj/pulseping

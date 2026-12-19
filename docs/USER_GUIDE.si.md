@@ -329,6 +329,7 @@ PulsePing MIT license එක යටතේ community එකෙන් හදන pr
 - **Bug එකක් report කරන්න හෝ feature එකක් ඉල්ලන්න:** [GitHub](https://github.com/Chathuranga97lj/pulseping/issues) එකේ issue එකක් open කරන්න. `error.log` එක attach කරලා, පාවිච්චි කරපු mode එකයි target එකයි කියන්න.
 - **Security ගැටලුවක් report කරන්න:** Public issue එකක් open නොකර repository එකේ `SECURITY.md` එක අනුගමනය කරන්න.
 - **Code එකට දායක වෙන්න:** `CONTRIBUTING.md` කියවන්න. App එක `build.bat` එකෙන් Windows එකේම C# compiler එකෙන් build වෙනවා, `test.bat` එකෙන් tests run වෙනවා.
+- **Website:** [chathuranga97lj.github.io/pulseping](https://chathuranga97lj.github.io/pulseping/)
 - **Download:** [Releases](https://github.com/Chathuranga97lj/pulseping/releases). සම්පූර්ණ වෙනස්කම් ඉතිහාසය: `CHANGELOG.md`.
 
 **ස්තුතිය**

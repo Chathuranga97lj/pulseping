@@ -329,6 +329,7 @@ PulsePing is MIT-licensed and community-built; bug reports, ideas and pull reque
 - **Report a bug or request a feature:** open an issue on [GitHub](https://github.com/Chathuranga97lj/pulseping/issues). Attach `error.log` and say which mode and target you used.
 - **Report a security issue:** follow `SECURITY.md` in the repository instead of opening a public issue.
 - **Contribute code:** read `CONTRIBUTING.md`. The app builds with Windows' own C# compiler using `build.bat`, and `test.bat` runs the test suite.
+- **Website:** [chathuranga97lj.github.io/pulseping](https://chathuranga97lj.github.io/pulseping/)
 - **Download:** [Releases](https://github.com/Chathuranga97lj/pulseping/releases). Full change history: `CHANGELOG.md`.
 
 **Credits**
