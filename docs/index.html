@@ -434,6 +434,19 @@
   .cli pre .cmd { color: var(--text); }
   .cli pre .ok { color: var(--good); }
   .cli pre .fail { color: var(--bad); }
+  .cli pre .dim { color: var(--dim); }
+  .cli pre .wrapline { display: block; white-space: pre-wrap; }   /* the long stats line wraps like a terminal; the rest scroll */
+  .cli-copy .soon { vertical-align: 3px; margin-left: 6px; }
+  .cli-copy .install {
+    margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--border-soft);
+    font: 12.5px/1.75 var(--mono); color: var(--text); white-space: pre; overflow-x: auto;
+  }
+  .cli-copy .install .dim { color: var(--dim); }
+  .cli-copy .bullets { margin-top: 14px; padding: 0; list-style: none; display: grid; gap: 7px; color: var(--text-2); font-size: 14.5px; }
+  .cli-copy .bullets li { display: flex; gap: 8px; align-items: baseline; }
+  .cli-copy .bullets svg { flex: none; width: 14px; height: 14px; color: var(--good); transform: translateY(2px); }
+  .linux-cli { margin-top: 16px; }
+  .hero-also { margin-top: 14px; font-size: 14px; color: var(--dim); }
 
   /* Links. Standalone: no underline until hover, then one grows from the left; the arrow marks an off-site link.
      Inline (inside sentences): a soft underline that firms up on hover. */
@@ -727,6 +740,7 @@
         <li><svg aria-hidden="true"><use href="#i-check"/></svg>No telemetry</li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg>Free and open source (MIT)</li>
       </ul>
+      <p class="hero-also enter" style="--i:5">On Linux? A <a href="#linux">terminal version</a> is coming in v1.4.</p>
 
       <!-- App mock: rebuilt in HTML from the real v1.3 main window -->
       <div class="mock-stage enter" style="--i:5">
@@ -964,6 +978,33 @@ Probing 1.1.1.1 (icmp), 4 probes:
 Sent 4, failed 1, loss 25.0 %
 Min 8.0 ms, avg 8.3 ms, max 9.0 ms, jitter 1.0 ms</pre>
       </div>
+
+      <div class="cli linux-cli" id="linux">
+        <div class="cli-copy">
+          <h3>Linux too. <span class="soon">Coming in v1.4</span></h3>
+          <p>The <code>pulseping</code> command gives you the same probes, stats and router-vs-ISP diagnosis in a terminal. It's one self-contained file for x64 PCs or a Raspberry Pi, so you don't need .NET or Mono.</p>
+          <ul class="bullets">
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Presets by name: <code>pulseping hutch</code>, <code>pulseping cloudflare</code></span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Runs in the background at login as a systemd service</span></li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Drop and recovery alerts, CSV log, no sudo to install</span></li>
+          </ul>
+<div class="install" aria-label="Install commands"><span class="dim"># from the release page</span>
+tar xzf pulseping-linux-x64.tar.gz
+cd pulseping-linux-x64
+./install.sh --service</div>
+        </div>
+<pre aria-label="Example pulseping output on Linux"><span class="cmd">$ pulseping cloudflare -m icmp</span>
+PulsePing 1.4.0 - ICMP ping to Cloudflare (1.1.1.1) every 5 s.
+Router: 192.168.8.1 (pinged alongside)
+Press Ctrl+C to stop.
+
+10:15:01  <span class="ok">   8.0 ms</span>  reply from 1.1.1.1<span class="dim">  | router 2.1 ms</span>
+10:15:06  <span class="ok">   9.0 ms</span>  reply from 1.1.1.1<span class="dim">  | router 1.8 ms</span>
+10:15:11  <span class="fail">   FAILED</span>  Timed out<span class="dim">  | router 2.0 ms</span>
+10:15:16  <span class="ok">   8.0 ms</span>  reply from 1.1.1.1<span class="dim">  | router 2.2 ms</span>
+<span class="dim">...</span>
+<span class="fail wrapline">10:16:01  -- last 12: avg 8.4 ms, P95 9.6 ms, jitter 0.6 ms, spikes 0, loss 8.3 % | Unstable | Router is clean (2.0 ms) — spikes are on your ISP or game route</span></pre>
+      </div>
     </div>
   </section>
 
@@ -1086,6 +1127,10 @@ Min 8.0 ms, avg 8.3 ms, max 9.0 ms, jitter 1.0 ms</pre>
         <details>
           <summary>Is there a user guide?</summary>
           <div class="ans"><p>Yes, in <a href="https://github.com/Chathuranga97lj/pulseping/blob/main/docs/USER_GUIDE.md">English</a> and <a href="https://github.com/Chathuranga97lj/pulseping/blob/main/docs/USER_GUIDE.si.md" lang="si">සිංහල</a>. It covers every feature, recommended settings for hotspots, gaming and VPNs, data usage and troubleshooting.</p></div>
+        </details>
+        <details>
+          <summary>Does it work on Linux or a Mac?</summary>
+          <div class="ans"><p>Linux, yes, from v1.4: <code>pulseping</code> is a terminal command with the same probes and stats as the Windows app, for x64 PCs and ARM boards such as the Raspberry Pi. It installs without sudo and can run in the background as a systemd user service. There's no Mac version yet.</p></div>
         </details>
         <details>
           <summary>Is it free, and who makes it?</summary>
