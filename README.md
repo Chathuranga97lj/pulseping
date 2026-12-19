@@ -1,6 +1,6 @@
 # PulsePing
 
-**A lightweight network keep-alive and latency monitor for Windows.**
+**A lightweight network keep-alive and latency monitor for Windows, with a command-line version for Linux.**
 
 PulsePing sends one tiny request to a server every few seconds. This keeps your connection from going idle and shows you how healthy it is in real time: latency, jitter, packet loss and drop-outs.
 
@@ -50,6 +50,36 @@ certutil -hashfile PulsePing.exe SHA256
 ```
 
 If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code.
+
+## Linux
+
+PulsePing for Linux is a terminal command, `pulseping`, with the same probes, stats and router-vs-ISP diagnosis as the Windows app. It's one self-contained file, so you don't need .NET or Mono.
+
+1. From the [Releases](../../releases) page, download `pulseping-linux-x64.tar.gz` for most PCs, or `pulseping-linux-arm64.tar.gz` for a Raspberry Pi or other ARM board.
+2. Optional: check it with `sha256sum -c pulseping-linux-x64.tar.gz.sha256`.
+3. Unpack and install it for your user (no sudo; it goes to `~/.local/bin`):
+
+```sh
+tar xzf pulseping-linux-x64.tar.gz
+cd pulseping-linux-x64
+./install.sh              # or ./install.sh --service to keep it running in the background
+```
+
+```text
+pulseping                        Google, HTTP HEAD every 5 s, until Ctrl+C
+pulseping 1.1.1.1 -m icmp        ping Cloudflare (least data)
+pulseping hutch -m tcp -i 1      Hutch's network, every second
+pulseping -q --csv ~/ping.csv    quiet keep-alive with a CSV log
+pulseping --list                 all the presets
+```
+
+Each probe prints one line, with the router's ping alongside. Every 12 probes it prints the rolling stats (average, P95, jitter, spikes, loss), the Stable / Spiky / Unstable verdict and the diagnosis. Ctrl+C prints a summary. Options are like `ping`'s: `-i` and `-W` take **seconds** (the Windows `--probe` mode takes milliseconds).
+
+**In the background:** `./install.sh --service` installs a systemd user service that starts at login and pings Cloudflare every 5 s in quiet mode (`-q`). Quiet mode logs only drops, recoveries and a summary every 15 minutes. Read them with `journalctl --user -u pulseping -f`, and change the target or interval with `systemctl --user edit pulseping`.
+
+**Wi-Fi power saving** causes lag spikes on Linux too. `sudo iw dev wlan0 set power_save off` turns it off until the next reboot. With NetworkManager, put `[connection]` and `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` to keep it off. The `README.txt` in the download has the details.
+
+**Build it yourself:** install the [.NET 8 SDK](https://dot.net) and run `./build-linux.sh`.
 
 ## Quick start
 
@@ -209,11 +239,17 @@ src/PulsePing/
   Resources/app.ico            App icon
   app.manifest                 DPI awareness, runs without admin rights
   PulsePing.csproj             For Visual Studio / dotnet build
+src/PulsePing.Linux/
+  Program.cs                   The Linux pulseping command: probe loop, router probe, output, signals
+  LinuxCli.cs                  Its options, presets and output text (tested on Windows too)
+  PulsePing.Linux.csproj       .NET 8 project; shares Prober, StatsCalculator, NetAdapter and TargetPreset
+linux/                         install.sh, the systemd user service and README.txt for the Linux download
+build-linux.sh                 Builds the Linux packages (needs the .NET 8 SDK)
 tests/Tests.cs                 Automated tests (no test framework needed)
 docs/index.html                Project website (static page for GitHub Pages, served from /docs)
 docs/screenshot.png            Screenshot used in this README
 SECURITY.md                    How to report a security problem, and what the app does
-.github/workflows/build.yml    CI build and tests; publishes a release on v* tags
+.github/workflows/build.yml    CI: Windows build and tests, Linux build and smoke test; publishes releases on v* tags
 ```
 
 ## Roadmap
@@ -237,6 +273,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] Light theme (follows Windows, or pick Light / Dark)
 - [x] Choose which network adapter or interface to probe from
 - [x] One-click toggle for Wi-Fi adapter power saving
+- [x] Linux command-line version, with a systemd service for keep-alive
 
 **Planned**
 

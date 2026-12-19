@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 namespace PulsePing
 {
@@ -276,7 +277,10 @@ namespace PulsePing
             // After an adapter switch the old adapter's idle connections still count, so check the group too.
             bool cold = req.ConnectionGroupName != lastHttpGroup;
             lastHttpGroup = req.ConnectionGroupName;
-            try { cold |= req.ServicePoint.CurrentConnections == 0; } catch { }
+            if (ModernRuntime)
+                cold |= (DateTime.Now - lastHttpOk).TotalSeconds > 55;   // .NET's pool drops connections idle for a minute
+            else
+                try { cold |= req.ServicePoint.CurrentConnections == 0; } catch { }
 
             Stopwatch sw = Stopwatch.StartNew();
             try
@@ -288,6 +292,7 @@ namespace PulsePing
                     r.Ms = sw.Elapsed.TotalMilliseconds;
                     r.IsReconnect = cold;
                     r.Info = "HTTP " + (int)resp.StatusCode + (cold ? " (new conn)" : "");
+                    lastHttpOk = DateTime.Now;
                 }
             }
             catch (WebException ex)
@@ -311,14 +316,42 @@ namespace PulsePing
                         r.Ms = sw.Elapsed.TotalMilliseconds;
                         r.IsReconnect = cold;
                         r.Info = "HTTP " + code + (cold ? " (new conn)" : "");
+                        lastHttpOk = DateTime.Now;
                     }
                 }
                 else
                 {
                     r.Ok = false;
-                    r.Info = Friendly(ex.Status.ToString());
+                    r.Info = HttpFailure(ex);
+                    lastHttpOk = DateTime.MinValue;
                 }
             }
+        }
+
+        // .NET 5 and later (the Linux build) keep HttpWebRequest only for compatibility: ServicePoint is a
+        // stand-in whose CurrentConnections is always 0, and most failures arrive as Status UnknownError
+        // with the real reason inside. .NET Framework reports 4.x here; .NET 5+ reports its own version.
+        static readonly bool ModernRuntime = Environment.Version.Major >= 5;
+        static DateTime lastHttpOk = DateTime.MinValue;
+
+        /// <summary>A short reason for a failed HTTP probe, digging into the inner exceptions when needed.</summary>
+        static string HttpFailure(WebException ex)
+        {
+            string status = ex.Status.ToString();
+            if (status != "UnknownError") return Friendly(status);
+            Exception last = ex;
+            for (Exception e = ex.InnerException; e != null; e = e.InnerException)
+            {
+                last = e;
+                SocketException se = e as SocketException;
+                if (se != null) return Friendly(se.SocketErrorCode.ToString());
+                if (e is System.Security.Authentication.AuthenticationException) return "TLS/SSL error";
+                if (e is TimeoutException) return "Timed out";
+            }
+            string msg = last.Message ?? status;
+            Match m = Regex.Match(msg, @"proxy.*status code '(\d+)'", RegexOptions.IgnoreCase);
+            if (m.Success) return "Proxy refused the connection (HTTP " + m.Groups[1].Value + ")";
+            return msg;
         }
 
         /// <summary>The IPv4 address of the router (default gateway), or null if there isn't one.</summary>

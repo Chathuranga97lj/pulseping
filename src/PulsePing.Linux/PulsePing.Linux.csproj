@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    pulseping for Linux: a terminal version of PulsePing that shares the probe, stats, preset and
+    adapter code with the Windows app (compiled straight from ../PulsePing).
+    Build with build-linux.sh, which publishes one self-contained file per CPU type: no .NET or Mono
+    needed on the user's PC.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>pulseping</AssemblyName>
+    <RootNamespace>PulsePing</RootNamespace>
+    <LangVersion>5</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <!-- HttpWebRequest and ServicePointManager are what the shared Windows code uses -->
+    <NoWarn>$(NoWarn);SYSLIB0014;CA1416</NoWarn>
+
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="LinuxCli.cs" />
+    <Compile Include="..\PulsePing\Prober.cs" />
+    <Compile Include="..\PulsePing\StatsCalculator.cs" />
+    <Compile Include="..\PulsePing\NetAdapter.cs" />
+    <Compile Include="..\PulsePing\TargetPreset.cs" />
+    <Compile Include="..\PulsePing\Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+
+</Project>

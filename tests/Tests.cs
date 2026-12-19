@@ -37,6 +37,8 @@ namespace PulsePing.Tests
             Translations();
             WifiPowerBackupSetting();
             WifiPowerSwitch();
+            LinuxOptionsTests();
+            LinuxTextTests();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
@@ -512,6 +514,109 @@ namespace PulsePing.Tests
         static string Name(NetAdapter a)
         {
             return a == null ? null : a.Name;
+        }
+
+        static LinuxOptions LP(params string[] args)
+        {
+            string error;
+            return LinuxCli.Parse(args, out error);
+        }
+
+        static string LErr(params string[] args)
+        {
+            string error;
+            LinuxCli.Parse(args, out error);
+            return error;
+        }
+
+        static void LinuxOptionsTests()
+        {
+            LinuxOptions o = LP();
+            Equal(null, o.Target, "linux: no target means the default preset");
+            Equal(Prober.ModeHttp, o.Mode, "linux: http by default");
+            Equal(5000, o.IntervalMs, "linux: 5 s by default");
+            Equal(0, o.Count, "linux: runs until Ctrl+C by default");
+            Equal(3000, o.TimeoutMs, "linux: 3 s timeout by default");
+            Equal(true, o.Router, "linux: router probe on by default");
+
+            o = LP("1.1.1.1", "-m", "icmp", "-i", "0.5", "-c", "10", "-W", "1.5", "-q", "--no-router", "--spike", "120");
+            Equal("1.1.1.1", o.Target, "linux: positional target");
+            Equal(Prober.ModeIcmp, o.Mode, "linux: -m icmp");
+            Equal(500, o.IntervalMs, "linux: -i in seconds, decimals allowed");
+            Equal(10, o.Count, "linux: -c");
+            Equal(1500, o.TimeoutMs, "linux: -W in seconds");
+            Equal(true, o.Quiet, "linux: -q");
+            Equal(false, o.Router, "linux: --no-router");
+            Equal(120, o.SpikeMs, "linux: --spike");
+
+            o = LP("--mode=TCP", "--interval=60", "--csv=~/p.csv", "hutch", "--interface", "wlan0");
+            Equal(Prober.ModeTcp, o.Mode, "linux: --mode=value, any case");
+            Equal(60000, o.IntervalMs, "linux: --interval=60 is the maximum");
+            Equal("~/p.csv", o.CsvPath, "linux: --csv=value");
+            Equal("wlan0", o.Interface, "linux: --interface");
+
+            Equal(true, LP("-h").Help, "linux: -h");
+            Equal(true, LP("--version").Version, "linux: --version");
+            Equal(true, LP("--list").List, "linux: --list");
+
+            True(LErr("-m", "ping") != null, "linux: unknown mode rejected");
+            True(LErr("-i", "0.1") != null, "linux: interval below 0.5 s rejected");
+            True(LErr("-i", "61") != null, "linux: interval above 60 s rejected");
+            True(LErr("-i", "1,5") != null, "linux: comma decimals rejected");
+            True(LErr("-c", "0") != null, "linux: count 0 rejected (leave it out to run forever)");
+            True(LErr("-c", "-3") != null, "linux: negative count rejected");
+            True(LErr("--spike", "5") != null, "linux: spike below 20 ms rejected");
+            True(LErr("-W") != null, "linux: missing value rejected");
+            True(LErr("--bogus") != null, "linux: unknown option rejected");
+            True(LErr("a.com", "b.com") != null, "linux: two targets rejected");
+            True(LErr("1.1.1.1", "-m", "icmp", "-I", "wlan0") != null, "linux: icmp with --interface rejected");
+            True(LErr("--csv", "  ") != null, "linux: empty csv path rejected");
+        }
+
+        static void LinuxTextTests()
+        {
+            string label;
+            Equal("https://www.google.com/generate_204", LinuxCli.Resolve(null, Prober.ModeHttp, out label), "linux: default target is Google");
+            Equal("Google", label, "linux: default label drops (Default)");
+            Equal("1.1.1.1", LinuxCli.Resolve("cloudflare", Prober.ModeIcmp, out label), "linux: preset by id, icmp host");
+            Equal("www.hutch.lk:443", LinuxCli.Resolve("Hutch", Prober.ModeTcp, out label), "linux: preset by name, tcp target");
+            Equal("www.mobitel.lk", LinuxCli.Resolve("slt-mobitel", Prober.ModeIcmp, out label), "linux: preset name with punctuation");
+            Equal("example.com:8080", LinuxCli.Resolve(" example.com:8080 ", Prober.ModeTcp, out label), "linux: anything else is used as typed");
+            Equal(null, LinuxCli.FindPreset("custom1"), "linux: custom slots aren't presets on Linux");
+            True(LinuxCli.PresetList().Contains("hutch"), "linux: --list shows the carrier presets");
+            True(!LinuxCli.PresetList().Contains("custom1"), "linux: --list hides custom slots");
+
+            Equal("8.3 ms", LinuxCli.Ms(8.25), "linux: under 10 ms keeps a decimal");
+            Equal("123 ms", LinuxCli.Ms(123.4), "linux: 10 ms and up rounds");
+
+            Equal("", LinuxCli.Csv(null), "csv: null is empty");
+            Equal("plain", LinuxCli.Csv("plain"), "csv: plain text unchanged");
+            Equal("\"a,b\"", LinuxCli.Csv("a,b"), "csv: comma quoted");
+            Equal("\"say \"\"hi\"\"\"", LinuxCli.Csv("say \"hi\""), "csv: quotes doubled");
+            Equal("'=1+1", LinuxCli.Csv("=1+1"), "csv: formula neutralised");
+            Equal("'-5", LinuxCli.Csv("-5"), "csv: leading minus neutralised");
+
+            ProbeResult r = new ProbeResult();
+            r.Ok = true; r.Ms = 12.34; r.Info = "reply from 1.1.1.1"; r.Time = new DateTime(2026, 12, 19, 10, 15, 1);
+            Equal("2026-12-19 10:15:01,1.1.1.1,icmp,1,12.3,reply from 1.1.1.1,2.0",
+                LinuxCli.CsvLine(r, "1.1.1.1", Prober.ModeIcmp, "2.0"), "csv: probe line");
+            r.Ok = false; r.Info = "Timed out";
+            Equal("2026-12-19 10:15:01,1.1.1.1,icmp,0,,Timed out,",
+                LinuxCli.CsvLine(r, "1.1.1.1", Prober.ModeIcmp, null), "csv: failed probe line");
+
+            Equal(true, LinuxCli.LooksLikeWake(TimeSpan.FromSeconds(30), 5000), "linux: 30 s gap at 5 s interval is a wake");
+            Equal(false, LinuxCli.LooksLikeWake(TimeSpan.FromSeconds(8), 5000), "linux: a slow probe isn't a wake");
+            Equal(false, LinuxCli.LooksLikeWake(TimeSpan.FromSeconds(100), 60000), "linux: 60 s interval needs a longer gap");
+
+            Equal("Sent 4, failed 1, loss 25.0 %\nMin 8.0 ms, avg 8.3 ms, max 9.0 ms, jitter 1.0 ms\n",
+                LinuxCli.Summary(4, 1, 8, 8.33, 9, 1, true), "linux: summary text");
+            Equal("Sent 2, failed 2, loss 100.0 %\nNo successful probes.\n",
+                LinuxCli.Summary(2, 2, 0, 0, 0, 0, false), "linux: summary with no replies");
+
+            StabilityStats s = StatsCalculator.Compute(new List<double> { 10, 11, 10, 12, 10, 11, 10, 12 }, 80);
+            string line = LinuxCli.StatsLine(s, "Connection looks stable for gaming");
+            True(line.StartsWith("last 8: avg "), "linux: stats line starts with the window size");
+            True(line.Contains("| Stable | Connection looks stable"), "linux: stats line has verdict and diagnosis");
         }
 
         static void Equal<T>(T expected, T actual, string name)

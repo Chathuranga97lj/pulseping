@@ -1,0 +1,18 @@
+[Unit]
+Description=PulsePing network keep-alive
+Documentation=https://github.com/Chathuranga97lj/pulseping
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Quiet keep-alive: pings Cloudflare every 5 s, logs only drops, recoveries and a summary every
+# 15 minutes (see: journalctl --user -u pulseping). To change the target or interval, run
+#   systemctl --user edit pulseping
+# and add an [Service] section with an empty ExecStart= line, then your own ExecStart= line.
+ExecStart=%h/.local/bin/pulseping -q cloudflare -m icmp -i 5 --no-color
+Restart=on-failure
+RestartSec=10
+Nice=5
+
+[Install]
+WantedBy=default.target
