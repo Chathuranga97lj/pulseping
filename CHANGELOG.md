@@ -5,10 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-19
+
+PulsePing now runs on Linux too, as the `pulseping` terminal command. The Wi-Fi power saving switch and the project website were built by Pulitha Mohotti, and the Sinhala and Tamil translations by Umesh Tharuka. Thank you!
+
+**Heads-up:** turning off Wi-Fi power saving is the one thing in PulsePing that asks for admin rights (once, through Windows' UAC prompt). Everything else still runs as you.
+
 ### Added
 - **PulsePing for Linux**: a `pulseping` terminal command with the same probes, rolling stats, Stable/Spiky/Unstable verdict and router-vs-ISP diagnosis, plus presets (`pulseping hutch`), a quiet keep-alive mode (`-q`), CSV logging, drop/recovery alerts and sleep/wake handling. Released as self-contained `pulseping-linux-x64.tar.gz` and `-arm64.tar.gz` (no .NET needed), with `install.sh` and an optional systemd user service.
 - Sinhala and Tamil UI translations with a **Language** button in the header (English fallback for untranslated labels). Thanks to Umesh Tharuka.
 - One-click switch for Wi-Fi power saving: the **Adapter** menu shows whether it's on and has **Turn off Wi-Fi power saving**, which sets the power plan's Wireless Adapter *Power Saving Mode* to Maximum Performance (plugged in and on battery) and unticks Device Manager's *Allow the computer to turn off this device to save power* for the Wi-Fi adapter. The Device Manager part needs admin rights, so Windows asks once (UAC); saying No leaves it as it was. **Restore Wi-Fi power saving** puts back the earlier values, saved as `WifiPowerBackup=` in `settings.ini`. The items don't appear on PCs without Wi-Fi.
+- A user guide in English and Sinhala (`docs/USER_GUIDE.md`, `docs/USER_GUIDE.si.md`): every feature, recommended settings for hotspots, gaming and VPNs, data usage, troubleshooting and answers to common questions.
 - A project website at `docs/index.html`: a single static page (no build step, no trackers) that GitHub Pages can serve from the `/docs` folder. It has light and dark themes and works on phones.
 
 ### Fixed
@@ -113,7 +120,8 @@ The light theme, the network adapter picker and the UI polish in this release we
 - Options for starting with Windows, starting pinging automatically, and keeping the PC awake.
 - One-click `build.bat` that needs no installed SDK, and a GitHub Actions build and release workflow.
 
-[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.0.0...v1.1.0

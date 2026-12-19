@@ -5,7 +5,7 @@ Thanks for helping out! Bug reports, ideas and pull requests are all welcome.
 ## Getting started
 
 1. Fork the repo and create a branch from `main`, for example `feature/csv-export` or `fix/tray-icon`.
-2. Build with `build.bat`. The app is written to `dist\PulsePing.exe`. You can also open `src/PulsePing/PulsePing.csproj` in Visual Studio.
+2. Build with `build.bat`. The app is written to `dist\PulsePing.exe`. You can also open `src/PulsePing/PulsePing.csproj` in Visual Studio. For the Linux command, install the .NET 8 SDK and run `./build-linux.sh`. It shares `Prober.cs`, `StatsCalculator.cs`, `NetAdapter.cs` and `TargetPreset.cs` with the Windows app, so keep those free of Windows-only calls that run on Linux.
    Run `test.bat` to build and run the automated tests. They also run on every push and pull request. If you change address parsing, HTTP status handling, presets or settings, add a check to `tests/Tests.cs`.
 3. Make your change, then test it by hand:
    - start and stop pinging

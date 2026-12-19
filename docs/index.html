@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PulsePing: network keep-alive and latency monitor for Windows</title>
-<meta name="description" content="PulsePing keeps your Wi-Fi, 4G/5G modem or router from going idle and shows latency, jitter, loss and spikes live. A free, open-source, portable .exe for Windows 10 and 11.">
+<title>PulsePing: network keep-alive and latency monitor for Windows and Linux</title>
+<meta name="description" content="PulsePing keeps your Wi-Fi, 4G/5G modem or router from going idle and shows latency, jitter, loss and spikes live. A free, open-source, portable app for Windows 10 and 11, with a terminal version for Linux.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#111113">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111113'/%3E%3Cpath d='M4 17h6l3-8 5 15 3-7h7' fill='none' stroke='%233B82F6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -212,7 +212,7 @@
   .facts li { display: inline-flex; align-items: center; gap: 7px; }
   .facts svg { width: 15px; height: 15px; color: var(--good); }
 
-  /* ---------- App mock (built from the real v1.3 main window) ---------- */
+  /* ---------- App mock (built from the real v1.4 main window) ---------- */
   .mock-stage { margin: 64px auto 0; padding-bottom: 8px; }
   .win {
     text-align: left;
@@ -446,7 +446,6 @@
   .cli-copy .bullets li { display: flex; gap: 8px; align-items: baseline; }
   .cli-copy .bullets svg { flex: none; width: 14px; height: 14px; color: var(--good); transform: translateY(2px); }
   .linux-cli { margin-top: 16px; }
-  .hero-also { margin-top: 14px; font-size: 14px; color: var(--dim); }
 
   /* Links. Standalone: no underline until hover, then one grows from the left; the arrow marks an off-site link.
      Inline (inside sentences): a soft underline that firms up on hover. */
@@ -568,7 +567,7 @@
   .closing h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 700; line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; }
   .closing p { margin: 14px auto 0; color: var(--text-2); max-width: 52ch; font-size: 17px; }
   .closing .ctas { margin-top: 30px; }
-  .closing .smallprint { margin-top: 22px; font-size: 14px; color: var(--dim); display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .closing .smallprint { max-width: none; margin-top: 22px; font-size: 14px; color: var(--dim); display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .closing .smallprint code {
     color: var(--text); background: var(--sunk); border: 1px solid var(--border);
     padding: 3px 8px; border-radius: 6px; font-size: 13px;
@@ -719,7 +718,7 @@
   <div class="hero" id="top">
     <div class="wrap">
       <a class="tag enter" style="--i:0" href="https://github.com/Chathuranga97lj/pulseping/releases">
-        <span class="dot" aria-hidden="true"></span>New in v1.3.0: light theme and adapter picker
+        <span class="dot" aria-hidden="true"></span>New in v1.4.0: Linux, Wi-Fi switch, languages
       </a>
       <h1 class="enter" style="--i:1"><span>Keep your connection awake.</span> <span class="line2">See every spike.</span></h1>
       <p class="lede enter" style="--i:2">
@@ -731,33 +730,33 @@
         <a class="btn btn-primary" href="https://github.com/Chathuranga97lj/pulseping/releases">
           <svg aria-hidden="true"><use href="#i-download"/></svg>Download PulsePing for Windows
         </a>
-        <a class="btn" href="#how">See how it works</a>
+        <a class="btn" href="#linux">Get it for Linux</a>
       </div>
       <ul class="facts enter" style="--i:4">
-        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Windows 10 and 11</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Windows 10 and 11, and Linux</li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg>One portable .exe under 200 KB</li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg>Runs without admin rights</li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg>No telemetry</li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg>Free and open source (MIT)</li>
       </ul>
-      <p class="hero-also enter" style="--i:5">On Linux? A <a href="#linux">terminal version</a> is coming in v1.4.</p>
 
-      <!-- App mock: rebuilt in HTML from the real v1.3 main window -->
+      <!-- App mock: rebuilt in HTML from the real v1.4 main window -->
       <div class="mock-stage enter" style="--i:5">
         <figure class="win" style="margin-block:0" aria-label="The PulsePing main window while pinging Google every second">
           <div class="titlebar" aria-hidden="true">
-            <svg style="flex:none"><use href="#logo"/></svg><span class="wt">PulsePing v1.3.0 - Network Keep-Alive</span>
+            <svg style="flex:none"><use href="#logo"/></svg><span class="wt">PulsePing v1.4.0 - Network Keep-Alive</span>
             <div class="caption"><span></span><span></span><span></span></div>
           </div>
           <div class="win-body" aria-hidden="true">
             <div class="app-head">
               <div class="name"><svg><use href="#logo"/></svg>PulsePing</div>
-              <span class="ver">v1.3.0</span>
+              <span class="ver">v1.4.0</span>
               <div class="btns">
                 <span class="chip opt">Adapter</span>
                 <span class="chip opt">Theme</span>
                 <span class="chip">Mini</span>
                 <span class="chip">Regions</span>
+                <span class="chip opt">Language</span>
                 <span class="pill bad"><i></i>Unstable</span>
               </div>
             </div>
@@ -956,10 +955,10 @@
           <h3>Command line</h3>
           <p>Run <code>--probe</code> from a script with no window, and get a summary and an exit code.</p>
         </div>
-        <div class="tool next">
+        <div class="tool">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15.5v5M9.5 18h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <h3>Wi-Fi power saving and languages <span class="soon">Coming in v1.4</span></h3>
-          <p>Turn off Wi-Fi power saving from the Adapter menu in one click and restore it later, and use PulsePing in English, <span lang="si">සිංහල</span> or <span lang="ta">தமிழ்</span>.</p>
+          <h3>Wi-Fi power saving and languages</h3>
+          <p>Turn off Wi-Fi power saving from the Adapter menu in one click (Windows asks once) and restore it later. Use PulsePing in English, <span lang="si">සිංහල</span> or <span lang="ta">தமிழ்</span>.</p>
         </div>
       </div>
 
@@ -981,14 +980,14 @@ Min 8.0 ms, avg 8.3 ms, max 9.0 ms, jitter 1.0 ms</pre>
 
       <div class="cli linux-cli" id="linux">
         <div class="cli-copy">
-          <h3>Linux too. <span class="soon">Coming in v1.4</span></h3>
+          <h3>Linux too.</h3>
           <p>The <code>pulseping</code> command gives you the same probes, stats and router-vs-ISP diagnosis in a terminal. It's one self-contained file for x64 PCs or a Raspberry Pi, so you don't need .NET or Mono.</p>
           <ul class="bullets">
             <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Presets by name: <code>pulseping hutch</code>, <code>pulseping cloudflare</code></span></li>
             <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Runs in the background at login as a systemd service</span></li>
             <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Drop and recovery alerts, CSV log, no sudo to install</span></li>
           </ul>
-<div class="install" aria-label="Install commands"><span class="dim"># from the release page</span>
+<div class="install" aria-label="Install commands"><span class="dim"># from the Releases page</span>
 tar xzf pulseping-linux-x64.tar.gz
 cd pulseping-linux-x64
 ./install.sh --service</div>
@@ -1027,7 +1026,8 @@ Press Ctrl+C to stop.
             <tr><th scope="row">Network</th><td class="does">Sends only the probes you choose, plus a ping to your own router</td><td class="never">Sends data, analytics or update checks</td></tr>
             <tr><th scope="row">Files</th><td class="does">Writes its settings, an error log if something breaks, and CSVs you export</td><td class="never">Writes anything outside <code>%APPDATA%\PulsePing</code> unless you export</td></tr>
             <tr><th scope="row">Registry</th><td class="does">Adds a run-at-startup entry for your account, only if you turn on Start with Windows</td><td class="never">Changes other registry settings on its own</td></tr>
-            <tr><th scope="row">Permissions</th><td class="does">Runs as you, with no admin rights</td><td class="never">Asks for admin rights to probe</td></tr>
+            <tr><th scope="row">Permissions</th><td class="does">Runs as you. Asks for admin rights once (Windows UAC), only when you turn off Wi-Fi power saving</td><td class="never">Asks for admin rights to probe</td></tr>
+            <tr><th scope="row">Power settings</th><td class="does">Turns off Wi-Fi power saving only when you click it in the Adapter menu, and puts it back with Restore</td><td class="never">Changes power or adapter settings on its own</td></tr>
             <tr><th scope="row">Games</th><td class="does">Sends its own small requests, like a browser tab</td><td class="never">Reads game memory, injects code, installs drivers or touches game traffic</td></tr>
             <tr><th scope="row">HTTPS</th><td class="does">Lets Windows choose the TLS version</td><td class="never">Turns off certificate checks</td></tr>
           </tbody>
@@ -1130,7 +1130,7 @@ Press Ctrl+C to stop.
         </details>
         <details>
           <summary>Does it work on Linux or a Mac?</summary>
-          <div class="ans"><p>Linux, yes, from v1.4: <code>pulseping</code> is a terminal command with the same probes and stats as the Windows app, for x64 PCs and ARM boards such as the Raspberry Pi. It installs without sudo and can run in the background as a systemd user service. There's no Mac version yet.</p></div>
+          <div class="ans"><p>Linux, yes: <code>pulseping</code> is a terminal command with the same probes and stats as the Windows app, for x64 PCs and ARM boards such as the Raspberry Pi. It installs without sudo and can run in the background as a systemd user service. There's no Mac version yet.</p></div>
         </details>
         <details>
           <summary>Is it free, and who makes it?</summary>
@@ -1156,7 +1156,7 @@ Press Ctrl+C to stop.
         </svg>
         <span class="live-dot" aria-hidden="true"></span>
         <h2 id="cta-title">Give your connection a steady pulse.</h2>
-        <p>Download PulsePing for Windows 10 and 11. No account, no installer, nothing to set up.</p>
+        <p>Download PulsePing for Windows 10 and 11, or the <code>pulseping</code> command for Linux. No account, nothing to set up.</p>
         <div class="ctas">
           <a class="btn btn-primary" href="https://github.com/Chathuranga97lj/pulseping/releases">
             <svg aria-hidden="true"><use href="#i-download"/></svg>Download PulsePing for Windows
@@ -1165,7 +1165,7 @@ Press Ctrl+C to stop.
             <svg aria-hidden="true"><use href="#i-github"/></svg>View the source
           </a>
         </div>
-        <p class="smallprint">Or build it yourself: clone the repo and run <code>build.bat</code></p>
+        <p class="smallprint"><span>Or build it yourself: <code>build.bat</code> on Windows, <code>./build-linux.sh</code> on Linux</span></p>
       </div>
     </div>
   </section>
@@ -1176,7 +1176,7 @@ Press Ctrl+C to stop.
     <div class="foot-grid">
       <div>
         <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>PulsePing</a>
-        <p>A lightweight network keep-alive and latency monitor for Windows.</p>
+        <p>A lightweight network keep-alive and latency monitor for Windows and Linux.</p>
       </div>
       <div>
         <h2>Product</h2>

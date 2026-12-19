@@ -1,38 +1,36 @@
-# PulsePing v1.3.0 user guide
+# PulsePing v1.4.0 user guide
 
-Updated: 18 December 2026 · [සිංහල අනුවාදය (Sinhala version)](USER_GUIDE.si.md)
+Updated: 19 December 2026 · [සිංහල අනුවාදය (Sinhala version)](USER_GUIDE.si.md)
 
 ## What PulsePing is
 
-PulsePing is a free, open-source Windows app that keeps your internet connection awake and shows how healthy it is, live. It is a single portable `.exe` of under 200 KB: no installer, no ads, no telemetry.
+PulsePing is a free, open-source app that keeps your internet connection awake and shows how healthy it is, live. On Windows it is a single portable `.exe` of under 200 KB; on Linux it is the `pulseping` terminal command. No ads, no telemetry.
 
 **The problem.** When a connection sits idle for a few seconds, Wi-Fi adapters and 4G/5G modems (including phone hotspots and USB dongles) drop into power-saving mode. The next packet waits for the radio to wake up, and you feel that as a lag spike in a game or a freeze in a call.
 
 **What PulsePing does.** Every few seconds it sends one tiny probe (under 1 KB) to a server you choose, so the link never goes idle. It also pings your own router at the same time, and turns the results into latency, jitter, packet loss and a plain verdict: Stable, Spiky or Unstable.
 
-It does not touch your games or other apps, change network settings, or need admin rights. Source code and releases: [github.com/Chathuranga97lj/pulseping](https://github.com/Chathuranga97lj/pulseping).
+It does not touch your games or other apps, and it runs without admin rights. The only setting it ever changes is Wi-Fi power saving, and only when you click that switch. Source code and releases: [github.com/Chathuranga97lj/pulseping](https://github.com/Chathuranga97lj/pulseping).
 
-## What's new in v1.3.0
+## What's new in v1.4.0
 
-Version 1.3.0 adds a light theme and a network adapter picker, polishes the whole window, and hardens security.
+Version 1.4.0 brings PulsePing to Linux, adds a one-click switch for Wi-Fi power saving, and speaks Sinhala and Tamil.
 
 | Area | What changed |
 | --- | --- |
-| Light theme | A **Theme** button picks System, Light or Dark. System follows Windows' light/dark setting, even while the app is running. |
-| Adapter picker | An **Adapter** button sends every probe through one connection you choose (Wi-Fi, Ethernet, 4G dongle, hotspot, VPN), or **Automatic**. |
-| Mini View | Two readable lines, a close button, edge snapping, and it no longer takes focus from your game. |
-| Status pill | Says **Measuring…** until it has enough probes; hovering it explains the rating. |
-| Stats | Hover any stat to see what it means. Spikes shows “3 of 18”. |
-| Graph | Time axis (“10 min ago” to “now”) and a labelled spike line. |
-| Activity log | Every line has a time; failed probes have a red-tinted row. |
-| Regions window | Ranked rows, a **Best** tag and a working column header. |
-| Security | Windows chooses the TLS version, and every release lists a SHA-256 checksum. |
+| Linux | The new `pulseping` terminal command has the same probes, stats and router-vs-ISP diagnosis as the Windows app. It can run in the background as a systemd service. See [PulsePing on Linux](#pulseping-on-linux). |
+| Wi-Fi power saving | The **Adapter** menu shows whether Wi-Fi power saving is on, and has **Turn off Wi-Fi power saving** and **Restore Wi-Fi power saving**. |
+| Languages | A **Language** button in the header switches the window to English, සිංහල or தமிழ். |
+| Clearer HTTP errors | Failed HTTP probes say why, for example "Connection refused" or "Proxy refused the connection". |
+| Help | This user guide, in English and Sinhala, and a project website. |
 
-**Heads-up:** if Windows is set to light mode, PulsePing now opens in light. Click **Theme**, then **Dark** to switch back.
+**Heads-up:** **Turn off Wi-Fi power saving** is the only thing in PulsePing that asks for admin rights. Windows shows one UAC prompt, and saying No changes nothing.
+
+Version 1.3.0 added the light theme, the adapter picker, a polished window and SHA-256 checksums on every release.
 
 ## Install and first run
 
-PulsePing needs Windows 10 or 11 and nothing else: there is nothing to install.
+On Windows, PulsePing needs Windows 10 or 11 and nothing else: there is nothing to install. On Linux, see [PulsePing on Linux](#pulseping-on-linux).
 
 1. Open the [Releases page](https://github.com/Chathuranga97lj/pulseping/releases) and download `PulsePing.exe` from the latest release.
 2. Optional but recommended: check the download is genuine. In the folder where you saved it, open a command prompt and run `certutil -hashfile PulsePing.exe SHA256`. The result must match the SHA-256 shown on the release page.
@@ -45,7 +43,7 @@ Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. To start
 
 Five steps get you from a fresh download to a monitored, stable connection in under a minute.
 
-1. **Pick a target** from the Target list. Google (8.8.8.8) or Cloudflare (1.1.1.1) work for almost everyone.
+1. **Pick a target** from the Target list. Google, Google DNS (8.8.8.8) or Cloudflare (1.1.1.1) work for almost everyone.
 2. **Pick a mode.** HTTP HEAD (the default) works everywhere. ICMP Ping uses the least data; if ICMP shows only failures (some networks block it), use TCP Connect.
 3. **Set the interval.** 5 seconds keeps most connections awake; use 1 second while gaming.
 4. **Click Start.** The status pill shows Measuring… for the first few probes, then Stable, Spiky or Unstable.
@@ -113,13 +111,26 @@ The graph shows the last 120 probes. The time axis runs from how far back that i
 
 With the **Router probe** box ticked (on by default), PulsePing also pings your default gateway on every probe. This powers the diagnosis line and the router line on the graph. The router is found again automatically when you change networks.
 
-### Adapter picker (new)
+### Adapter picker
 
 Click **Adapter** in the header to choose which network connection probes use: Wi-Fi, Ethernet, a USB 4G dongle, a phone hotspot or a VPN adapter. **Automatic** uses Windows' normal route. This is useful when the PC has two connections and you want to keep a specific one awake.
 
-### Theme (new)
+### Wi-Fi power saving switch (new)
+
+Wi-Fi power saving is a common cause of lag spikes, so v1.4.0 can turn it off for you. Open the **Adapter** menu: its last part shows whether power saving is on, for example *Wi-Fi power saving: on (adapter)*.
+
+- **Turn off Wi-Fi power saving** sets the power plan's Wireless Adapter setting to Maximum Performance (plugged in and on battery), and unticks Device Manager's *Allow the computer to turn off this device to save power* for your Wi-Fi adapter. The Device Manager part needs admin rights, so Windows asks once. Saying No leaves that part as it was.
+- **Restore Wi-Fi power saving** puts back exactly what was there before. It doesn't touch anything you had already turned off yourself.
+
+These items only appear on PCs with Wi-Fi. On a laptop, turning power saving off uses a little more battery.
+
+### Theme
 
 Click **Theme** to choose **System**, **Light** or **Dark**. System follows Windows and switches live when you change it in Windows settings.
+
+### Language (new)
+
+Click **Language** in the header and pick **English**, **සිංහල** (Sinhala) or **தமிழ்** (Tamil), then restart PulsePing. Labels that aren't translated yet stay in English. The activity log and CSV exports always stay in English, so they're easy to share.
 
 ### Mini View
 
@@ -154,19 +165,54 @@ PulsePing.exe --probe https://www.google.com --mode http --timeout 3000
 
 Options: `--mode http|icmp|tcp` (default http), `--count` (default 4), `--interval` (ms, default 1000), `--timeout` (ms, default 3000), `--adapter`. Exit code 0 means all probes succeeded, 1 means some failed, 2 means invalid arguments.
 
+## PulsePing on Linux
+
+On Linux, PulsePing is the `pulseping` terminal command, with the same probes, rolling stats, verdict and router-vs-ISP diagnosis as the Windows app. It's one self-contained file, so you don't need .NET or Mono.
+
+**Install**
+
+1. From the [Releases page](https://github.com/Chathuranga97lj/pulseping/releases), download `pulseping-linux-x64.tar.gz` for most PCs, or `pulseping-linux-arm64.tar.gz` for a Raspberry Pi or other ARM board.
+2. Optional: check it with `sha256sum -c pulseping-linux-x64.tar.gz.sha256`.
+3. Unpack and install it. No sudo is needed: it goes to `~/.local/bin`.
+
+```
+tar xzf pulseping-linux-x64.tar.gz
+cd pulseping-linux-x64
+./install.sh              # or ./install.sh --service to keep it running in the background
+```
+
+**Use**
+
+```
+pulseping                        Google, HTTP HEAD every 5 s, until Ctrl+C
+pulseping 1.1.1.1 -m icmp        ping Cloudflare (least data)
+pulseping hutch -m tcp -i 1      Hutch's network, every second
+pulseping -q --csv ~/ping.csv    quiet keep-alive with a CSV log
+pulseping --list                 all the presets
+```
+
+Each probe prints one line with the router's ping beside it. Every 12 probes it prints the rolling stats with the Stable, Spiky or Unstable verdict and the diagnosis, and Ctrl+C prints a summary. Like `ping`, `-i` and `-W` take seconds. The Windows `--probe` mode takes milliseconds.
+
+**In the background:** `./install.sh --service` starts PulsePing at every login, pinging Cloudflare every 5 s in quiet mode. Quiet mode logs only drops, recoveries and a summary every 15 minutes: read them with `journalctl --user -u pulseping -f`. To change the target or interval, run `systemctl --user edit pulseping`.
+
+**Wi-Fi power saving on Linux:** `sudo iw dev wlan0 set power_save off` turns it off until the next reboot. With NetworkManager, put `[connection]` and `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` and restart NetworkManager to keep it off.
+
+**Remove it:** `./install.sh --uninstall`.
+
 ## Recommended settings
 
 For most people, ICMP Ping to Google DNS or Cloudflare every 5 seconds with Router probe on is the right setup. Adjust for your situation:
 
 | Situation | Target | Mode | Interval | Notes |
 | --- | --- | --- | --- | --- |
-| Phone hotspot (Hutch, Dialog, Mobitel, Airtel) | Google 8.8.8.8 or Cloudflare 1.1.1.1 | ICMP; TCP if ICMP fails | 5 s | Keep Router probe on to see whether the phone link or the carrier is the problem |
+| Phone hotspot (Hutch, Dialog, Mobitel, Airtel) | Google 8.8.8.8 or Cloudflare 1.1.1.1 | ICMP; TCP if ICMP fails | 5 s | Keep Router probe on to see whether the phone link or the carrier is the problem. If the PC joins the hotspot over Wi-Fi, turn off Wi-Fi power saving |
 | USB 4G/5G dongle or home router | Google or Cloudflare | ICMP | 5 s | Pick the dongle in **Adapter** if the PC also has Wi-Fi |
 | Online gaming | Nearest region from **Regions**, or the game server IP as a Custom URL | ICMP or TCP | 1 s | Use Mini View on top of the game |
 | Video calls / work from home | Google or Cloudflare | ICMP | 2–5 s | Watch Jitter: under 10 ms is smooth |
 | Using a VPN | Google or Cloudflare | HTTP HEAD | 5 s | Pick the VPN adapter in **Adapter** to test through the tunnel |
 | Lowest data use | Cloudflare 1.1.1.1 | ICMP | 10 s | About 0.05 MB per hour |
 | Checking your carrier | Your carrier from the Sri Lanka group | HTTP or TCP | 5 s | Carrier websites can be slow to respond; compare with Google before blaming the network |
+| Linux PC or Raspberry Pi | `cloudflare` | `-m icmp` | `-i 5` | `./install.sh --service` keeps it running at every login |
 
 ## Questions and answers
 
@@ -175,6 +221,10 @@ These are the questions people have asked about PulsePing since launch, with str
 ### Will it get me banned in online games? Is it safe with anti-cheat?
 
 Yes, it is safe. PulsePing never opens, reads or injects into any game, and it does not change Windows network settings. It only sends its own small probes, like running `ping` in a command prompt. Anti-cheat systems (Vanguard, Easy Anti-Cheat, BattlEye) have no reason to flag it.
+
+### Is PulsePing a VPN or a speed booster?
+
+Neither. It doesn't hide your IP, unblock sites, give free data or raise your download speed above your package, and your traffic goes the same way as before. What it removes is the wake-up delay and the lag spikes after your connection has been idle for a few seconds. A plain `ping -t 1.1.1.1` keeps a link awake too. PulsePing adds the tray icon, start at login, stats, graph, alerts and the router-vs-ISP check.
 
 ### Will it lower my game ping?
 
@@ -212,9 +262,13 @@ ICMP Ping to 8.8.8.8 or 1.1.1.1 every 5 seconds, with Router probe on. If ICMP s
 
 They are estimates. PulsePing probes Amazon (AWS) servers in the same regions as Riot's game servers, because Riot's own servers don't answer pings. Expect the real in-game ping to be close but not identical. That is why those targets are labelled “(est.)”.
 
-### Does it work on a smart TV, phone or Mac?
+### Does it work on Linux, a Mac, a phone or a smart TV?
 
-No. PulsePing is a Windows app (Windows 10 and 11). For Android, the original inspiration, Z Pinger: Network Stabilizer, is on the Play Store. Smart TVs (for example Samsung live-TV apps) can't run it, and running PulsePing on a PC on the same Wi-Fi does not keep the TV's own connection awake.
+Linux, yes: see [PulsePing on Linux](#pulseping-on-linux). There's no Mac version yet. For Android, the original inspiration, Z Pinger: Network Stabilizer, is on the Play Store. Smart TVs (for example Samsung live-TV apps) can't run it, and running PulsePing on a PC on the same Wi-Fi does not keep the TV's own connection awake.
+
+### Why does it ask for admin rights?
+
+Only **Turn off** and **Restore Wi-Fi power saving** ask, because Windows protects the Device Manager setting they change. Windows shows one UAC prompt each time you click one of them. Probing, stats and everything else run as you, without admin rights.
 
 ### What does it send, and what does it store?
 
@@ -222,7 +276,7 @@ It sends only the probes to the target you chose and to your router. There is no
 
 ### Is it safe? Has it been checked?
 
-The full source code is public on GitHub, every release is built automatically by GitHub Actions from that code, and each release lists a SHA-256 checksum you can verify. A full code and security review before v1.3.0 found no harmful behaviour: no hidden network calls, no file access outside its own settings folder, and no admin rights needed.
+The full source code is public on GitHub, every release is built automatically by GitHub Actions from that code, and each release lists a SHA-256 checksum you can verify. A full code and security review before v1.3.0 found no harmful behaviour: no hidden network calls and no file access outside its own settings folder. The Wi-Fi power saving switch added in v1.4.0 was reviewed the same way: its admin part can only change the power setting of the Wi-Fi adapters that are actually installed.
 
 ### Why does Windows show a SmartScreen warning?
 
@@ -234,7 +288,7 @@ If a captive portal or proxy needs sign-in, HTTP mode will show failures (407, 5
 
 ### What happened to the project? Is it still maintained?
 
-Yes. PulsePing went from a first release to v1.3.0 in a few weeks, with contributions from the community: TCP mode, command line, light theme, adapter picker and UI polish all came from contributors. Updates appear on the Releases page.
+Yes. PulsePing went from a first release to v1.4.0 in a few weeks, with contributions from the community: TCP mode, command line, light theme, adapter picker, UI polish, the Wi-Fi power saving switch, the website and the Sinhala and Tamil translations all came from contributors. v1.4.0 also added the Linux version. Updates appear on the Releases page.
 
 ## Tips for a more stable connection
 
@@ -243,7 +297,7 @@ PulsePing tells you where the problem is; these changes often fix it.
 - **Read the router line first.** If your router itself shows spikes, the problem is inside your home: weak Wi-Fi, a busy channel, or a phone hotspot far from the PC. Fix that before blaming your ISP.
 - **Move closer or use a cable.** For a phone hotspot, keep the phone near the PC and on charge; phones throttle hotspots when the battery is low or hot. A USB-tethered hotspot is usually steadier than Wi-Fi.
 - **Use 5 GHz Wi-Fi** if your router offers it. It has less interference than 2.4 GHz, at shorter range.
-- **Turn off Wi-Fi power saving in Windows.** Device Manager → Network adapters → your Wi-Fi adapter → Power Management → untick “Allow the computer to turn off this device to save power”. Also set the Windows power plan to Best performance while gaming.
+- **Turn off Wi-Fi power saving.** Open **Adapter** → **Turn off Wi-Fi power saving** and accept the Windows prompt. Also set the Windows power plan to Best performance while gaming.
 - **Pause big downloads.** Steam updates, cloud backups and Windows Update can cause spikes on slow links. If spikes start suddenly, check what else is downloading.
 - **Compare targets before blaming a carrier.** If Google is smooth but a carrier's website is slow, the website is slow, not your connection.
 - **Export a CSV when you complain.** A log showing loss and spikes with times is strong evidence when you contact your ISP.
@@ -262,6 +316,10 @@ PulsePing tells you where the problem is; these changes often fix it.
 | Start with Windows stopped working | The `.exe` was moved | Open PulsePing once from its new place; it repairs the entry |
 | A selected adapter vanished | It was unplugged or disabled | PulsePing falls back to Automatic; pick it again when it's back |
 | Probes fail for a moment after waking the PC | The network is reconnecting | Normal: failures in the first 30 s after wake are ignored |
+| The menu still says *Wi-Fi power saving: on (adapter)* | You said No to the Windows prompt | Click it again and choose Yes; the power plan part is already done |
+| The window is still in English after picking a language | The language applies after a restart | Close PulsePing from the tray (Exit) and open it again |
+| Linux: `pulseping: command not found` | `~/.local/bin` isn't on your PATH yet | Log out and back in, or add `export PATH="$HOME/.local/bin:$PATH"` to `~/.profile` |
+| Linux: every ICMP probe fails | ICMP is blocked, or ping isn't allowed for your user | Use `-m tcp` or `-m http` |
 | The app crashed or behaved oddly | A bug | Send `%APPDATA%\PulsePing\error.log` with a GitHub issue |
 
 ## Help, contributing and credits
@@ -276,6 +334,7 @@ PulsePing is MIT-licensed and community-built; bug reports, ideas and pull reque
 **Credits**
 
 - Inspired by [Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger) by ZentixTeam, the Android app whose idea started this project.
-- Pulitha Mohotti ([i12hacku](https://github.com/i12hacku)): TCP mode, command line, light theme, adapter picker, UI polish and bug fixes.
+- Pulitha Mohotti ([i12hacku](https://github.com/i12hacku)): TCP mode, command line, light theme, adapter picker, UI polish, the Wi-Fi power saving switch, the website and bug fixes.
+- Umesh Tharuka ([umeshtharukaofficial](https://github.com/umeshtharukaofficial)): the Sinhala and Tamil translations and the Language menu.
 - Kaveesha Nirooshan ([knirooshan](https://github.com/knirooshan)): router diagnosis improvements, network-change handling and the Valorant region estimates.
 - Created and maintained by Chathuranga ([Chathuranga97lj](https://github.com/Chathuranga97lj)).
