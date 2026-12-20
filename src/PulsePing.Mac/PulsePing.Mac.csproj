@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    PulsePing for macOS: the window app (Avalonia), sharing the probe, stats, preset and
+    translation code with the Windows app and the pulseping command.
+    Build the .app with build-macos-app.sh (needs a Mac and the .NET 8 SDK).
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>PulsePing</AssemblyName>
+    <RootNamespace>PulsePing</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Deterministic>true</Deterministic>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <!-- HttpWebRequest and ServicePointManager are what the shared Windows code uses -->
+    <NoWarn>$(NoWarn);SYSLIB0014;CA1416;CS0649</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="App.cs" />
+    <Compile Include="MainWindow.cs" />
+    <Compile Include="MiniWindow.cs" />
+    <Compile Include="LatencyGraph.cs" />
+    <Compile Include="PingMonitor.cs" />
+    <Compile Include="MacSettings.cs" />
+    <Compile Include="MacSystem.cs" />
+    <Compile Include="..\PulsePing.Linux\LinuxCli.cs" />
+    <Compile Include="..\PulsePing\Prober.cs" />
+    <Compile Include="..\PulsePing\StatsCalculator.cs" />
+    <Compile Include="..\PulsePing\NetAdapter.cs" />
+    <Compile Include="..\PulsePing\TargetPreset.cs" />
+    <Compile Include="..\PulsePing\Strings.cs" />
+    <Compile Include="..\PulsePing\Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\tray-*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+  </ItemGroup>
+
+</Project>
