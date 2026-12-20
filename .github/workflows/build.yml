@@ -102,14 +102,27 @@ jobs:
           if $p 127.0.0.1:1 -m tcp -c 1 --no-router; then echo "a refused port should fail"; exit 1; fi
           codesign --verify dist/macos/pulseping-osx-x64/pulseping
 
+      - name: Build the PulsePing.app window app (Apple Silicon and Intel)
+        run: ./build-macos-app.sh osx-arm64 osx-x64
+
+      - name: Check the app bundles
+        run: |
+          set -eu
+          for f in dist/macos-app/*.dmg; do hdiutil imageinfo "$f" > /dev/null; done
+          codesign --verify --deep --strict dist/macos-app/PulsePing.app
+          plutil -lint dist/macos-app/PulsePing.app/Contents/Info.plist
+
       - name: Show SHA-256 of the builds
-        run: shasum -a 256 dist/macos/*.tar.gz
+        run: shasum -a 256 dist/macos/*.tar.gz dist/macos-app/*.dmg dist/macos-app/*.zip
 
       - name: Upload macOS packages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pulseping-macos
-          path: dist/macos/*.tar.gz
+          path: |
+            dist/macos/*.tar.gz
+            dist/macos-app/*.dmg
+            dist/macos-app/*.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -141,7 +154,9 @@ jobs:
           for f in pulseping-linux-*.tar.gz; do sha256sum "$f" > "$f.sha256"; done
           echo "linux_x64=$(cut -d' ' -f1 pulseping-linux-x64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
           echo "linux_arm64=$(cut -d' ' -f1 pulseping-linux-arm64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
-          for f in pulseping-osx-*.tar.gz; do sha256sum "$f" > "$f.sha256"; done
+          for f in pulseping-osx-*.tar.gz PulsePing-*-macOS-*.dmg PulsePing-*-macOS-*.zip; do sha256sum "$f" > "$f.sha256"; done
+          echo "app_arm64=$(cut -d' ' -f1 PulsePing-*-macOS-arm64.dmg.sha256)" >> "$GITHUB_OUTPUT"
+          echo "app_x64=$(cut -d' ' -f1 PulsePing-*-macOS-x64.dmg.sha256)" >> "$GITHUB_OUTPUT"
           echo "osx_arm64=$(cut -d' ' -f1 pulseping-osx-arm64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
           echo "osx_x64=$(cut -d' ' -f1 pulseping-osx-x64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
 
@@ -155,6 +170,10 @@ jobs:
             pulseping-linux-*.tar.gz.sha256
             pulseping-osx-*.tar.gz
             pulseping-osx-*.tar.gz.sha256
+            PulsePing-*-macOS-*.dmg
+            PulsePing-*-macOS-*.dmg.sha256
+            PulsePing-*-macOS-*.zip
+            PulsePing-*-macOS-*.zip.sha256
           generate_release_notes: true
           body: |
             🌐 Website: https://chathuranga97lj.github.io/pulseping/
@@ -168,6 +187,10 @@ jobs:
             - SHA-256 arm64: `${{ steps.hash.outputs.linux_arm64 }}`
 
             Check with `sha256sum -c pulseping-linux-x64.tar.gz.sha256`, then `tar xzf pulseping-linux-x64.tar.gz && cd pulseping-linux-x64 && ./install.sh`.
+
+            **macOS app** (window, menu bar icon, notifications): `PulsePing-<version>-macOS-arm64.dmg` for Apple Silicon, `-x64.dmg` for Intel. Open the .dmg and drag PulsePing to Applications. It isn't notarized, so the first time right-click PulsePing and choose **Open**.
+            - SHA-256 arm64 .dmg: `${{ steps.hash.outputs.app_arm64 }}`
+            - SHA-256 x64 .dmg: `${{ steps.hash.outputs.app_x64 }}`
 
             **macOS** (command line, no .NET needed): `pulseping-osx-arm64.tar.gz` for Apple Silicon (M1 and later), `pulseping-osx-x64.tar.gz` for Intel Macs.
             - SHA-256 arm64: `${{ steps.hash.outputs.osx_arm64 }}`
