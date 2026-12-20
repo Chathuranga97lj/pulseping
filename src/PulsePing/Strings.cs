@@ -43,6 +43,13 @@ namespace PulsePing
             { "Loss", "නැතිවීම" },
             { "Language", "භාෂාව" },
             { "No activity yet. Probe results and events will appear here.", "තවම ක්‍රියාකාරකම් නැත. පරීක්ෂණ ප්‍රතිඵල මෙහි පෙන්වනු ඇත." },
+            // macOS app
+            { "Keep Mac awake while running", "ධාවනය වන විට Mac එක අවදියෙන් තබන්න" },
+            { "Start at login", "පිවිසෙන විට ආරම්භ කරන්න" },
+            { "Mini view", "කුඩා දසුන" },
+            { "Notify on drops", "සම්බන්ධතාවය බිඳ වැටෙන විට දැනුම් දෙන්න" },
+            { "Custom target", "අභිරුචි ඉලක්කය" },
+            { "Close to menu bar", "වසන විට menu bar එකේ තබන්න" },
         };
 
         static readonly Dictionary<string, string> Ta = new Dictionary<string, string>
@@ -74,6 +81,13 @@ namespace PulsePing
             { "Loss", "இழப்பு" },
             { "Language", "மொழி" },
             { "No activity yet. Probe results and events will appear here.", "இன்னும் செயல்பாடு இல்லை. சோதனை முடிவுகள் இங்கே தோன்றும்." },
+            // macOS app
+            { "Keep Mac awake while running", "இயங்கும்போது Mac ஐ விழித்திருக்க வை" },
+            { "Start at login", "உள்நுழையும்போது தொடங்கு" },
+            { "Mini view", "சிறு பார்வை" },
+            { "Notify on drops", "இணைப்பு துண்டிக்கப்படும்போது அறிவி" },
+            { "Custom target", "தனிப்பயன் இலக்கு" },
+            { "Close to menu bar", "மூடும்போது menu bar இல் வை" },
         };
 
         public static string T(string english)

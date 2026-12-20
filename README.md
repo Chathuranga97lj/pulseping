@@ -1,6 +1,6 @@
 # PulsePing
 
-**A lightweight network keep-alive and latency monitor for Windows, with a command-line version for Linux and macOS.**
+**A lightweight network keep-alive and latency monitor for Windows and macOS, with a command-line version for Linux and macOS.**
 
 🌐 **Website:** [chathuranga97lj.github.io/pulseping](https://chathuranga97lj.github.io/pulseping/) · ⬇️ **Download:** [latest release](https://github.com/Chathuranga97lj/pulseping/releases/latest)
 
@@ -86,6 +86,33 @@ Each probe prints one line, with the router's ping alongside. Every 12 probes it
 **Build it yourself:** install the [.NET 8 SDK](https://dot.net) and run `./build-linux.sh`.
 
 ## macOS
+
+### The PulsePing app
+
+PulsePing for Mac is a window app with the same probes, live graph, stat tiles, Stable / Spiky / Unstable verdict and router-vs-ISP diagnosis as the Windows app. It runs on macOS 12 or later, on Apple Silicon and Intel Macs, and needs no .NET.
+
+1. From the [Releases](../../releases) page, download `PulsePing-<version>-macOS-arm64.dmg` for Apple Silicon (M1 and later) or `-x64.dmg` for an Intel Mac.
+2. Open the .dmg and drag **PulsePing** to **Applications**.
+3. The app is signed but not notarized (that needs a paid Apple Developer account), so macOS blocks it the first time:
+   - **macOS 15 (Sequoia) or later:** open PulsePing once and close the warning, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+   - **macOS 12 to 14:** right-click PulsePing, choose **Open**, then **Open** again.
+
+   After that it opens normally. (Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/PulsePing.app`.)
+
+What's in it:
+
+- **Target, Mode and Interval** like the Windows app (presets for Google, Cloudflare, the Sri Lankan operators and more, or type any URL, host, IP or `host:port`), and **Start / Stop**. Changing them while running restarts at once.
+- **Live graph** of the last 120 probes: the target in green with spikes marked, the router in grey, failed probes in red and the spike limit dashed.
+- **Stat tiles** (last, average, P95, jitter, spikes, loss, router) and the diagnosis line, e.g. *Router is clean - spikes are on your ISP*.
+- **Menu bar icon** that turns green, orange or red with the connection, with Start/Stop, Mini view and Quit. Closing the window keeps PulsePing running there (turn off *Close to menu bar* to quit instead).
+- **Mini view**: a small always-on-top window with the current latency and verdict.
+- **Notifications** when the connection drops and comes back, saying whether Wi-Fi, the router or the ISP is the problem.
+- **Activity log** with Copy, Clear and **Export CSV** (the same columns as `pulseping --csv`).
+- **Keep Mac awake while running**, **Start pinging when the app opens**, **Start at login** (opens in the menu bar), **English / සිංහල / தமிழ்**, and **System / Light / Dark** theme. Settings are saved in `~/Library/Application Support/PulsePing/settings.json`.
+
+**Build it yourself (on a Mac):** install the [.NET 8 SDK](https://dot.net) and run `./build-macos-app.sh` (or `./build-macos-app.sh osx-arm64 osx-x64`). It makes `dist/macos-app/PulsePing.app` plus a .dmg and .zip per CPU type, signed ad hoc.
+
+### The `pulseping` command
 
 The same `pulseping` command runs on macOS 12 or later, on Apple Silicon (M1 and later) and Intel Macs. It's one self-contained, ad-hoc signed file, so you don't need .NET.
 
@@ -274,10 +301,21 @@ src/PulsePing.Linux/
                                signals, notifications
   LinuxCli.cs                  Its options, presets, output text and parsers (tested on Windows too)
   PulsePing.Linux.csproj       .NET 8 project; shares Prober, StatsCalculator, NetAdapter and TargetPreset
+src/PulsePing.Mac/
+  App.cs                       The Mac app (Avalonia): settings, engine events, menu bar icon, windows
+  MainWindow.cs                Main window: target/mode/interval, status, stat tiles, graph, log, options
+  LatencyGraph.cs              The live latency graph
+  MiniWindow.cs                The always-on-top mini view
+  PingMonitor.cs               The probe loop on a background thread (same logic as the pulseping command)
+  MacSystem.cs                 Router detection, notifications, start at login, keeping the Mac awake
+  MacSettings.cs               Settings saved as JSON in ~/Library/Application Support/PulsePing
+  Assets/                      App icon and the menu bar icons
+  PulsePing.Mac.csproj         .NET 8 + Avalonia project; shares the Windows app's probe, stats, presets and translations
 linux/                         install.sh, the systemd user service and README.txt for the Linux download
 build-linux.sh                 Builds the Linux packages (needs the .NET 8 SDK)
 macos/                         install.sh, the launchd agent and README.txt for the macOS download
-build-macos.sh                 Builds and signs the macOS packages (needs a Mac and the .NET 8 SDK)
+build-macos.sh                 Builds and signs the macOS command-line packages (needs a Mac and the .NET 8 SDK)
+build-macos-app.sh             Builds PulsePing.app as a signed .dmg and .zip (needs a Mac and the .NET 8 SDK)
 tests/Tests.cs                 Automated tests (no test framework needed)
 docs/index.html                Project website (static page for GitHub Pages, served from /docs)
 docs/screenshot.png            Screenshot used in this README
@@ -310,6 +348,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] Linux command-line version, with a systemd service for keep-alive
 - [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
 - [x] macOS command-line version (Apple Silicon and Intel), with a launchd agent and notifications
+- [x] macOS app with live graph, menu bar icon, mini view, notifications and translations
 
 **Planned**
 
@@ -317,6 +356,7 @@ Ideas for future versions. Contributions are welcome.
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
 - [ ] Installer / winget package and code-signed releases
+- [ ] Notarized macOS app (needs an Apple Developer account)
 
 ## FAQ
 
