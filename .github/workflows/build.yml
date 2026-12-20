@@ -27,15 +27,78 @@ jobs:
         shell: cmd
         run: test.bat /nopause
 
+      # On a v* tag the tag must match the version in AssemblyInfo.cs, which names the installer.
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $exe = (Get-Item dist/PulsePing.exe).VersionInfo.ProductVersion
+          $tag = '${{ github.ref_name }}'.TrimStart('v')
+          if ($exe -ne $tag) { Write-Error "Tag v$tag does not match the app version $exe in AssemblyInfo.cs."; exit 1 }
+          Write-Host "Version $exe"
+
+      # Signing runs only for v* tags, and only when signing secrets are set (docs/signing.md).
+      # Otherwise installer/sign.ps1 logs that it skipped, so forks and pull requests still pass.
+      - name: Sign PulsePing.exe
+        shell: pwsh
+        env:
+          ARTIFACT_SIGNING_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ARTIFACT_SIGNING_ENDPOINT || '' }}
+          ARTIFACT_SIGNING_ACCOUNT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ARTIFACT_SIGNING_ACCOUNT || '' }}
+          ARTIFACT_SIGNING_PROFILE: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ARTIFACT_SIGNING_PROFILE || '' }}
+          AZURE_TENANT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_SECRET || '' }}
+          SIGNING_PFX_BASE64: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNING_PFX_BASE64 || '' }}
+          SIGNING_PFX_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNING_PFX_PASSWORD || '' }}
+        run: ./installer/sign.ps1 dist/PulsePing.exe
+
+      - name: Install Inno Setup if the runner doesn't have it
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (Test-Path $iscc) { Write-Host "Inno Setup is already installed."; exit 0 }
+          choco install innosetup --version 6.4.0 --no-progress -y
+          if (-not (Test-Path $iscc)) { Write-Error "Inno Setup did not install to $iscc."; exit 1 }
+
+      - name: Build the installer (and sign it and its uninstaller when secrets are set)
+        shell: pwsh
+        env:
+          ARTIFACT_SIGNING_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ARTIFACT_SIGNING_ENDPOINT || '' }}
+          ARTIFACT_SIGNING_ACCOUNT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ARTIFACT_SIGNING_ACCOUNT || '' }}
+          ARTIFACT_SIGNING_PROFILE: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ARTIFACT_SIGNING_PROFILE || '' }}
+          AZURE_TENANT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_SECRET || '' }}
+          SIGNING_PFX_BASE64: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNING_PFX_BASE64 || '' }}
+          SIGNING_PFX_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNING_PFX_PASSWORD || '' }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $method = ./installer/sign.ps1 -Check
+          if ($method -eq 'none')
+          {
+            Write-Host "Code signing skipped for the installer: no signing secrets are set (see docs/signing.md)."
+            & $iscc /Q installer/PulsePing.iss
+          }
+          else
+          {
+            $ps = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+            $sign = "$ps -NoProfile -ExecutionPolicy Bypass -File `$q$PWD\installer\sign.ps1`$q `$f"
+            & $iscc /Q /DSign "/Spulseping=$sign" installer/PulsePing.iss
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist/PulsePing-*-setup.exe
+
       - name: Show SHA-256 of the build
         shell: pwsh
-        run: (Get-FileHash dist/PulsePing.exe -Algorithm SHA256).Hash.ToLower()
+        run: Get-FileHash dist/PulsePing.exe, dist/PulsePing-*-setup.exe -Algorithm SHA256 | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) }
 
       - name: Upload build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PulsePing
-          path: dist/PulsePing.exe
+          path: |
+            dist/PulsePing.exe
+            dist/PulsePing-*-setup.exe
 
   linux:
     runs-on: ubuntu-latest
@@ -131,6 +194,13 @@ jobs:
     permissions:
       contents: write   # publish the GitHub release
     steps:
+      # Only the winget templates and script are needed from the source.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: winget-src
+          sparse-checkout: winget
+          persist-credentials: false
+
       - name: Download the tested build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -159,6 +229,8 @@ jobs:
         run: |
           sha256sum PulsePing.exe > PulsePing.exe.sha256
           echo "sha256=$(cut -d' ' -f1 PulsePing.exe.sha256)" >> "$GITHUB_OUTPUT"
+          for f in PulsePing-*-setup.exe; do sha256sum "$f" > "$f.sha256"; done
+          echo "setup=$(cut -d' ' -f1 PulsePing-*-setup.exe.sha256)" >> "$GITHUB_OUTPUT"
           for f in pulseping-linux-*.tar.gz; do sha256sum "$f" > "$f.sha256"; done
           echo "linux_x64=$(cut -d' ' -f1 pulseping-linux-x64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
           echo "linux_arm64=$(cut -d' ' -f1 pulseping-linux-arm64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
@@ -168,12 +240,28 @@ jobs:
           echo "osx_arm64=$(cut -d' ' -f1 pulseping-osx-arm64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
           echo "osx_x64=$(cut -d' ' -f1 pulseping-osx-x64.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
 
+      # The installer's hash goes into winget manifests for this version; submitting them to
+      # microsoft/winget-pkgs is a manual step (docs/winget.md).
+      - name: Fill in the winget manifests for this release
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          ./winget-src/winget/update-manifests.ps1 -Version $v -InstallerPath "PulsePing-$v-setup.exe" -OutDir "winget-manifests/$v"
+
+      - name: Upload the winget manifests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: winget-manifests
+          path: winget-manifests/
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
             PulsePing.exe
             PulsePing.exe.sha256
+            PulsePing-*-setup.exe
+            PulsePing-*-setup.exe.sha256
             pulseping-linux-*.tar.gz
             pulseping-linux-*.tar.gz.sha256
             pulseping-osx-*.tar.gz
@@ -188,7 +276,10 @@ jobs:
 
             **SHA-256 of PulsePing.exe:** `${{ steps.hash.outputs.sha256 }}`
 
-            To check your download on Windows, run `certutil -hashfile PulsePing.exe SHA256` in the folder where you saved it and compare the result with the line above.
+            **Windows installer:** `PulsePing-<version>-setup.exe` installs PulsePing for your user only (no admin rights) with a Start menu shortcut and an uninstaller. Or download the portable `PulsePing.exe` and run it from anywhere.
+            - SHA-256 of the installer: `${{ steps.hash.outputs.setup }}`
+
+            To check your download on Windows, run `certutil -hashfile PulsePing.exe SHA256` (or the installer's name) in the folder where you saved it and compare the result with the line above.
 
             **Linux** (command line, no .NET needed): `pulseping-linux-x64.tar.gz` for most PCs, `pulseping-linux-arm64.tar.gz` for Raspberry Pi and other ARM boards.
             - SHA-256 x64: `${{ steps.hash.outputs.linux_x64 }}`

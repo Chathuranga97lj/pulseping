@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Windows installer**: `PulsePing-<version>-setup.exe` installs PulsePing for the current user, with no admin rights, to `%LOCALAPPDATA%\Programs\PulsePing`, with a Start menu shortcut (and an optional desktop one), an entry in Settings → Apps, and an option to open PulsePing when it finishes. Uninstalling closes PulsePing, removes "Start with Windows" when it points to the installed copy, and asks before deleting `%APPDATA%\PulsePing\settings.ini`. The portable `PulsePing.exe` is still released as before. Build it locally with `build-installer.bat` and Inno Setup 6.
+- Releases now include the installer and its SHA-256 checksum, and CI builds the installer on every push.
+- Code signing for the Windows exe, the installer and its uninstaller, with timestamps, through Azure Artifact Signing (formerly Trusted Signing) or a PFX certificate. It runs for release tags once signing secrets are set, and is skipped with a log line otherwise. See `docs/signing.md`.
+- winget manifests for `PulsePing.PulsePing` (user scope, silent install), filled in with each release's version and installer checksum, and a guide to submitting them (`docs/winget.md`).
+
 ## [1.5.0] - 2026-12-20
 
 PulsePing now runs on the Mac: as a window app with a menu bar icon, and as the `pulseping` terminal command. Both were built by Chiran Pathirana, in his first contributions to the project. Thank you!
