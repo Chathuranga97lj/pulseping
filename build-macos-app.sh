@@ -79,7 +79,7 @@ EOF
   # as code because they sit in Contents/MacOS), then the bundle. Ad hoc: no Apple account needed.
   xattr -cr "$app"
   echo "  signing $(find "$app/Contents/MacOS" -type f | wc -l | tr -d ' ') files ..."
-  find "$app/Contents/MacOS" -type f ! -name PulsePing -print0 | xargs -0 codesign --force --sign - 2>/dev/null
+  find "$app/Contents/MacOS" -type f ! -name PulsePing -exec codesign --force --sign - {} \;
   codesign --force --sign - "$app/Contents/MacOS/PulsePing" 2>/dev/null
   codesign --force --sign - "$app" 2>/dev/null
   codesign --verify --deep --strict "$app"
