@@ -29,4 +29,4 @@ Every release is built from this repository by GitHub Actions and lists the SHA-
 certutil -hashfile PulsePing.exe SHA256
 ```
 
-You can also build the exact same source yourself with `build.bat` (Windows) or `./build-linux.sh` (Linux, needs the .NET 8 SDK). The Linux packages have their own SHA-256 files on each release: check them with `sha256sum -c`.
+You can also build the exact same source yourself with `build.bat` (Windows), `./build-linux.sh` (Linux) or `./build-macos-app.sh` and `./build-macos.sh` (on a Mac); the last three need the .NET 8 SDK. The Linux and macOS packages have their own SHA-256 files on each release: check them with `sha256sum -c` or `shasum -a 256 -c`. The macOS builds are signed ad hoc but not notarized.

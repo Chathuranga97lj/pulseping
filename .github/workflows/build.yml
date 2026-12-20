@@ -146,6 +146,14 @@ jobs:
         with:
           name: pulseping-macos
 
+      # An artifact uploaded from several paths keeps their folders (macos/, macos-app/),
+      # so put every package next to the others before hashing and publishing.
+      - name: Gather the packages in one folder
+        run: |
+          set -eu
+          find . -mindepth 2 -type f \( -name '*.tar.gz' -o -name '*.dmg' -o -name '*.zip' \) -exec mv -t . {} +
+          ls -la
+
       - name: Compute SHA-256 checksums
         id: hash
         run: |

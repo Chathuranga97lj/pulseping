@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-20
+
+PulsePing now runs on the Mac: as a window app with a menu bar icon, and as the `pulseping` terminal command. Both were built by Chiran Pathirana, in his first contributions to the project. Thank you!
+
+**Heads-up for Mac users:** the app is signed but not notarized, so macOS blocks it the first time. On macOS 15 or later, open it once, then click **Open Anyway** in System Settings → Privacy & Security; on macOS 12-14, right-click it and choose **Open**.
+
 ### Added
 - **PulsePing for Mac app**: a window app for macOS 12 or later (Apple Silicon and Intel) with the Windows app's target presets, modes and intervals, a live latency graph with the router alongside, stat tiles, the Stable/Spiky/Unstable verdict and diagnosis, an activity log with CSV export, a menu bar icon that shows the connection's state, a mini view, drop/recovery notifications, Keep Mac awake, Start at login, and English/Sinhala/Tamil with System/Light/Dark themes. Built with Avalonia, sharing the probe, stats, preset and translation code. `build-macos-app.sh` makes ad-hoc signed `PulsePing-<version>-macOS-arm64.dmg` / `-x64.dmg` (and .zip); CI builds them and releases include them.
 - New Sinhala and Tamil strings for the Mac app (*Keep Mac awake while running*, *Start at login*, *Mini view*, *Notify on drops*, *Custom target*, *Close to menu bar*). The Tamil ones would benefit from a native speaker's review.
@@ -128,7 +134,8 @@ The light theme, the network adapter picker and the UI polish in this release we
 - Options for starting with Windows, starting pinging automatically, and keeping the PC awake.
 - One-click `build.bat` that needs no installed SDK, and a GitHub Actions build and release workflow.
 
-[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Chathuranga97lj/pulseping/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Chathuranga97lj/pulseping/compare/v1.1.0...v1.2.0
