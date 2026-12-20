@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- A **Download** section on the website with a card for Windows, macOS and Linux. Each button downloads the right file from the latest release and shows its size, and the card for the visitor's own system is marked. The header's Download button now jumps to it.
+
 ## [1.5.0] - 2026-12-20
 
 PulsePing now runs on the Mac: as a window app with a menu bar icon, and as the `pulseping` terminal command. Both were built by Chiran Pathirana, in his first contributions to the project. Thank you!
