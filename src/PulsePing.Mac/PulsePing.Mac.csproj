@@ -20,6 +20,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Deterministic>true</Deterministic>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <DebugType>none</DebugType>   <!-- no .pdb next to the app: Contents/MacOS must hold only signed programs -->
     <!-- HttpWebRequest and ServicePointManager are what the shared Windows code uses -->
     <NoWarn>$(NoWarn);SYSLIB0014;CA1416;CS0649</NoWarn>
   </PropertyGroup>

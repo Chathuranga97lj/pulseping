@@ -47,7 +47,12 @@ for rid in $rids; do
   arch="${rid#osx-}"
   echo "Building PulsePing.app for $rid ..."
   pub="$work/publish-$rid"
-  dotnet publish src/PulsePing.Mac -c Release -r "$rid" --self-contained -o "$pub" -nologo -v quiet
+  # Single file: all .NET code goes inside the PulsePing program, so Contents/MacOS holds only
+  # Mach-O files (the program and native .dylib libraries). Those carry their code signature inside
+  # the file. A loose .dll would keep its signature in extended attributes, which copies, zips and
+  # downloads often drop, and then macOS calls the app damaged.
+  dotnet publish src/PulsePing.Mac -c Release -r "$rid" --self-contained -o "$pub" -nologo -v quiet \
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false
 
   app="$work/$rid/PulsePing.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -75,8 +80,15 @@ for rid in $rids; do
 EOF
   chmod 755 "$app/Contents/MacOS/PulsePing"
 
-  # Sign every file inside (programs, libraries and the .NET .dll files, which macOS treats
-  # as code because they sit in Contents/MacOS), then the bundle. Ad hoc: no Apple account needed.
+  # Every file in Contents/MacOS must be a real program or library (see the publish note above).
+  for f in "$app/Contents/MacOS"/*; do
+    if ! file -b "$f" | grep -q "Mach-O"; then
+      echo "build-macos-app.sh: $(basename "$f") in Contents/MacOS isn't a Mach-O file; it can't hold its own signature." >&2
+      exit 1
+    fi
+  done
+
+  # Sign the native libraries, then the program, then the bundle. Ad hoc: no Apple account needed.
   xattr -cr "$app"
   echo "  signing $(find "$app/Contents/MacOS" -type f | wc -l | tr -d ' ') files ..."
   find "$app/Contents/MacOS" -type f ! -name PulsePing -exec codesign --force --sign - {} \;
@@ -91,6 +103,20 @@ EOF
   cp -R "$app" "$dmgdir/"
   ln -s /Applications "$dmgdir/Applications"
   hdiutil create -quiet -volname "PulsePing" -srcfolder "$dmgdir" -ov -format UDZO "$out/PulsePing-$version-macOS-$arch.dmg"
+
+  # Check the app inside what people actually download, not just the working copy.
+  mnt="$work/mnt-$rid"
+  mkdir -p "$mnt"
+  hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$out/PulsePing-$version-macOS-$arch.dmg"
+  if ! codesign --verify --deep --strict "$mnt/PulsePing.app"; then
+    hdiutil detach -quiet "$mnt"; echo "build-macos-app.sh: the app in the .dmg fails signature checks." >&2; exit 1
+  fi
+  hdiutil detach -quiet "$mnt"
+  unz="$work/unzip-$rid"
+  mkdir -p "$unz"
+  ditto -x -k "$out/PulsePing-$version-macOS-$arch.zip" "$unz"
+  codesign --verify --deep --strict "$unz/PulsePing.app" ||
+    { echo "build-macos-app.sh: the app in the .zip fails signature checks." >&2; exit 1; }
 
   # Keep an unpacked copy to try it right away (only for this Mac's CPU)
   case "$(uname -m):$rid" in
