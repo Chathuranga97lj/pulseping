@@ -1,6 +1,6 @@
 # PulsePing
 
-**A lightweight network keep-alive and latency monitor for Windows, with a command-line version for Linux.**
+**A lightweight network keep-alive and latency monitor for Windows, with a command-line version for Linux and macOS.**
 
 🌐 **Website:** [chathuranga97lj.github.io/pulseping](https://chathuranga97lj.github.io/pulseping/) · ⬇️ **Download:** [latest release](https://github.com/Chathuranga97lj/pulseping/releases/latest)
 
@@ -53,7 +53,7 @@ certutil -hashfile PulsePing.exe SHA256
 
 If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code.
 
-On Linux? See [Linux](#linux) below for the `pulseping` command.
+On Linux or a Mac? See [Linux](#linux) and [macOS](#macos) below for the `pulseping` command.
 
 ## Linux
 
@@ -84,6 +84,32 @@ Each probe prints one line, with the router's ping alongside. Every 12 probes it
 **Wi-Fi power saving** causes lag spikes on Linux too. `sudo iw dev wlan0 set power_save off` turns it off until the next reboot. With NetworkManager, put `[connection]` and `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` to keep it off. The `README.txt` in the download has the details.
 
 **Build it yourself:** install the [.NET 8 SDK](https://dot.net) and run `./build-linux.sh`.
+
+## macOS
+
+The same `pulseping` command runs on macOS 12 or later, on Apple Silicon (M1 and later) and Intel Macs. It's one self-contained, ad-hoc signed file, so you don't need .NET.
+
+1. From the [Releases](../../releases) page, download `pulseping-osx-arm64.tar.gz` for Apple Silicon, or `pulseping-osx-x64.tar.gz` for an Intel Mac.
+2. Optional: check it with `shasum -a 256 -c pulseping-osx-arm64.tar.gz.sha256`.
+3. Unpack and install it for your user (no sudo; it goes to `~/.local/bin`):
+
+```sh
+tar xzf pulseping-osx-arm64.tar.gz
+cd pulseping-osx-arm64
+./install.sh              # or ./install.sh --service to keep it running in the background
+```
+
+The options and output are the same as on Linux. Some extras that help on a Mac:
+
+- **Router found automatically:** the router (default gateway) is read from macOS; if .NET can't see it, `pulseping` asks `route -n get default`.
+- **What dropped:** when the connection is lost, the message says whether the Mac lost its network (Wi-Fi or cable disconnected), the router stopped answering, or the router answers and the problem is the ISP or mobile network.
+- **`--notify`** shows a Notification Center alert with a sound when the connection drops and when it comes back (on Linux it uses `notify-send`).
+- **Keep the Mac awake** while logging: `caffeinate -i pulseping 1.1.1.1 -m icmp --csv ~/ping.csv`.
+- **In the background:** `./install.sh --service` installs a launchd agent that starts at login, pings Cloudflare every 2 s in quiet mode with `--notify`, and logs every probe to `~/Library/Logs/pulseping/pulseping.csv` (choose another file with `CSV=/path/to/file.csv ./install.sh --service`). Drops, recoveries and summaries go to `~/Library/Logs/pulseping.log`.
+- **Router spikes of 20-100 ms** over Wi-Fi can come from the Mac itself: AirDrop and Handoff briefly switch the Wi-Fi channel. Turn them off for a test if the router line looks spiky.
+- The Windows app's Wi-Fi power saving switch has no macOS version.
+
+**Build it yourself (on a Mac):** install the [.NET 8 SDK](https://dot.net) and run `./build-macos.sh` (or `./build-macos.sh osx-arm64 osx-x64` for both). It signs the program with `codesign` (ad hoc, no Apple account needed).
 
 ## Quick start
 
@@ -244,16 +270,20 @@ src/PulsePing/
   app.manifest                 DPI awareness, runs without admin rights
   PulsePing.csproj             For Visual Studio / dotnet build
 src/PulsePing.Linux/
-  Program.cs                   The Linux pulseping command: probe loop, router probe, output, signals
-  LinuxCli.cs                  Its options, presets and output text (tested on Windows too)
+  Program.cs                   The Linux/macOS pulseping command: probe loop, router probe, output,
+                               signals, notifications
+  LinuxCli.cs                  Its options, presets, output text and parsers (tested on Windows too)
   PulsePing.Linux.csproj       .NET 8 project; shares Prober, StatsCalculator, NetAdapter and TargetPreset
 linux/                         install.sh, the systemd user service and README.txt for the Linux download
 build-linux.sh                 Builds the Linux packages (needs the .NET 8 SDK)
+macos/                         install.sh, the launchd agent and README.txt for the macOS download
+build-macos.sh                 Builds and signs the macOS packages (needs a Mac and the .NET 8 SDK)
 tests/Tests.cs                 Automated tests (no test framework needed)
 docs/index.html                Project website (static page for GitHub Pages, served from /docs)
 docs/screenshot.png            Screenshot used in this README
 SECURITY.md                    How to report a security problem, and what the app does
-.github/workflows/build.yml    CI: Windows build and tests, Linux build and smoke test; publishes releases on v* tags
+.github/workflows/build.yml    CI: Windows build and tests, Linux and macOS builds and smoke tests;
+                               publishes releases on v* tags
 ```
 
 ## Roadmap
@@ -279,6 +309,7 @@ Ideas for future versions. Contributions are welcome.
 - [x] One-click toggle for Wi-Fi adapter power saving
 - [x] Linux command-line version, with a systemd service for keep-alive
 - [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
+- [x] macOS command-line version (Apple Silicon and Intel), with a launchd agent and notifications
 
 **Planned**
 

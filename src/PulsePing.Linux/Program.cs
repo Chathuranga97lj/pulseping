@@ -1,5 +1,6 @@
-// pulseping for Linux: the same probes and stats as the Windows app, in a terminal.
-// Runs until Ctrl+C (or --count probes); -q makes it a quiet keep-alive for a systemd service.
+// pulseping for Linux and macOS: the same probes and stats as the Windows app, in a terminal.
+// Runs until Ctrl+C (or --count probes); -q makes it a quiet keep-alive for a systemd service
+// (Linux) or a launchd agent (macOS).
 
 using System;
 using System.Collections.Generic;
@@ -29,6 +30,66 @@ namespace PulsePing
         static int exitCode;
         static int summaryPrinted;
 
+        static bool IsMac { get { return RuntimeInformation.IsOSPlatform(OSPlatform.OSX); } }
+
+        static string OsName() { return IsMac ? "macOS" : "Linux"; }
+
+        /// <summary>The router's IPv4 address. Uses .NET first; on macOS falls back to
+        /// "route -n get default" when .NET reports no gateway.</summary>
+        static string DetectGateway()
+        {
+            string gw = Prober.DetectDefaultGateway();
+            if (gw != null || !IsMac) return gw;
+            return MacRouteGateway();
+        }
+
+        static string MacRouteGateway()
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("/sbin/route", "-n get default");
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                psi.UseShellExecute = false;
+                using (Process p = Process.Start(psi))
+                {
+                    string output = p.StandardOutput.ReadToEnd();
+                    if (!p.WaitForExit(2000)) { try { p.Kill(); } catch { } return null; }
+                    return LinuxCli.ParseRouteGateway(output);
+                }
+            }
+            catch { return null; }
+        }
+
+        /// <summary>A desktop notification: Notification Center on macOS, notify-send on Linux.
+        /// Fire and forget; does nothing if neither is available.</summary>
+        static void Notify(string title, string text)
+        {
+            try
+            {
+                ProcessStartInfo psi;
+                if (IsMac)
+                {
+                    psi = new ProcessStartInfo("/usr/bin/osascript");
+                    psi.ArgumentList.Add("-e");
+                    psi.ArgumentList.Add("display notification \"" + LinuxCli.AppleScriptString(text) +
+                        "\" with title \"" + LinuxCli.AppleScriptString(title) + "\" sound name \"Basso\"");
+                }
+                else
+                {
+                    psi = new ProcessStartInfo("notify-send");
+                    psi.ArgumentList.Add(title);
+                    psi.ArgumentList.Add(text);
+                }
+                psi.UseShellExecute = false;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                Process p = Process.Start(psi);
+                if (p != null) p.Dispose();
+            }
+            catch { }
+        }
+
         static int Main(string[] args)
         {
             string error;
@@ -39,7 +100,7 @@ namespace PulsePing
                 return 2;
             }
             if (o.Help) { Console.Write(LinuxCli.Usage); return 0; }
-            if (o.Version) { Console.WriteLine("pulseping " + Version() + " (Linux)"); return 0; }
+            if (o.Version) { Console.WriteLine("pulseping " + Version() + " (" + OsName() + ")"); return 0; }
             if (o.List) { Console.Write(LinuxCli.PresetList()); return 0; }
 
             color = !o.NoColor && !Console.IsOutputRedirected &&
@@ -88,17 +149,18 @@ namespace PulsePing
                 if (stop) Environment.Exit(130);   // a second Ctrl+C quits at once
                 stop = true;
             };
-            // systemd stop (SIGTERM): same thing.
+            // systemd or launchd stop (SIGTERM): same thing.
             PosixSignalRegistration term = PosixSignalRegistration.Create(PosixSignal.SIGTERM,
                 delegate (PosixSignalContext c) { c.Cancel = true; stop = true; });
 
-            string gateway = o.Router ? Prober.DetectDefaultGateway() : null;
+            string gateway = o.Router ? DetectGateway() : null;
             Header(o, label, target, gateway);
 
             List<double> samples = new List<double>(), router = new List<double>();
             int inRow = 0, routerFailsInRow = 0, n = 0;
             bool lost = false, routerOff = !o.Router;
             DateTime lostAt = DateTime.MinValue, graceUntil = DateTime.MinValue;
+            string lostCause = null;
             DateTime lastProbe = DateTime.MinValue, lastSummary = DateTime.Now, lastGatewayCheck = DateTime.Now;
             string connType = Prober.DetectConnectionType();
 
@@ -118,7 +180,7 @@ namespace PulsePing
                 if (!routerOff && (gateway == null || (now - lastGatewayCheck).TotalSeconds >= 60))
                 {
                     lastGatewayCheck = now;
-                    string gw = Prober.DetectDefaultGateway();
+                    string gw = DetectGateway();
                     if (gw != gateway)
                     {
                         if (gw != null && !o.Quiet) Note("Router: " + gw, Dim);
@@ -189,13 +251,22 @@ namespace PulsePing
                     {
                         lost = true;
                         lostAt = r.Time;
-                        Note("Connection lost: " + LostAfter + " probes in a row failed (" + r.Info + ").", Red);
+                        // Tell a dropped Wi-Fi apart from a hung router and from an ISP outage.
+                        bool hasNetwork = o.Router ? DetectGateway() != null : true;
+                        lostCause = o.Router ? LinuxCli.LossCause(hasNetwork, hasRouter, hasRouter && gr.Ok) : null;
+                        Note("Connection lost: " + LostAfter + " probes in a row failed (" + r.Info + ")" +
+                            (lostCause != null ? " - " + lostCause : "") + ".", Red);
+                        if (o.Notify) Notify("PulsePing: connection lost", lostCause != null ? lostCause : (r.Info ?? "probes failing"));
                     }
                 }
                 else if (r.Ok)
                 {
                     if (lost)
-                        Note("Connection back after " + Duration(r.Time - lostAt) + ".", Green);
+                    {
+                        string back = "Connection back after " + Duration(r.Time - lostAt);
+                        Note(back + (lostCause != null ? " (was: " + lostCause + ")" : "") + ".", Green);
+                        if (o.Notify) Notify("PulsePing: connection back", back + ".");
+                    }
                     lost = false;
                     inRow = 0;
                 }

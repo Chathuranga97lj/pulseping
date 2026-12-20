@@ -39,6 +39,7 @@ namespace PulsePing.Tests
             WifiPowerSwitch();
             LinuxOptionsTests();
             LinuxTextTests();
+            MacOsTests();
 
             Console.WriteLine();
             Console.WriteLine("{0} passed, {1} failed", passed, failed);
@@ -571,6 +572,35 @@ namespace PulsePing.Tests
             True(LErr("a.com", "b.com") != null, "linux: two targets rejected");
             True(LErr("1.1.1.1", "-m", "icmp", "-I", "wlan0") != null, "linux: icmp with --interface rejected");
             True(LErr("--csv", "  ") != null, "linux: empty csv path rejected");
+        }
+
+        static void MacOsTests()
+        {
+            string route =
+                "   route to: default\n" +
+                "destination: default\n" +
+                "       mask: default\n" +
+                "    gateway: 192.168.0.1\n" +
+                "  interface: en0\n" +
+                "      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>\n";
+            Equal("192.168.0.1", LinuxCli.ParseRouteGateway(route), "macos: gateway from route -n get default");
+            Equal("10.0.0.1", LinuxCli.ParseRouteGateway("gateway: 10.0.0.1\r\ninterface: en1\r\n"), "macos: CRLF output");
+            Equal(null, LinuxCli.ParseRouteGateway("route: writing to routing socket: not in table\n"), "macos: no default route");
+            Equal(null, LinuxCli.ParseRouteGateway("    gateway: fe80::1%en0\n"), "macos: IPv6 gateway ignored");
+            Equal(null, LinuxCli.ParseRouteGateway("    gateway: link#14\n"), "macos: interface route ignored");
+            Equal(null, LinuxCli.ParseRouteGateway(null), "macos: null output");
+
+            True(LinuxCli.LossCause(false, false, false).Contains("Wi-Fi"), "loss: no network blames Wi-Fi or cable");
+            True(LinuxCli.LossCause(true, true, false).Contains("router isn't answering"), "loss: silent router");
+            True(LinuxCli.LossCause(true, true, true).Contains("ISP"), "loss: router fine means ISP");
+            Equal("router not checked", LinuxCli.LossCause(true, false, false), "loss: no router probe");
+
+            Equal("say \\\"hi\\\" \\\\ ok", LinuxCli.AppleScriptString("say \"hi\" \\ ok"), "applescript: quotes and backslashes escaped");
+            Equal("a b", LinuxCli.AppleScriptString("a\nb"), "applescript: newline becomes a space");
+            Equal("", LinuxCli.AppleScriptString(null), "applescript: null is empty");
+
+            Equal(true, LP("--notify").Notify, "linux/macos: --notify");
+            Equal(false, LP().Notify, "linux/macos: no notifications by default");
         }
 
         static void LinuxTextTests()

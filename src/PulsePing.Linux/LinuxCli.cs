@@ -21,6 +21,7 @@ namespace PulsePing
         public string CsvPath;
         public int SpikeMs = 80;
         public bool NoColor;
+        public bool Notify;              // desktop notification on drops and recoveries
         public bool Help, Version, List;
     }
 
@@ -42,12 +43,14 @@ namespace PulsePing
             "  -i, --interval S    seconds between probes, 0.5-60 (default 5)\n" +
             "  -c, --count N       stop after N probes (default: run until Ctrl+C)\n" +
             "  -W, --timeout S     seconds to wait for each probe, 0.5-30 (default 3)\n" +
-            "  -I, --interface IF  send from this network interface, e.g. wlan0 (http/tcp)\n" +
+            "  -I, --interface IF  send from this network interface, e.g. wlan0/en0 (http/tcp)\n" +
             "  -q, --quiet         keep-alive mode: print only drops, recoveries and a\n" +
-            "                      summary every 15 minutes (good for a systemd service)\n" +
+            "                      summary every 15 minutes (for a systemd/launchd service)\n" +
             "      --csv FILE      append every probe to a CSV file\n" +
             "      --spike MS      latency above which a probe is a spike, 20-2000 (default 80)\n" +
             "      --no-router     don't ping the router alongside the target\n" +
+            "      --notify        desktop notification on drops and recoveries\n" +
+            "                      (macOS Notification Center, or notify-send on Linux)\n" +
             "      --no-color      plain output\n" +
             "      --list          show the presets\n" +
             "  -V, --version       show the version\n" +
@@ -82,6 +85,7 @@ namespace PulsePing
                 if (name == "-q" || name == "--quiet") { o.Quiet = true; continue; }
                 if (name == "--no-router") { o.Router = false; continue; }
                 if (name == "--no-color") { o.NoColor = true; continue; }
+                if (name == "--notify") { o.Notify = true; continue; }
 
                 if (IsValueOption(name))
                 {
@@ -288,6 +292,41 @@ namespace PulsePing
             if ("=+-@".IndexOf(s[0]) >= 0) s = "'" + s;
             if (s.IndexOfAny(new char[] { ',', '"', '\n', '\r' }) >= 0) return "\"" + s.Replace("\"", "\"\"") + "\"";
             return s;
+        }
+
+        /// <summary>Why the connection was lost, from what the router probe and the network
+        /// settings show at that moment. hasNetwork = an interface is up with a default route.</summary>
+        public static string LossCause(bool hasNetwork, bool routerChecked, bool routerOk)
+        {
+            if (!hasNetwork) return "no network: Wi-Fi or cable disconnected";
+            if (!routerChecked) return "router not checked";
+            if (!routerOk) return "the router isn't answering: router or Wi-Fi link";
+            return "the router answers, so the problem is past it: ISP or mobile network";
+        }
+
+        /// <summary>Finds "gateway: 192.168.0.1" in the output of macOS "route -n get default".
+        /// IPv4 only; null when there's no default route.</summary>
+        public static string ParseRouteGateway(string routeOutput)
+        {
+            if (routeOutput == null) return null;
+            foreach (string raw in routeOutput.Split('\n'))
+            {
+                string line = raw.Trim();
+                if (!line.StartsWith("gateway:")) continue;
+                string value = line.Substring("gateway:".Length).Trim();
+                System.Net.IPAddress ip;
+                if (System.Net.IPAddress.TryParse(value, out ip) &&
+                    ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                    return ip.ToString();
+            }
+            return null;
+        }
+
+        /// <summary>Text made safe to put inside an AppleScript "..." string.</summary>
+        public static string AppleScriptString(string s)
+        {
+            if (s == null) return "";
+            return s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " ");
         }
 
         /// <summary>True when the gap since the last probe means the PC slept (or the process was paused).</summary>
