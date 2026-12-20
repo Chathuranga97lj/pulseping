@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **PulsePing for macOS**: the `pulseping` terminal command now runs on macOS 12 or later, released as self-contained, ad-hoc signed `pulseping-osx-arm64.tar.gz` (Apple Silicon) and `pulseping-osx-x64.tar.gz` (Intel), with `install.sh` and an optional launchd agent (`./install.sh --service`). Built with the new `build-macos.sh`; CI builds and smoke-tests it on a macOS runner and adds it to releases.
+- On macOS the router is found with `route -n get default` when .NET reports no default gateway.
+- When the connection is lost, `pulseping` now says why: the computer lost its network (Wi-Fi or cable disconnected), the router isn't answering, or the router answers and the problem is the ISP or mobile network. The recovery line repeats the cause.
+- `--notify`: a desktop notification when the connection drops and when it comes back (Notification Center with a sound on macOS, `notify-send` on Linux).
+
 ## [1.4.0] - 2026-12-19
 
 PulsePing now runs on Linux too, as the `pulseping` terminal command. The Wi-Fi power saving switch and the project website were built by Pulitha Mohotti, and the Sinhala and Tamil translations by Umesh Tharuka. Thank you!

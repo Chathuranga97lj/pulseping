@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  PulsePing background agent for macOS (launchd), the macOS version of linux/pulseping.service.
+  install.sh copies this to ~/Library/LaunchAgents, fills in __HOME__, and adds a CSV log when asked
+  (set CSV=/path/file.csv when running install.sh with the service option).
+  Quiet keep-alive, like the Linux service: pings Cloudflare every 5 s alongside the router, notifies on drops and
+  recoveries, and writes drops, recoveries and a summary every 15 minutes to ~/Library/Logs/pulseping.log.
+  To change the target or interval, edit ProgramArguments and run install.sh with the service option again.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.pulseping.agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/.local/bin/pulseping</string>
+    <string>-q</string>
+    <string>1.1.1.1</string>
+    <string>-m</string>
+    <string>icmp</string>
+    <string>-i</string>
+    <string>5</string>
+    <!-- __CSV_ARGS__ -->
+    <string>--notify</string>
+    <string>--no-color</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/pulseping.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/pulseping.log</string>
+</dict>
+</plist>
