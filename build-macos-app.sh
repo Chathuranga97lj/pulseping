@@ -94,7 +94,7 @@ EOF
 
   # Keep an unpacked copy to try it right away (only for this Mac's CPU)
   case "$(uname -m):$rid" in
-    arm64:osx-arm64|x86_64:osx-x64) rm -rf "$out/PulsePing.app"; ditto --norsrc --noextattr "$app" "$out/PulsePing.app" ;;
+    arm64:osx-arm64|x86_64:osx-x64) rm -rf "$out/PulsePing.app"; ditto --norsrc "$app" "$out/PulsePing.app" ;;
   esac
   echo "  $(du -h "$out/PulsePing-$version-macOS-$arch.dmg" | cut -f1)  $out/PulsePing-$version-macOS-$arch.dmg"
 done
