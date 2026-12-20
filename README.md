@@ -53,7 +53,7 @@ certutil -hashfile PulsePing.exe SHA256
 
 If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code.
 
-On Linux or a Mac? See [Linux](#linux) and [macOS](#macos) below for the `pulseping` command.
+On a Mac? Get the [PulsePing app](#the-pulseping-app) (a .dmg) or the [`pulseping` command](#the-pulseping-command). On Linux, see [Linux](#linux) for the `pulseping` command.
 
 ## Linux
 
@@ -394,6 +394,7 @@ Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach th
 - **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode, command-line mode, the light theme, the network adapter picker, the v1.3 UI polish, the Wi-Fi power saving switch and the project website.
 - **[Kaveesha Nirooshan](https://github.com/knirooshan)**: gaming stats, router-vs-ISP diagnosis, Valorant region check, mini overlay and CSV export.
 - **[Umesh Tharuka](https://github.com/umeshtharukaofficial)**: Sinhala and Tamil translations and the Language menu.
+- **[Chiran Pathirana](https://github.com/chiranpathirana)**: PulsePing for Mac (the window app and the macOS `pulseping` command), desktop notifications and the loss-cause messages.
 
 Thank you to everyone who reported bugs and suggested ideas!
 

@@ -1,10 +1,10 @@
-# PulsePing v1.4.0 user guide
+# PulsePing v1.5.0 user guide
 
-Updated: 19 December 2026 · [සිංහල අනුවාදය (Sinhala version)](USER_GUIDE.si.md)
+Updated: 20 December 2026 · [සිංහල අනුවාදය (Sinhala version)](USER_GUIDE.si.md)
 
 ## What PulsePing is
 
-PulsePing is a free, open-source app that keeps your internet connection awake and shows how healthy it is, live. On Windows it is a single portable `.exe` of under 200 KB; on Linux it is the `pulseping` terminal command. No ads, no telemetry.
+PulsePing is a free, open-source app that keeps your internet connection awake and shows how healthy it is, live. On Windows it is a single portable `.exe` of under 200 KB; on a Mac it is a window app with a menu bar icon; on Linux (and the Mac) it is also the `pulseping` terminal command. No ads, no telemetry.
 
 **The problem.** When a connection sits idle for a few seconds, Wi-Fi adapters and 4G/5G modems (including phone hotspots and USB dongles) drop into power-saving mode. The next packet waits for the radio to wake up, and you feel that as a lag spike in a game or a freeze in a call.
 
@@ -12,25 +12,24 @@ PulsePing is a free, open-source app that keeps your internet connection awake a
 
 It does not touch your games or other apps, and it runs without admin rights. The only setting it ever changes is Wi-Fi power saving, and only when you click that switch. Source code and releases: [github.com/Chathuranga97lj/pulseping](https://github.com/Chathuranga97lj/pulseping).
 
-## What's new in v1.4.0
+## What's new in v1.5.0
 
-Version 1.4.0 brings PulsePing to Linux, adds a one-click switch for Wi-Fi power saving, and speaks Sinhala and Tamil.
+Version 1.5.0 brings PulsePing to the Mac, both as a window app and as the `pulseping` command.
 
 | Area | What changed |
 | --- | --- |
-| Linux | The new `pulseping` terminal command has the same probes, stats and router-vs-ISP diagnosis as the Windows app. It can run in the background as a systemd service. See [PulsePing on Linux](#pulseping-on-linux). |
-| Wi-Fi power saving | The **Adapter** menu shows whether Wi-Fi power saving is on, and has **Turn off Wi-Fi power saving** and **Restore Wi-Fi power saving**. |
-| Languages | A **Language** button in the header switches the window to English, සිංහල or தமிழ். |
-| Clearer HTTP errors | Failed HTTP probes say why, for example "Connection refused" or "Proxy refused the connection". |
-| Help | This user guide, in English and Sinhala, and a project website. |
+| Mac app | A window app for macOS 12 or later (Apple Silicon and Intel) with the live graph, stats, verdict and diagnosis, a menu bar icon that changes colour, a mini view and drop notifications. See [PulsePing on Mac](#pulseping-on-mac). |
+| Mac command | The `pulseping` terminal command now runs on macOS too, with an optional background agent. |
+| Drop alerts | When the connection is lost, PulsePing says why: the computer lost its network, the router stopped answering, or the router answers and the ISP is the problem. |
+| Notifications | `--notify` shows a desktop notification on drops and recoveries (Mac and Linux). The Mac app has it built in. |
 
-**Heads-up:** **Turn off Wi-Fi power saving** is the only thing in PulsePing that asks for admin rights. Windows shows one UAC prompt, and saying No changes nothing.
+**Heads-up for Mac users:** the app isn't notarized yet, so macOS blocks it the first time. [First launch on a Mac](#first-launch-on-a-mac) shows how to allow it.
 
-Version 1.3.0 added the light theme, the adapter picker, a polished window and SHA-256 checksums on every release.
+Version 1.4.0 added the Linux version, the one-click Wi-Fi power saving switch on Windows, and Sinhala and Tamil. Version 1.3.0 added the light theme, the adapter picker and SHA-256 checksums on every release.
 
 ## Install and first run
 
-On Windows, PulsePing needs Windows 10 or 11 and nothing else: there is nothing to install. On Linux, see [PulsePing on Linux](#pulseping-on-linux).
+On Windows, PulsePing needs Windows 10 or 11 and nothing else: there is nothing to install. On a Mac, see [PulsePing on Mac](#pulseping-on-mac); on Linux, see [PulsePing on Linux](#pulseping-on-linux).
 
 1. Open the [Releases page](https://github.com/Chathuranga97lj/pulseping/releases) and download `PulsePing.exe` from the latest release.
 2. Optional but recommended: check the download is genuine. In the folder where you saved it, open a command prompt and run `certutil -hashfile PulsePing.exe SHA256`. The result must match the SHA-256 shown on the release page.
@@ -115,9 +114,9 @@ With the **Router probe** box ticked (on by default), PulsePing also pings your 
 
 Click **Adapter** in the header to choose which network connection probes use: Wi-Fi, Ethernet, a USB 4G dongle, a phone hotspot or a VPN adapter. **Automatic** uses Windows' normal route. This is useful when the PC has two connections and you want to keep a specific one awake.
 
-### Wi-Fi power saving switch (new)
+### Wi-Fi power saving switch
 
-Wi-Fi power saving is a common cause of lag spikes, so v1.4.0 can turn it off for you. Open the **Adapter** menu: its last part shows whether power saving is on, for example *Wi-Fi power saving: on (adapter)*.
+Wi-Fi power saving is a common cause of lag spikes, so PulsePing can turn it off for you. Open the **Adapter** menu: its last part shows whether power saving is on, for example *Wi-Fi power saving: on (adapter)*.
 
 - **Turn off Wi-Fi power saving** sets the power plan's Wireless Adapter setting to Maximum Performance (plugged in and on battery), and unticks Device Manager's *Allow the computer to turn off this device to save power* for your Wi-Fi adapter. The Device Manager part needs admin rights, so Windows asks once. Saying No leaves that part as it was.
 - **Restore Wi-Fi power saving** puts back exactly what was there before. It doesn't touch anything you had already turned off yourself.
@@ -128,7 +127,7 @@ These items only appear on PCs with Wi-Fi. On a laptop, turning power saving off
 
 Click **Theme** to choose **System**, **Light** or **Dark**. System follows Windows and switches live when you change it in Windows settings.
 
-### Language (new)
+### Language
 
 Click **Language** in the header and pick **English**, **සිංහල** (Sinhala) or **தமிழ்** (Tamil), then restart PulsePing. Labels that aren't translated yet stay in English. The activity log and CSV exports always stay in English, so they're easy to share.
 
@@ -165,6 +164,47 @@ PulsePing.exe --probe https://www.google.com --mode http --timeout 3000
 
 Options: `--mode http|icmp|tcp` (default http), `--count` (default 4), `--interval` (ms, default 1000), `--timeout` (ms, default 3000), `--adapter`. Exit code 0 means all probes succeeded, 1 means some failed, 2 means invalid arguments.
 
+## PulsePing on Mac
+
+On a Mac (macOS 12 or later, Apple Silicon or Intel) you can use the PulsePing app, the `pulseping` terminal command, or both. Neither needs .NET.
+
+**Install the app**
+
+1. From the [Releases page](https://github.com/Chathuranga97lj/pulseping/releases), download `PulsePing-1.5.0-macOS-arm64.dmg` for Apple Silicon (M1 and later), or `PulsePing-1.5.0-macOS-x64.dmg` for an Intel Mac. Not sure which you have? Apple menu → About This Mac: "Chip: Apple M…" means Apple Silicon.
+2. Open the `.dmg` and drag **PulsePing** to **Applications**.
+
+### First launch on a Mac
+
+The app is signed but not notarized yet (notarizing needs a paid Apple Developer account), so macOS blocks it the first time:
+
+- **macOS 15 (Sequoia) or later:** open PulsePing once and close the warning. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, then confirm.
+- **macOS 12 to 14:** right-click PulsePing in Applications, choose **Open**, then **Open** again.
+
+After that it opens normally. If you prefer Terminal: `xattr -dr com.apple.quarantine /Applications/PulsePing.app`.
+
+**Use the app**
+
+The window has the same Target, Mode and Interval choices as the Windows app, plus Start/Stop, the stat tiles, the diagnosis line, the live graph with the router alongside, and the activity log with Copy, Clear and **Export CSV**.
+
+- **Menu bar icon:** turns green, orange or red with the connection. Its menu shows the current ping and verdict, and has Open PulsePing, Start/Stop, Mini view and Exit. Closing the window keeps PulsePing running there; turn off **Close to menu bar** to quit instead.
+- **Notifications:** with **Notify on drops** on, macOS tells you when the connection drops and when it comes back, and whether Wi-Fi, the router or the ISP is to blame.
+- **Mini view:** a small window that stays on top, with the current latency and verdict.
+- **Options:** Keep Mac awake while running, Start pinging when the app opens, Start at login (opens in the menu bar), English / සිංහල / தமிழ், and System / Light / Dark.
+
+Settings are saved in `~/Library/Application Support/PulsePing/settings.json`. The default interval is 5 s; you can pick 0.5 to 10 s.
+
+**The `pulseping` command on a Mac**
+
+Download `pulseping-osx-arm64.tar.gz` (Apple Silicon) or `pulseping-osx-x64.tar.gz` (Intel), then:
+
+```
+tar xzf pulseping-osx-arm64.tar.gz
+cd pulseping-osx-arm64
+./install.sh              # or ./install.sh --service to keep it running in the background
+```
+
+It works like the Linux version below. `--notify` shows Mac notifications, and `./install.sh --service` adds a background agent that starts at login and logs drops, recoveries and summaries to `~/Library/Logs/pulseping.log`. To keep the Mac awake while logging, run it as `caffeinate -i pulseping …`.
+
 ## PulsePing on Linux
 
 On Linux, PulsePing is the `pulseping` terminal command, with the same probes, rolling stats, verdict and router-vs-ISP diagnosis as the Windows app. It's one self-contained file, so you don't need .NET or Mono.
@@ -191,7 +231,7 @@ pulseping -q --csv ~/ping.csv    quiet keep-alive with a CSV log
 pulseping --list                 all the presets
 ```
 
-Each probe prints one line with the router's ping beside it. Every 12 probes it prints the rolling stats with the Stable, Spiky or Unstable verdict and the diagnosis, and Ctrl+C prints a summary. Like `ping`, `-i` and `-W` take seconds. The Windows `--probe` mode takes milliseconds.
+Each probe prints one line with the router's ping beside it. Every 12 probes it prints the rolling stats with the Stable, Spiky or Unstable verdict and the diagnosis, and Ctrl+C prints a summary. When the connection drops, it says whether the network, the router or the ISP is the problem; add `--notify` for a desktop notification too. Like `ping`, `-i` and `-W` take seconds. The Windows `--probe` mode takes milliseconds.
 
 **In the background:** `./install.sh --service` starts PulsePing at every login, pinging Cloudflare every 5 s in quiet mode. Quiet mode logs only drops, recoveries and a summary every 15 minutes: read them with `journalctl --user -u pulseping -f`. To change the target or interval, run `systemctl --user edit pulseping`.
 
@@ -212,6 +252,7 @@ For most people, ICMP Ping to Google DNS or Cloudflare every 5 seconds with Rout
 | Using a VPN | Google or Cloudflare | HTTP HEAD | 5 s | Pick the VPN adapter in **Adapter** to test through the tunnel |
 | Lowest data use | Cloudflare 1.1.1.1 | ICMP | 10 s | About 0.05 MB per hour |
 | Checking your carrier | Your carrier from the Sri Lanka group | HTTP or TCP | 5 s | Carrier websites can be slow to respond; compare with Google before blaming the network |
+| Mac | Google or Cloudflare | ICMP | 5 s | Turn on Notify on drops and Start at login; the menu bar icon shows the state at a glance |
 | Linux PC or Raspberry Pi | `cloudflare` | `-m icmp` | `-i 5` | `./install.sh --service` keeps it running at every login |
 
 ## Questions and answers
@@ -262,13 +303,13 @@ ICMP Ping to 8.8.8.8 or 1.1.1.1 every 5 seconds, with Router probe on. If ICMP s
 
 They are estimates. PulsePing probes Amazon (AWS) servers in the same regions as Riot's game servers, because Riot's own servers don't answer pings. Expect the real in-game ping to be close but not identical. That is why those targets are labelled “(est.)”.
 
-### Does it work on Linux, a Mac, a phone or a smart TV?
+### Does it work on a Mac, Linux, a phone or a smart TV?
 
-Linux, yes: see [PulsePing on Linux](#pulseping-on-linux). There's no Mac version yet. For Android, the original inspiration, Z Pinger: Network Stabilizer, is on the Play Store. Smart TVs (for example Samsung live-TV apps) can't run it, and running PulsePing on a PC on the same Wi-Fi does not keep the TV's own connection awake.
+Mac and Linux, yes: see [PulsePing on Mac](#pulseping-on-mac) and [PulsePing on Linux](#pulseping-on-linux). There's no phone or smart TV version. For Android, the original inspiration, Z Pinger: Network Stabilizer, is on the Play Store. Smart TVs (for example Samsung live-TV apps) can't run it, and running PulsePing on a PC on the same Wi-Fi does not keep the TV's own connection awake.
 
 ### Why does it ask for admin rights?
 
-Only **Turn off** and **Restore Wi-Fi power saving** ask, because Windows protects the Device Manager setting they change. Windows shows one UAC prompt each time you click one of them. Probing, stats and everything else run as you, without admin rights.
+Only **Turn off** and **Restore Wi-Fi power saving** ask, because Windows protects the Device Manager setting they change. Windows shows one UAC prompt each time you click one of them. Probing, stats and everything else run as you, without admin rights. The Mac and Linux versions never ask for admin rights.
 
 ### What does it send, and what does it store?
 
@@ -288,7 +329,7 @@ If a captive portal or proxy needs sign-in, HTTP mode will show failures (407, 5
 
 ### What happened to the project? Is it still maintained?
 
-Yes. PulsePing went from a first release to v1.4.0 in a few weeks, with contributions from the community: TCP mode, command line, light theme, adapter picker, UI polish, the Wi-Fi power saving switch, the website and the Sinhala and Tamil translations all came from contributors. v1.4.0 also added the Linux version. Updates appear on the Releases page.
+Yes. PulsePing went from a first release to v1.5.0 in a few weeks, with contributions from the community: TCP mode, command line, light theme, adapter picker, UI polish, the Wi-Fi power saving switch, the website and the Sinhala and Tamil translations all came from contributors. v1.4.0 added the Linux version, and v1.5.0 the Mac app and Mac command, both built by a contributor. Updates appear on the Releases page.
 
 ## Tips for a more stable connection
 
@@ -320,6 +361,9 @@ PulsePing tells you where the problem is; these changes often fix it.
 | The window is still in English after picking a language | The language applies after a restart | Close PulsePing from the tray (Exit) and open it again |
 | Linux: `pulseping: command not found` | `~/.local/bin` isn't on your PATH yet | Log out and back in, or add `export PATH="$HOME/.local/bin:$PATH"` to `~/.profile` |
 | Linux: every ICMP probe fails | ICMP is blocked, or ping isn't allowed for your user | Use `-m tcp` or `-m http` |
+| Mac: "PulsePing can't be opened" or "Apple could not verify…" | The app isn't notarized yet | See [First launch on a Mac](#first-launch-on-a-mac) |
+| Mac: no notifications appear | macOS hasn't allowed them | System Settings → Notifications → **Script Editor** (PulsePing's alerts appear under it) → allow notifications |
+| Mac: the router line is missing | The router doesn't answer ping, or no default route | Normal on some networks; the target stats still work |
 | The app crashed or behaved oddly | A bug | Send `%APPDATA%\PulsePing\error.log` with a GitHub issue |
 
 ## Help, contributing and credits
@@ -337,5 +381,6 @@ PulsePing is MIT-licensed and community-built; bug reports, ideas and pull reque
 - Inspired by [Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger) by ZentixTeam, the Android app whose idea started this project.
 - Pulitha Mohotti ([i12hacku](https://github.com/i12hacku)): TCP mode, command line, light theme, adapter picker, UI polish, the Wi-Fi power saving switch, the website and bug fixes.
 - Umesh Tharuka ([umeshtharukaofficial](https://github.com/umeshtharukaofficial)): the Sinhala and Tamil translations and the Language menu.
+- Chiran Pathirana ([chiranpathirana](https://github.com/chiranpathirana)): PulsePing for Mac (the app and the macOS command), notifications and the loss-cause messages.
 - Kaveesha Nirooshan ([knirooshan](https://github.com/knirooshan)): router diagnosis improvements, network-change handling and the Valorant region estimates.
 - Created and maintained by Chathuranga ([Chathuranga97lj](https://github.com/Chathuranga97lj)).
