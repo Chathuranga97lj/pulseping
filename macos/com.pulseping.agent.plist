@@ -2,9 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   PulsePing background agent for macOS (launchd), the macOS version of linux/pulseping.service.
-  install.sh copies this to ~/Library/LaunchAgents and replaces __HOME__ and __CSV__.
-  Quiet keep-alive: pings Cloudflare every 2 s alongside the router, notifies on drops, logs every probe to a CSV
-  file, and writes drops, recoveries and a summary every 15 minutes to ~/Library/Logs/pulseping.log.
+  install.sh copies this to ~/Library/LaunchAgents, fills in __HOME__, and adds a CSV log when asked
+  (set CSV=/path/file.csv when running install.sh with the service option).
+  Quiet keep-alive, like the Linux service: pings Cloudflare every 5 s alongside the router, notifies on drops and
+  recoveries, and writes drops, recoveries and a summary every 15 minutes to ~/Library/Logs/pulseping.log.
   To change the target or interval, edit ProgramArguments and run install.sh with the service option again.
 -->
 <plist version="1.0">
@@ -19,9 +20,8 @@
     <string>-m</string>
     <string>icmp</string>
     <string>-i</string>
-    <string>2</string>
-    <string>--csv</string>
-    <string>__CSV__</string>
+    <string>5</string>
+    <!-- __CSV_ARGS__ -->
     <string>--notify</string>
     <string>--no-color</string>
   </array>

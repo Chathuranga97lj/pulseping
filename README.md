@@ -105,7 +105,7 @@ The options and output are the same as on Linux. Some extras that help on a Mac:
 - **What dropped:** when the connection is lost, the message says whether the Mac lost its network (Wi-Fi or cable disconnected), the router stopped answering, or the router answers and the problem is the ISP or mobile network.
 - **`--notify`** shows a Notification Center alert with a sound when the connection drops and when it comes back (on Linux it uses `notify-send`).
 - **Keep the Mac awake** while logging: `caffeinate -i pulseping 1.1.1.1 -m icmp --csv ~/ping.csv`.
-- **In the background:** `./install.sh --service` installs a launchd agent that starts at login, pings Cloudflare every 2 s in quiet mode with `--notify`, and logs every probe to `~/Library/Logs/pulseping/pulseping.csv` (choose another file with `CSV=/path/to/file.csv ./install.sh --service`). Drops, recoveries and summaries go to `~/Library/Logs/pulseping.log`.
+- **In the background:** `./install.sh --service` installs a launchd agent that starts at login, pings Cloudflare every 5 s in quiet mode with `--notify`, and writes drops, recoveries and a summary every 15 minutes to `~/Library/Logs/pulseping.log`. To also log every probe, add a CSV file: `CSV=~/Documents/pulseping.csv ./install.sh --service`.
 - **Router spikes of 20-100 ms** over Wi-Fi can come from the Mac itself: AirDrop and Handoff briefly switch the Wi-Fi channel. Turn them off for a test if the router line looks spiky.
 - The Windows app's Wi-Fi power saving switch has no macOS version.
 
