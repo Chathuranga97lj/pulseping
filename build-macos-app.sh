@@ -8,6 +8,17 @@
 #        ./build-macos-app.sh osx-arm64 osx-x64     (both)
 #        OUT=/Volumes/MACSSD/pulseping-dist ./build-macos-app.sh
 set -eu
+
+# hdiutil sometimes fails with "Resource busy" on build machines; try a few times before giving up.
+retry() {
+  n=1
+  until "$@"; do
+    if [ "$n" -ge 5 ]; then echo "build-macos-app.sh: failed 5 times: $*" >&2; return 1; fi
+    echo "  $1 failed (try $n of 5), retrying ..." >&2
+    sleep $((n * 3))
+    n=$((n + 1))
+  done
+}
 cd "$(dirname "$0")"
 
 if [ "$(uname)" != "Darwin" ]; then
@@ -92,8 +103,8 @@ EOF
   xattr -cr "$app"
   echo "  signing $(find "$app/Contents/MacOS" -type f | wc -l | tr -d ' ') files ..."
   find "$app/Contents/MacOS" -type f ! -name PulsePing -exec codesign --force --sign - {} \;
-  codesign --force --sign - "$app/Contents/MacOS/PulsePing" 2>/dev/null
-  codesign --force --sign - "$app" 2>/dev/null
+  codesign --force --sign - "$app/Contents/MacOS/PulsePing"
+  codesign --force --sign - "$app"
   codesign --verify --deep --strict "$app"
 
   # .zip (keeps the signature) and a .dmg with an Applications shortcut
@@ -102,16 +113,16 @@ EOF
   mkdir -p "$dmgdir"
   cp -R "$app" "$dmgdir/"
   ln -s /Applications "$dmgdir/Applications"
-  hdiutil create -quiet -volname "PulsePing" -srcfolder "$dmgdir" -ov -format UDZO "$out/PulsePing-$version-macOS-$arch.dmg"
+  retry hdiutil create -volname "PulsePing" -srcfolder "$dmgdir" -ov -format UDZO "$out/PulsePing-$version-macOS-$arch.dmg" >/dev/null
 
   # Check the app inside what people actually download, not just the working copy.
   mnt="$work/mnt-$rid"
   mkdir -p "$mnt"
-  hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$out/PulsePing-$version-macOS-$arch.dmg"
+  retry hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$out/PulsePing-$version-macOS-$arch.dmg" >/dev/null
   if ! codesign --verify --deep --strict "$mnt/PulsePing.app"; then
-    hdiutil detach -quiet "$mnt"; echo "build-macos-app.sh: the app in the .dmg fails signature checks." >&2; exit 1
+    retry hdiutil detach "$mnt" >/dev/null; echo "build-macos-app.sh: the app in the .dmg fails signature checks." >&2; exit 1
   fi
-  hdiutil detach -quiet "$mnt"
+  retry hdiutil detach "$mnt" >/dev/null || retry hdiutil detach -force "$mnt" >/dev/null
   unz="$work/unzip-$rid"
   mkdir -p "$unz"
   ditto -x -k "$out/PulsePing-$version-macOS-$arch.zip" "$unz"
