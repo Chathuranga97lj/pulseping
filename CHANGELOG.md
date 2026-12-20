@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- When every probe to the target fails (or 80% or more do) while the router answers, the diagnosis now says "Target not answering — router is fine (… ms), check the target address, mode or firewall" instead of blaming spikes on the ISP or game route.
+
 ## [1.5.0] - 2026-12-20
 
 PulsePing now runs on the Mac: as a window app with a menu bar icon, and as the `pulseping` terminal command. Both were built by Chiran Pathirana, in his first contributions to the project. Thank you!
