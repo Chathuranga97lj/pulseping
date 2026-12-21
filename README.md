@@ -1,210 +1,565 @@
-# PulsePing
+<h1 align="center">PulsePing</h1>
 
-**A lightweight network keep-alive and latency monitor for Windows and macOS, with a command-line version for Linux and macOS.**
+<p align="center">
+  <strong>A lightweight network keep-alive and latency monitoring tool for Windows, macOS and Linux.</strong>
+</p>
 
-🌐 **Website:** [chathuranga97lj.github.io/pulseping](https://chathuranga97lj.github.io/pulseping/) · ⬇️ **Download:** [latest release](https://github.com/Chathuranga97lj/pulseping/releases/latest)
+<p align="center">
+  Keep your connection active. Monitor latency. Detect network instability.
+</p>
 
-PulsePing sends one tiny request to a server every few seconds. This keeps your connection from going idle and shows you how healthy it is in real time: latency, jitter, packet loss and drop-outs.
+<p align="center">
+  <a href="https://github.com/Chathuranga97lj/pulseping/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Chathuranga97lj/pulseping?label=Release&color=2ea44f"></a>
+  <a href="https://github.com/Chathuranga97lj/pulseping/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/Chathuranga97lj/pulseping/actions/workflows/build.yml/badge.svg"></a>
+  <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0078D6">
+  <img alt=".NET Framework 4.x on Windows, .NET 8 on macOS and Linux" src="https://img.shields.io/badge/.NET-Framework%204.x%20%7C%208.0-512BD4">
+  <img alt="Languages: English, Sinhala, Tamil" src="https://img.shields.io/badge/Languages-English%20%7C%20Sinhala%20%7C%20Tamil-orange">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-green"></a>
+</p>
 
-It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G radio awake, and brings the same idea to the PC.
+<p align="center">
+  <a href="https://chathuranga97lj.github.io/pulseping/"><strong>Website</strong></a> ·
+  <a href="https://github.com/Chathuranga97lj/pulseping/releases/latest"><strong>Download</strong></a> ·
+  <a href="docs/USER_GUIDE.md"><strong>Documentation</strong></a> ·
+  <a href="../../issues"><strong>Report a Bug</strong></a>
+</p>
 
-![PulsePing screenshot](docs/screenshot.png)
+---
 
-**User guide:** [English](docs/USER_GUIDE.md) · [සිංහල (Sinhala)](docs/USER_GUIDE.si.md): every feature, recommended settings, and answers to common questions.
+PulsePing sends small network requests at regular intervals to prevent connections from becoming idle while monitoring their health in real time.
+
+It provides live latency, jitter, packet loss, connection drop detection, and router-versus-ISP diagnosis through a modern desktop interface.
+
+Inspired by mobile network stabilizer applications, PulsePing brings the same keep-alive concept to desktop computers.
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="PulsePing application screenshot" width="850">
+</p>
+
+<p align="center">
+  <strong>User guides:</strong> <a href="docs/USER_GUIDE.md">English</a> · <a href="docs/USER_GUIDE.si.md">සිංහල (Sinhala)</a>
+</p>
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Download](#download)
+- [Installation](#installation)
+  - [Windows](#windows)
+  - [Linux](#linux)
+  - [macOS](#macos)
+- [Quick Start](#quick-start)
+- [Build from Source](#build-from-source)
+- [Command Line Interface](#command-line-interface)
+- [How It Works](#how-it-works)
+- [Settings](#settings)
+- [Project Structure](#project-structure)
+- [Roadmap](#roadmap)
+- [FAQ](#faq)
+- [Credits](#credits)
+- [Security](#security)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
 
 ## Features
 
-- **Three probe modes**
-  - **HTTP HEAD**: asks a web server for headers only (under 1 KB per probe). Works on every network.
-  - **ICMP Ping**: classic ping with true round-trip times. Some networks block it.
-  - **TCP Connect**: times a TCP handshake to `host:port` (port 443 if none is given) and closes it at once, without sending data. Use it for game servers and hosts that block ping.
-- **Target presets** with one click:
-  - **Global**: Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com
-  - **Valorant regions (estimate)**: AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo and Frankfurt, plus a **Regions** tool that ranks them by latency, jitter and loss before you queue. These ping Amazon (AWS) data centres in the cities where Valorant has servers, not Riot's own game servers. Riot routes game traffic over its own network, so your in-game ping can differ.
-  - **Sri Lankan operators**: Hutch, Dialog, SLT-Mobitel, Airtel. Pick your SIM's or router's operator so the probes stay inside its network.
-  - **Custom URL 1-3**: save your own URLs, IPs or game servers.
-- **Router vs. ISP diagnosis**: pings your router alongside the target and graphs both, so you can tell Wi-Fi/router spikes apart from ISP problems. The router is detected again automatically when you switch networks.
-- **Choose the network adapter**: the **Adapter** button in the header sends every probe (and the router probe) through one adapter, for example Wi-Fi while Ethernet or a VPN is also connected. It lists the adapters that are connected and have an address, plus **Automatic** (the default: Windows picks, as before). HTTP, TCP and ICMP probes all go out from that adapter's IPv4 or IPv6 address, and the router probe uses that adapter's router. If the chosen adapter is unplugged, PulsePing says so once in the log, uses Automatic meanwhile, and goes back to it when it reconnects.
-- **One-click Wi-Fi power saving off**: the **Adapter** menu shows whether Wi-Fi power saving is on and has **Turn off Wi-Fi power saving** and **Restore Wi-Fi power saving**. See the [Wi-Fi tip](#how-it-works) below.
-- **Quick target switch** from the tray menu. Changing the target while running restarts the probes automatically.
-- **Adjustable interval**: 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 or 60 seconds.
-- **Live gaming stats** over the last 120 probes: last, average, P95 latency, jitter, spike count, packet loss, and a live **STABLE / SPIKY / UNSTABLE** queue verdict.
-- **Live graph**, with a spike threshold line, optional router overlay, and failed probes marked in red.
-- **Always-on-top Mini View**: compact draggable overlay with ping, target, jitter, loss, router ping, and a live sparkline.
-- **Activity log** with **Copy**, **Export CSV** and **Clear** buttons. Probes that had to open a new connection (and are therefore slower) are marked, so they aren't mistaken for lag.
-- **English, Sinhala and Tamil**: pick from the **Language** button in the header. Labels without a translation stay in English.
-- **Light and dark themes**: follows Windows' light/dark app mode by default, or pick Light or Dark from the **Theme** button. Switches at once, no restart; the title bar, menus, Mini View and graph follow along.
-- **System tray**: keeps running when you close the window. The icon turns green when probes succeed and red when they fail.
-- **Alerts** when 3 probes in a row fail, and again when the connection comes back.
-- **Start with Windows**: opens minimized to the tray and starts pinging automatically.
-- **Keep PC awake** (optional) while pinging.
-- **Command line mode** for scripts: run a few probes with no window and get a summary and an exit code. See [Command line](#command-line).
-- **Tiny and portable**: a single `.exe` under 200 KB. No runtime to install, no telemetry. Run it from anywhere, or use the optional per-user installer.
+PulsePing combines network keep-alive functionality with real-time connection monitoring and diagnostics.
+
+### Probe Modes
+
+| Mode | What it does |
+| --- | --- |
+| **HTTP HEAD** | Sends lightweight HTTP requests that return headers only (under 1 KB per probe). Works on almost every network. |
+| **ICMP Ping** | Performs traditional ICMP echo requests and measures actual round-trip times. Some networks block ICMP. |
+| **TCP Connect** | Measures the TCP handshake time to a `host:port` (port 443 by default) and closes it without sending data. Useful for servers that block ICMP. |
+
+### Target Presets
+
+Choose a monitoring target with one click.
+
+| Category | Available targets |
+| --- | --- |
+| **Global** | Google, Cloudflare (1.1.1.1), Google DNS (8.8.8.8), YouTube, Fast.com |
+| **Valorant regions (estimates)** | AWS Mumbai, Singapore, Bahrain, Hong Kong, Tokyo and Frankfurt |
+| **Sri Lankan operators** | Hutch, Dialog, SLT-Mobitel and Airtel |
+| **Custom targets** | Save up to three custom URLs, IP addresses or game servers |
+
+> [!NOTE]
+> **Valorant region checker:** the **Regions** tool ranks the AWS data centres by latency, jitter and packet loss before you queue. These are estimates, not Riot's own game servers. Riot routes game traffic over its own network, so your in-game ping can differ.
+
+### Network Diagnostics
+
+- **Router vs. ISP diagnosis:** monitors your router alongside the selected target, so you can tell Wi-Fi/router problems apart from problems beyond your local network.
+- **Automatic router detection:** detects the router again when you switch networks.
+- **Network adapter selection:** sends every probe through one adapter, for example Wi-Fi while Ethernet or a VPN is also connected.
+- **Automatic adapter fallback:** if the selected adapter disconnects, PulsePing uses Automatic mode meanwhile and switches back when the adapter reconnects.
+- **Wi-Fi power management:** check, turn off and restore Wi-Fi power saving straight from the **Adapter** menu.
+
+### Real-Time Statistics
+
+Connection stability is measured over the last 120 probes:
+
+| Latency | Stability | Overview |
+| --- | --- | --- |
+| Last, average and P95 latency | Jitter and spike count | Live **STABLE / SPIKY / UNSTABLE** verdict |
+| Router latency | Packet loss | Router-vs-ISP diagnosis line |
+
+The live graph shows a spike threshold line, an optional router overlay, and failed probes in red.
+
+### Desktop Experience
+
+- **Mini View:** a compact, draggable, always-on-top overlay showing latency, target, jitter, packet loss, router ping and a live sparkline.
+- **System tray:** keeps monitoring after you close the main window. The tray icon turns green while probes succeed and red when they fail.
+- **Activity log:** copy, export to CSV or clear it. Probes that had to open a new connection (and are therefore slower) are marked, so they aren't mistaken for lag.
+- **Quick target switching:** change the target straight from the tray menu. Changing it while running restarts the probes automatically.
+- **Adjustable intervals:** 0.5 s (Gaming), 1 s (Turbo), 2, 5, 10, 15, 30 and 60 seconds.
+- **Connection alerts:** a notification after three failed probes in a row, and again when the connection comes back.
+- **Keep PC awake:** optionally stops the computer from sleeping while monitoring.
+- **Start with Windows:** opens minimized to the tray and starts monitoring automatically.
+
+### Customisation
+
+- **Languages:** English, Sinhala and Tamil. Labels without a translation stay in English.
+- **Themes:** light and dark, following Windows' app mode by default.
+- **Instant switching:** the theme changes at once, with no restart. The title bar, menus, Mini View and graph follow along.
+
+### Lightweight and Portable
+
+- Windows executable under 200 KB.
+- No additional runtime to install for the Windows application.
+- No telemetry or analytics.
+- Portable executable, plus an optional per-user installer.
+- Self-contained command-line builds for Linux and macOS.
+- macOS desktop application for Apple Silicon and Intel Macs.
+
+---
 
 ## Download
 
-From the [Releases](../../releases) page (or the [website](https://chathuranga97lj.github.io/pulseping/)), get either:
+Get the latest version from **[GitHub Releases](https://github.com/Chathuranga97lj/pulseping/releases/latest)** or the **[official website](https://chathuranga97lj.github.io/pulseping/)**.
 
-- **`PulsePing-<version>-setup.exe`**, the installer: installs PulsePing for your Windows user only, with no admin rights, to `%LOCALAPPDATA%\Programs\PulsePing`, and adds a Start menu shortcut and an entry in **Settings → Apps** to uninstall it. Uninstalling also removes "Start with Windows" and asks before deleting your settings.
-- **`PulsePing.exe`**, the portable app: save it anywhere and run it. Nothing is installed.
+| Platform | Package | Type |
+| --- | --- | --- |
+| Windows 10 / 11 | `PulsePing-<version>-setup.exe` | Per-user installer |
+| Windows 10 / 11 | `PulsePing.exe` | Portable application |
+| Linux x64 | `pulseping-linux-x64.tar.gz` | Command-line tool |
+| Linux ARM64 | `pulseping-linux-arm64.tar.gz` | Command-line tool (Raspberry Pi and ARM boards) |
+| macOS (Apple Silicon) | `PulsePing-<version>-macOS-arm64.dmg` | Desktop app |
+| macOS (Intel) | `PulsePing-<version>-macOS-x64.dmg` | Desktop app |
+| macOS (Apple Silicon / Intel) | `pulseping-osx-arm64.tar.gz` / `pulseping-osx-x64.tar.gz` | Command-line tool |
 
-Both are the same app and use the same settings (`%APPDATA%\PulsePing\settings.ini`). If Windows SmartScreen warns you because a release isn't code-signed, click **More info**, then **Run anyway**.
+### Windows Downloads
 
-**Check your download (optional):** each release lists the SHA-256 checksums of `PulsePing.exe` and the installer, and also attaches them as `.sha256` files. In the folder where you saved the file, run:
+**Installer** (`PulsePing-<version>-setup.exe`):
+
+- Installs for the current Windows user, with no administrator rights needed.
+- Installs to `%LOCALAPPDATA%\Programs\PulsePing`.
+- Creates a Start menu shortcut and an entry in **Settings → Apps**.
+- On uninstall, removes the Start with Windows entry and asks before deleting your settings.
+
+**Portable version** (`PulsePing.exe`): save it anywhere and run it. Nothing needs to be installed.
+
+Both versions share the same settings file: `%APPDATA%\PulsePing\settings.ini`.
+
+> [!TIP]
+> **Windows SmartScreen:** if Windows shows a warning because a release isn't code-signed, select **More info → Run anyway**.
+
+### Verify Downloads
+
+Each release lists SHA-256 checksums for every package and also attaches them as `.sha256` files. To verify a Windows download, run this in the folder where you saved it:
 
 ```bat
 certutil -hashfile PulsePing.exe SHA256
 ```
 
-If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code.
+If the result matches the checksum on the release page, your file is exactly the one GitHub built from this source code. For Linux and macOS, see their [installation](#installation) sections.
 
-On a Mac? Get the [PulsePing app](#the-pulseping-app) (a .dmg) or the [`pulseping` command](#the-pulseping-command). On Linux, see [Linux](#linux) for the `pulseping` command.
+---
 
-## Linux
+## Installation
 
-PulsePing for Linux is a terminal command, `pulseping`, with the same probes, stats and router-vs-ISP diagnosis as the Windows app. It's one self-contained file, so you don't need .NET or Mono.
+### Windows
 
-1. From the [Releases](../../releases) page, download `pulseping-linux-x64.tar.gz` for most PCs, or `pulseping-linux-arm64.tar.gz` for a Raspberry Pi or other ARM board.
-2. Optional: check it with `sha256sum -c pulseping-linux-x64.tar.gz.sha256`.
-3. Unpack and install it for your user (no sudo; it goes to `~/.local/bin`):
+1. Visit the [latest GitHub release](https://github.com/Chathuranga97lj/pulseping/releases/latest).
+2. Download `PulsePing.exe` (portable) or `PulsePing-<version>-setup.exe` (installer).
+3. Run the downloaded file.
+4. Select your monitoring target.
+5. Choose a monitoring mode and interval.
+6. Press **Start**.
+
+For more detail, see [Quick Start](#quick-start).
+
+### Linux
+
+PulsePing for Linux is a terminal command, `pulseping`, with the same network probes, statistics and router-versus-ISP diagnosis as the Windows app. It's one self-contained file, so you don't need .NET or Mono.
+
+| Package | Architecture |
+| --- | --- |
+| `pulseping-linux-x64.tar.gz` | Standard x64 PCs |
+| `pulseping-linux-arm64.tar.gz` | Raspberry Pi and other ARM devices |
+
+**Installation**
+
+1. Download the right package from [GitHub Releases](https://github.com/Chathuranga97lj/pulseping/releases/latest).
+2. Optionally, verify the checksum:
+
+   ```sh
+   sha256sum -c pulseping-linux-x64.tar.gz.sha256
+   ```
+
+3. Extract and install it for your user (no sudo; it goes to `~/.local/bin`):
+
+   ```sh
+   tar xzf pulseping-linux-x64.tar.gz
+   cd pulseping-linux-x64
+   ./install.sh
+   ```
+
+   To install it as a background service instead:
+
+   ```sh
+   ./install.sh --service
+   ```
+
+**Usage examples**
 
 ```sh
-tar xzf pulseping-linux-x64.tar.gz
-cd pulseping-linux-x64
-./install.sh              # or ./install.sh --service to keep it running in the background
+# Monitor Google using HTTP HEAD every 5 seconds, until Ctrl+C
+pulseping
+
+# Monitor Cloudflare using ICMP (least data)
+pulseping 1.1.1.1 -m icmp
+
+# Monitor Hutch's network using TCP every second
+pulseping hutch -m tcp -i 1
+
+# Quiet keep-alive with a CSV log
+pulseping -q --csv ~/ping.csv
+
+# List all target presets
+pulseping --list
 ```
 
-```text
-pulseping                        Google, HTTP HEAD every 5 s, until Ctrl+C
-pulseping 1.1.1.1 -m icmp        ping Cloudflare (least data)
-pulseping hutch -m tcp -i 1      Hutch's network, every second
-pulseping -q --csv ~/ping.csv    quiet keep-alive with a CSV log
-pulseping --list                 all the presets
+Each probe prints one line, with the router's latency alongside. Every 12 probes, PulsePing prints the rolling statistics (average, P95, jitter, spikes, packet loss), the connection verdict and the diagnosis. Press `Ctrl+C` for a final summary.
+
+Options work like `ping`'s: `-i` and `-W` take **seconds** (the Windows `--probe` mode takes milliseconds).
+
+**Background service**
+
+`./install.sh --service` installs a systemd user service that starts at login and pings Cloudflare every 5 seconds in quiet mode (`-q`). Quiet mode logs only connection drops, recoveries and a summary every 15 minutes.
+
+```sh
+# View the logs
+journalctl --user -u pulseping -f
+
+# Change the target or interval
+systemctl --user edit pulseping
 ```
 
-Each probe prints one line, with the router's ping alongside. Every 12 probes it prints the rolling stats (average, P95, jitter, spikes, loss), the Stable / Spiky / Unstable verdict and the diagnosis. Ctrl+C prints a summary. Options are like `ping`'s: `-i` and `-W` take **seconds** (the Windows `--probe` mode takes milliseconds).
+**Wi-Fi power saving**
 
-**In the background:** `./install.sh --service` installs a systemd user service that starts at login and pings Cloudflare every 5 s in quiet mode (`-q`). Quiet mode logs only drops, recoveries and a summary every 15 minutes. Read them with `journalctl --user -u pulseping -f`, and change the target or interval with `systemctl --user edit pulseping`.
+Wi-Fi power saving causes latency spikes on Linux too. To turn it off until the next reboot:
 
-**Wi-Fi power saving** causes lag spikes on Linux too. `sudo iw dev wlan0 set power_save off` turns it off until the next reboot. With NetworkManager, put `[connection]` and `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` to keep it off. The `README.txt` in the download has the details.
+```sh
+sudo iw dev wlan0 set power_save off
+```
 
-**Build it yourself:** install the [.NET 8 SDK](https://dot.net) and run `./build-linux.sh`.
+To keep it off with NetworkManager, create `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` containing:
 
-## macOS
+```ini
+[connection]
+wifi.powersave = 2
+```
 
-### The PulsePing app
+The `README.txt` included in the Linux download has more details.
 
-PulsePing for Mac is a window app with the same probes, live graph, stat tiles, Stable / Spiky / Unstable verdict and router-vs-ISP diagnosis as the Windows app. It runs on macOS 12 or later, on Apple Silicon and Intel Macs, and needs no .NET.
+**Build from source:** install the [.NET 8 SDK](https://dot.net) and run `./build-linux.sh`.
 
-1. From the [Releases](../../releases) page, download `PulsePing-<version>-macOS-arm64.dmg` for Apple Silicon (M1 and later) or `-x64.dmg` for an Intel Mac.
-2. Open the .dmg and drag **PulsePing** to **Applications**.
-3. The app is signed but not notarized (that needs a paid Apple Developer account), so macOS blocks it the first time:
-   - **macOS 15 (Sequoia) or later:** open PulsePing once and close the warning, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
-   - **macOS 12 to 14:** right-click PulsePing, choose **Open**, then **Open** again.
+### macOS
 
-   After that it opens normally. (Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/PulsePing.app`.)
+PulsePing supports macOS 12 or later, on Apple Silicon and Intel Macs, and needs no .NET. It comes in two forms:
 
-What's in it:
+1. **The PulsePing app**, a graphical desktop application.
+2. **The `pulseping` command**, a standalone command-line tool.
 
-- **Target, Mode and Interval** like the Windows app (presets for Google, Cloudflare, the Sri Lankan operators and more, or type any URL, host, IP or `host:port`), and **Start / Stop**. Changing them while running restarts at once.
-- **Live graph** of the last 120 probes: the target in green with spikes marked, the router in grey, failed probes in red and the spike limit dashed.
-- **Stat tiles** (last, average, P95, jitter, spikes, loss, router) and the diagnosis line, e.g. *Router is clean - spikes are on your ISP*.
-- **Menu bar icon** that turns green, orange or red with the connection, with Start/Stop, Mini view and Quit. Closing the window keeps PulsePing running there (turn off *Close to menu bar* to quit instead).
-- **Mini view**: a small always-on-top window with the current latency and verdict.
+#### The PulsePing App
+
+The Mac app has the same probes, live graph, statistics, verdict and router-versus-ISP diagnosis as the Windows app, plus notifications and a menu bar icon.
+
+| Package | Architecture |
+| --- | --- |
+| `PulsePing-<version>-macOS-arm64.dmg` | Apple Silicon (M1 and later) |
+| `PulsePing-<version>-macOS-x64.dmg` | Intel Macs |
+
+**Installation**
+
+1. Download the right `.dmg` from [GitHub Releases](https://github.com/Chathuranga97lj/pulseping/releases/latest).
+2. Open the disk image.
+3. Drag **PulsePing** into **Applications**.
+
+**First launch**
+
+> [!IMPORTANT]
+> The app is signed but not notarized (notarization needs a paid Apple Developer account), so macOS blocks it the first time:
+>
+> - **macOS 15 (Sequoia) or later:** open PulsePing once and close the warning. Then go to **System Settings → Privacy & Security**, scroll down and select **Open Anyway**.
+> - **macOS 12 to 14:** right-click PulsePing, select **Open**, then select **Open** again.
+>
+> After that it opens normally.
+
+Alternatively, run this in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/PulsePing.app
+```
+
+**What's included**
+
+- **Target, Mode and Interval** selection, with Global and Sri Lankan operator presets, or any URL, hostname, IP address or `host:port`. Changing them while running restarts at once.
+- **Live graph** of the last 120 probes, with the router line, spikes marked, failed probes in red and the spike limit dashed.
+- **Stat tiles:** last, average, P95, jitter, spikes, packet loss and router latency, plus the diagnosis line.
+- **Menu bar icon** that turns green, orange or red with the connection. Closing the window keeps PulsePing running there (turn off *Close to menu bar* to quit instead).
+- **Mini View** with the current latency and verdict.
 - **Notifications** when the connection drops and comes back, saying whether Wi-Fi, the router or the ISP is the problem.
-- **Activity log** with Copy, Clear and **Export CSV** (the same columns as `pulseping --csv`).
-- **Keep Mac awake while running**, **Start pinging when the app opens**, **Start at login** (opens in the menu bar), **English / සිංහල / தமிழ்**, and **System / Light / Dark** theme. Settings are saved in `~/Library/Application Support/PulsePing/settings.json`.
+- **Activity log** with Copy, Clear and Export CSV (the same columns as `pulseping --csv`).
+- **Options:** keep the Mac awake while monitoring, start monitoring when the app opens, and start at login.
+- **English, Sinhala and Tamil**, and **System, Light and Dark** themes.
 
-**Build it yourself (on a Mac):** install the [.NET 8 SDK](https://dot.net) and run `./build-macos-app.sh` (or `./build-macos-app.sh osx-arm64 osx-x64`). It makes `dist/macos-app/PulsePing.app` plus a .dmg and .zip per CPU type, signed ad hoc.
+Settings are saved in `~/Library/Application Support/PulsePing/settings.json`.
 
-### The `pulseping` command
-
-The same `pulseping` command runs on macOS 12 or later, on Apple Silicon (M1 and later) and Intel Macs. It's one self-contained, ad-hoc signed file, so you don't need .NET.
-
-1. From the [Releases](../../releases) page, download `pulseping-osx-arm64.tar.gz` for Apple Silicon, or `pulseping-osx-x64.tar.gz` for an Intel Mac.
-2. Optional: check it with `shasum -a 256 -c pulseping-osx-arm64.tar.gz.sha256`.
-3. Unpack and install it for your user (no sudo; it goes to `~/.local/bin`):
+**Build from source (on a Mac):** install the [.NET 8 SDK](https://dot.net) and run:
 
 ```sh
-tar xzf pulseping-osx-arm64.tar.gz
-cd pulseping-osx-arm64
-./install.sh              # or ./install.sh --service to keep it running in the background
+./build-macos-app.sh                       # current architecture
+./build-macos-app.sh osx-arm64 osx-x64     # both architectures
 ```
 
-The options and output are the same as on Linux. Some extras that help on a Mac:
+The script creates `PulsePing.app`, plus a `.dmg` and `.zip` per CPU type, in `dist/macos-app/`, signed ad hoc.
 
-- **Router found automatically:** the router (default gateway) is read from macOS; if .NET can't see it, `pulseping` asks `route -n get default`.
-- **What dropped:** when the connection is lost, the message says whether the Mac lost its network (Wi-Fi or cable disconnected), the router stopped answering, or the router answers and the problem is the ISP or mobile network.
-- **`--notify`** shows a Notification Center alert with a sound when the connection drops and when it comes back (on Linux it uses `notify-send`).
-- **Keep the Mac awake** while logging: `caffeinate -i pulseping 1.1.1.1 -m icmp --csv ~/ping.csv`.
-- **In the background:** `./install.sh --service` installs a launchd agent that starts at login, pings Cloudflare every 5 s in quiet mode with `--notify`, and writes drops, recoveries and a summary every 15 minutes to `~/Library/Logs/pulseping.log`. To also log every probe, add a CSV file: `CSV=~/Documents/pulseping.csv ./install.sh --service`.
-- **Router spikes of 20-100 ms** over Wi-Fi can come from the Mac itself: AirDrop and Handoff briefly switch the Wi-Fi channel. Turn them off for a test if the router line looks spiky.
-- The Windows app's Wi-Fi power saving switch has no macOS version.
+#### The `pulseping` Command
 
-**Build it yourself (on a Mac):** install the [.NET 8 SDK](https://dot.net) and run `./build-macos.sh` (or `./build-macos.sh osx-arm64 osx-x64` for both). It signs the program with `codesign` (ad hoc, no Apple account needed).
+| Package | Architecture |
+| --- | --- |
+| `pulseping-osx-arm64.tar.gz` | Apple Silicon |
+| `pulseping-osx-x64.tar.gz` | Intel Macs |
 
-## Quick start
+**Installation**
+
+1. Download the right package from [GitHub Releases](https://github.com/Chathuranga97lj/pulseping/releases/latest).
+2. Optionally, verify the checksum:
+
+   ```sh
+   shasum -a 256 -c pulseping-osx-arm64.tar.gz.sha256
+   ```
+
+3. Extract and install it for your user (no sudo; it goes to `~/.local/bin`):
+
+   ```sh
+   tar xzf pulseping-osx-arm64.tar.gz
+   cd pulseping-osx-arm64
+   ./install.sh
+   ```
+
+   To install the background service instead:
+
+   ```sh
+   ./install.sh --service
+   ```
+
+The command-line options and output are the same as on [Linux](#linux).
+
+**Extras on macOS**
+
+- **Automatic router detection:** reads the default gateway from macOS. If .NET can't see it, `pulseping` asks `route -n get default`.
+- **Connection diagnosis:** when the connection drops, says whether the Mac lost its network, the router stopped answering, or the problem is beyond the router (ISP or mobile network).
+- **Notifications:** `--notify` shows a Notification Center alert with a sound when the connection drops and comes back (on Linux it uses `notify-send`).
+- **Keep the Mac awake** while logging:
+
+  ```sh
+  caffeinate -i pulseping 1.1.1.1 -m icmp --csv ~/ping.csv
+  ```
+
+- **Background monitoring:** `./install.sh --service` installs a launchd agent that starts at login, pings Cloudflare every 5 seconds in quiet mode with `--notify`, and logs drops, recoveries and a summary every 15 minutes to `~/Library/Logs/pulseping.log`. To also log every probe to CSV:
+
+  ```sh
+  CSV=~/Documents/pulseping.csv ./install.sh --service
+  ```
+
+**Wi-Fi considerations**
+
+Router latency spikes of 20–100 ms over Wi-Fi can come from the Mac itself: AirDrop and Handoff briefly switch the Wi-Fi channel. Turn them off for a test if the router line looks spiky. The Windows Wi-Fi power-saving switch isn't available on macOS.
+
+**Build from source (on a Mac):** install the [.NET 8 SDK](https://dot.net) and run:
+
+```sh
+./build-macos.sh                       # current architecture
+./build-macos.sh osx-arm64 osx-x64     # both architectures
+```
+
+The script signs the program with `codesign` (ad hoc, no Apple Developer account needed).
+
+---
+
+## Quick Start
+
+### Getting Started
 
 1. Run `PulsePing.exe`.
-2. Pick a **Target**. Google is a good default. If you use a Sri Lankan SIM or router, pick your operator (Hutch, Dialog, SLT-Mobitel or Airtel).
-3. Pick a **Mode** and an **Interval** (5 s is fine for everyday use, 0.5-1 s while gaming), then press **Start**.
-4. Close the window: PulsePing keeps running in the system tray. The tray icon is green while probes succeed and red when they fail.
+2. Select a **Target**. Google is a good default.
+3. If you use a Sri Lankan SIM or router, select your operator: Hutch, Dialog, SLT-Mobitel or Airtel.
+4. Select a **Mode** and an **Interval**.
+5. Press **Start**.
+6. Close the main window whenever you like. PulsePing keeps monitoring from the system tray.
 
-**Which mode should I use?**
+**Recommended intervals**
 
-| Mode | Use it for |
+| Interval | Usage |
 | --- | --- |
-| **HTTP HEAD** | Websites and the built-in presets. Works on every network, including behind proxies. |
+| 0.5 seconds | Gaming |
+| 1 second | Turbo monitoring |
+| 2–5 seconds | General, everyday monitoring |
+| 10–60 seconds | Lightweight monitoring |
+
+### Choosing a Probe Mode
+
+| Mode | Recommended usage |
+| --- | --- |
+| **HTTP HEAD** | Websites and the built-in presets. Works on most networks, including behind proxies. |
 | **ICMP Ping** | Classic ping and true round-trip times. Best for game servers, which usually use UDP. |
-| **TCP Connect** | Servers that block ping but accept connections on a port, such as `host:443`. |
+| **TCP Connect** | Servers that block ICMP but accept TCP connections on a port, such as `host:443`. |
 
-**Custom URLs and game servers:** choose **Custom URL 1**, **2** or **3**, type an address in the box next to it (a URL, host name, IP, or `ip:port`) and press **Enter**. It's saved automatically. To find a game server's IP, check the game's network stats screen, or open **Resource Monitor** while playing and look at the game under *Network*.
+### Custom URLs and Game Servers
 
-**Reading the stats:**
-- **P95**: 95% of probes were faster than this. It shows how bad the bad moments are, better than the average does.
-- **Spikes**: probes noticeably slower than usual (above the spike threshold line on the graph).
-- **Verdict pill**: **Stable**, **Spiky** or **Unstable**, a quick answer to "is now a good time to queue?"
-- **Diagnosis line**: says whether trouble is coming from your router/Wi-Fi or from the ISP, using the router probe.
+1. Select **Custom URL 1**, **2** or **3**.
+2. Enter a URL, hostname, IP address or `ip:port` in the box next to it.
+3. Press **Enter**. Your custom target is saved automatically.
 
-**Mini** opens a small always-on-top overlay you can drag anywhere (it shows over games running in *borderless* or *windowed* mode). Double-click it to open the main window, right-click it to start or stop pinging, and close it with its **×** or the **Mini** button. **Regions** ranks the Valorant region estimates by latency, jitter and loss.
+To find a game server's IP address, check the game's network statistics screen, or open **Resource Monitor** while playing and look at the game under *Network*.
 
-## Build from source
+### Understanding the Statistics
 
-You don't need Visual Studio or the .NET SDK. Every Windows 10/11 PC already includes the C# compiler this uses.
+| Metric | Description |
+| --- | --- |
+| **Last** | Most recent probe latency |
+| **Average** | Average latency |
+| **P95** | 95% of probes were faster than this. It shows how bad the bad moments are, better than the average does |
+| **Jitter** | Average change in latency between consecutive successful probes |
+| **Spikes** | Probes above the spike threshold line on the graph |
+| **Packet loss** | Percentage of failed probes |
+| **Verdict** | **Stable**, **Spiky** or **Unstable**: a quick answer to "is now a good time to queue?" |
+| **Diagnosis** | Whether trouble comes from your router/Wi-Fi or from the ISP, using the router probe |
+
+### Mini View and Regions
+
+The **Mini** button opens a compact, always-on-top overlay you can move anywhere on the desktop. It also shows over games running in *borderless* or *windowed* mode.
+
+- **Double-click** it to open the main window.
+- **Right-click** it to start or stop monitoring.
+- **Close** it with its **×** button or the **Mini** button.
+
+The **Regions** tool ranks the Valorant region estimates by latency, jitter and packet loss.
+
+---
+
+## Build from Source
+
+The Windows application builds without Visual Studio or a separately installed .NET SDK: every Windows 10/11 PC already includes the C# compiler it uses.
+
+### Windows Build
 
 ```bat
-git clone <this repo>
+:: Clone the repository
+git clone https://github.com/Chathuranga97lj/pulseping.git
 cd pulseping
+
+:: Build the application (output: dist\PulsePing.exe)
 build.bat
+
+:: Build and run the automated tests
+test.bat
 ```
 
-The app is written to `dist\PulsePing.exe`. Run `test.bat` to build and run the automated tests.
+### Build the Installer
 
-**The installer:** install [Inno Setup 6](https://jrsoftware.org/isdl.php) (6.3 or later, free) and run `build-installer.bat`. It builds the app, then `dist\PulsePing-<version>-setup.exe`. Without Inno Setup it builds only the app and says it skipped the installer.
+Install [Inno Setup 6](https://jrsoftware.org/isdl.php) (version 6.3 or later, free), then run:
 
-**Alternative:** open `src/PulsePing/PulsePing.csproj` in Visual Studio or Rider, or run `dotnet build src/PulsePing`.
-
-## Command line
-
-Run one-off probes from a script, with no window and no tray icon. This works while the tray app is running, and it doesn't read or change your settings.
-
+```bat
+build-installer.bat
 ```
+
+The script builds the application, then `dist\PulsePing-<version>-setup.exe`. Without Inno Setup it still builds the application and says it skipped the installer.
+
+### Alternative Build Method
+
+Open `src/PulsePing/PulsePing.csproj` in Visual Studio or JetBrains Rider, or use the .NET CLI:
+
+```sh
+dotnet build src/PulsePing
+```
+
+> [!NOTE]
+> The built-in compiler understands **C# 5 only**, so `$"..."` strings, `?.`, `=>` members, `nameof` and `out var` won't build. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Linux and macOS Builds
+
+| Build | Command | Requirements |
+| --- | --- | --- |
+| Linux command-line tool | `./build-linux.sh` | [.NET 8 SDK](https://dot.net) |
+| macOS command-line tool | `./build-macos.sh` | A Mac and the .NET 8 SDK |
+| macOS desktop app | `./build-macos-app.sh` | A Mac and the .NET 8 SDK |
+
+---
+
+## Command Line Interface
+
+The Windows app can run one-off network probes for scripts, with no main window and no tray icon. It works while the desktop app is already running, and it doesn't read or change your settings.
+
+### Usage
+
+```text
 PulsePing.exe --probe <target> [--mode http|icmp|tcp] [--count N] [--interval ms] [--timeout ms] [--adapter name]
 ```
 
-| Option | Meaning | Default |
+### Available Options
+
+| Option | Description | Default |
 | --- | --- | --- |
-| `--probe <target>` | URL, host name or IP address to probe | required |
-| `--mode http\|icmp\|tcp` | HTTP HEAD, ICMP ping, or TCP connect to `host:port` (port 443 if none is given) | `http` |
-| `--count N` | Number of probes (1-10000) | `4` |
-| `--interval ms` | Time between probes (100-3600000) | `1000` |
-| `--timeout ms` | Time to wait for each probe (500-30000) | `3000` |
-| `--adapter name` | Send the probes from this network adapter: its name as shown in Windows (`Wi-Fi`, `Ethernet 2`), its description, its Id, or a unique part of its name. If none matches, the connected adapters are listed and the exit code is 2 | Automatic |
-| `--help`, `/?` | Show the help | |
+| `--probe <target>` | URL, hostname or IP address to probe | Required |
+| `--mode http\|icmp\|tcp` | HTTP HEAD, ICMP Ping, or TCP Connect to `host:port` (port 443 if none is given) | `http` |
+| `--count N` | Number of probes (1–10000) | `4` |
+| `--interval ms` | Time between probes (100–3600000 ms) | `1000` |
+| `--timeout ms` | Time to wait for each probe (500–30000 ms) | `3000` |
+| `--adapter name` | Network adapter to send the probes from | Automatic |
+| `--help`, `/?` | Show the help | — |
 
-It prints one line per probe, then a summary:
+`--adapter` accepts the adapter's name as shown in Windows (`Wi-Fi`, `Ethernet 2`), its description, its ID, or a unique part of its name. If none matches, PulsePing lists the connected adapters and exits with code `2`.
 
+### Examples
+
+```bat
+:: ICMP monitoring
+PulsePing.exe --probe 1.1.1.1 --mode icmp --count 5
+
+:: HTTP monitoring
+PulsePing.exe --probe example.com --count 10
+
+:: TCP monitoring
+PulsePing.exe --probe example.com --mode tcp --count 5
+
+:: Send the probes from a specific network adapter
+PulsePing.exe --probe 1.1.1.1 --adapter "Wi-Fi"
+
+:: Save the output to a file
+PulsePing.exe --probe example.com --count 10 > ping.txt
 ```
+
+### Example Output
+
+```text
 Probing 1.1.1.1 (icmp), 4 probes:
 10:15:01     8.0 ms  reply from 1.1.1.1
 10:15:02     9.0 ms  reply from 1.1.1.1
@@ -215,211 +570,462 @@ Sent 4, failed 1, loss 25.0 %
 Min 8.0 ms, avg 8.3 ms, max 9.0 ms, jitter 1.0 ms
 ```
 
-**Exit codes:** `0` all probes succeeded, `1` at least one probe failed, `2` bad arguments (the usage is printed).
+### Exit Codes
 
-PulsePing.exe is a window app, so Windows shells don't always wait for it:
+| Code | Meaning |
+| --- | --- |
+| `0` | All probes succeeded |
+| `1` | At least one probe failed |
+| `2` | Invalid arguments (the usage is printed) |
 
-- **Batch files** wait for it, so `%ERRORLEVEL%`, `> file` and `|` work as usual:
-  ```bat
-  PulsePing.exe --probe example.com --count 3 > ping.txt
-  if errorlevel 1 echo Connection problem
-  ```
-- **PowerShell** waits only when the output is piped to a cmdlet. Then `$LASTEXITCODE` is set:
-  ```powershell
-  .\PulsePing.exe --probe 1.1.1.1 --mode icmp --count 3 | Out-Host
-  $lines = .\PulsePing.exe --probe example.com | Write-Output
-  .\PulsePing.exe --probe example.com | Out-File ping.txt
-  ```
-- **An open cmd window** returns to the prompt straight away. Use `start /wait PulsePing.exe --probe ...` to wait for it and set `%ERRORLEVEL%`.
+### Windows Shell Behaviour
 
-## How it works
+`PulsePing.exe` is a Windows GUI application, so shells don't always wait for it to finish.
 
-Each probe runs on a background thread on a fixed timer:
+**Batch files** wait for it, so `%ERRORLEVEL%`, output redirection and pipes work as usual:
 
-1. **HTTP mode:** sends `HEAD <url>` over a reused keep-alive connection and times it until the response headers arrive. Any HTTP status, even 404, counts as success, because the network path worked.
-2. **ICMP mode:** sends a standard echo request and uses the reported round-trip time.
-3. **TCP mode:** looks up the host, then times the TCP handshake (SYN, SYN-ACK) to its port and closes the connection straight away. The port comes from `host:port`, `[IPv6]:port` or a URL (443 for `https://`, 80 for `http://`); without one, 443 is used. Presets connect to their HTTPS port 443. If the host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects. A refused connection counts as a failure. Many online games use UDP, so a game server's port may not accept TCP at all; use ICMP for those.
-4. **Router probe** (optional, on by default): at the same time, an ICMP ping goes to your default gateway (router). If the router answers quickly while the target spikes, the problem is past your router (ISP or server); if the router itself is slow or drops replies, it's your Wi-Fi or router. The router is detected again when Windows reports a network change, or after 3 failed router probes.
-5. **Recording:** the result goes into a rolling window of 120 samples. Stats come from that window:
-   - **Jitter** is the average change in latency between consecutive successful probes.
-   - **Loss** is the share of failed probes.
-   - **P95** is the 95th percentile latency, and **spikes** are probes above the spike threshold (80 ms by default).
+```bat
+PulsePing.exe --probe example.com --count 3 > ping.txt
+if errorlevel 1 echo Connection problem
+```
+
+**PowerShell** waits only when the output is piped to a cmdlet. Then `$LASTEXITCODE` is set:
+
+```powershell
+.\PulsePing.exe --probe 1.1.1.1 --mode icmp --count 3 | Out-Host
+$lines = .\PulsePing.exe --probe example.com | Write-Output
+.\PulsePing.exe --probe example.com | Out-File ping.txt
+```
+
+**An open Command Prompt** returns to the prompt straight away. Use `start /wait` to wait for it and set `%ERRORLEVEL%`:
+
+```bat
+start /wait PulsePing.exe --probe example.com
+```
+
+---
+
+## How It Works
+
+Each probe runs on a background thread on a fixed timer.
+
+### 1. HTTP HEAD
+
+Sends `HEAD <url>` over a reused keep-alive connection and times it until the response headers arrive. Any HTTP status, even 404, counts as a success, because the network path worked.
+
+### 2. ICMP Ping
+
+Sends a standard ICMP echo request and uses the reported round-trip time.
+
+### 3. TCP Connect
+
+Looks up the host, times the TCP handshake (SYN, SYN-ACK) to its port, and closes the connection straight away without sending data.
+
+| Address format | Port used |
+| --- | --- |
+| `host:port` or `[IPv6]:port` | The given port |
+| `https://` URL | 443 |
+| `http://` URL | 80 |
+| Host without a port | 443 |
+
+- Built-in presets connect to their HTTPS port 443.
+- If the host has several addresses (for example IPv6 and IPv4), each is tried in turn until one connects.
+- A refused connection counts as a failure.
+- Many online games use UDP, so a game server's port may not accept TCP at all. Use ICMP for those.
+
+### 4. Router Monitoring
+
+By default, PulsePing also pings your default gateway (router) alongside the target. This tells local problems apart from problems further out:
+
+| Router | Target | Likely cause |
+| --- | --- | --- |
+| Fast and stable | Spikes or loss | Past your router: the ISP or the server |
+| Slow or dropping replies | Spikes or loss | Your Wi-Fi or router |
+| Fast and stable | Fast and stable | Everything is working normally |
+
+The router is detected again when Windows reports a network change, or after 3 failed router probes. Router monitoring can be turned off with the `MonitorGateway` [setting](#settings).
+
+### 5. Statistics and Recording
+
+Each result goes into a rolling window of the last 120 samples, and the statistics come from that window:
+
+- **Jitter:** the average change in latency between consecutive successful probes.
+- **Packet loss:** the share of failed probes.
+- **P95:** the 95th percentile latency.
+- **Spikes:** probes above the spike threshold (80 ms by default).
 
 Addresses are looked up through Windows for every probe. Windows caches DNS answers, so this costs nothing, and probes keep working after you switch Wi-Fi, connect a VPN or wake on another network.
 
-Steady traffic helps in a few ways:
+### Why Keep-Alive Traffic Helps
 
-- **Wi-Fi power saving:** stops the adapter from dozing between packets, which causes latency spikes.
-- **USB 4G/5G modems and phone hotspots:** stops the radio from dropping into its idle state.
-- **Routers and firewalls:** keeps NAT entries from timing out.
+| Where | Without steady traffic | With PulsePing |
+| --- | --- | --- |
+| **Wi-Fi adapter** | Power saving lets the adapter doze between packets, causing latency spikes | The adapter stays awake |
+| **USB 4G/5G modem or hotspot** | The radio drops into an idle state and takes time to wake up | The radio stays connected |
+| **Router or firewall** | NAT entries time out | NAT entries stay fresh |
 
-**Tip:** for the best results on Wi-Fi, also turn off the adapter's power saving. Open the **Adapter** menu and click **Turn off Wi-Fi power saving**. It changes two settings:
+Steady traffic doesn't raise your internet package speed or shorten the route to a server. It removes the wake-up delay and lag spikes after a connection has been idle.
 
-- **Power Options:** *Wireless Adapter Settings* > *Power Saving Mode* is set to *Maximum Performance* in the active power plan, both plugged in and on battery. This needs no admin rights.
-- **Device Manager:** *Allow the computer to turn off this device to save power* (on the Wi-Fi adapter's *Power Management* tab) is unticked. This needs admin rights, so Windows asks once (a UAC prompt) and PulsePing makes just this change as administrator. If you say No, only the power plan is changed.
+### Wi-Fi Power Saving (Windows)
 
-The top line of that part of the menu shows what is still on, for example *Wi-Fi power saving: on (adapter)*. **Restore Wi-Fi power saving** puts back the values from before PulsePing changed them (they're kept as `WifiPowerBackup` in `settings.ini`), and leaves alone anything you had already turned off yourself. On a PC without Wi-Fi these items don't appear.
+For the best results on Wi-Fi, also turn off the adapter's power saving: open the **Adapter** menu and select **Turn off Wi-Fi power saving**. It changes two settings:
+
+| Setting | Change | Admin rights |
+| --- | --- | --- |
+| **Power Options** | *Wireless Adapter Settings → Power Saving Mode* is set to *Maximum Performance* in the active power plan, plugged in and on battery | Not needed |
+| **Device Manager** | *Allow the computer to turn off this device to save power* (Wi-Fi adapter → *Power Management*) is unticked | Needed: Windows asks once with a UAC prompt |
+
+If you decline the UAC prompt, only the power plan is changed.
+
+The top line of that part of the menu shows what is still on, for example:
+
+```text
+Wi-Fi power saving: on (adapter)
+```
+
+**Restore Wi-Fi power saving** puts back the values from before PulsePing changed them (kept as `WifiPowerBackup` in `settings.ini`), and leaves alone anything you had already turned off yourself. On a PC without Wi-Fi, these items don't appear.
 
 You can also change both by hand: in Device Manager, open your Wi-Fi adapter's *Properties*, then *Power Management*; in Power Options, open *Change advanced power settings*, then *Wireless Adapter Settings*.
 
+---
+
 ## Settings
 
-Settings are saved automatically in `%APPDATA%\PulsePing\settings.ini`. You can also edit these keys there while PulsePing is closed (`SpikeThresholdMs` has no button in the window yet):
+The Windows app saves its settings automatically in:
 
-| Key | Meaning | Default |
+```text
+%APPDATA%\PulsePing\settings.ini
+```
+
+You can also edit these keys by hand while PulsePing is closed.
+
+### Configuration Reference
+
+| Key | Description | Default |
 | --- | --- | --- |
-| `Adapter` | Network adapter to probe from (set with the **Adapter** button). Empty means Automatic. It holds the adapter's Id; a name such as `Wi-Fi` also works. An adapter that isn't connected falls back to Automatic | empty |
-| `WifiPowerBackup` | What **Restore Wi-Fi power saving** puts back, written by **Turn off Wi-Fi power saving**: the power plan's GUID, its two Power Saving Mode values before the change, and the Wi-Fi adapters whose Device Manager box PulsePing unticked. Empty means nothing to restore. Don't edit it by hand | empty |
-| `SpikeThresholdMs` | Latency (20-2000 ms) above which a probe counts as a spike | `80` |
-| `MonitorGateway` | `1` to ping the router alongside the target, `0` to turn it off | `1` |
-| `Language` | `en`, `si` (Sinhala) or `ta` (Tamil), set with the **Language** button. Takes effect after a restart | `en` |
+| `Adapter` | Network adapter to probe from (set with the **Adapter** button). Holds the adapter's ID; a name such as `Wi-Fi` also works. Empty means Automatic, and an adapter that isn't connected falls back to Automatic. | Empty |
+| `WifiPowerBackup` | What **Restore Wi-Fi power saving** puts back: the power plan's GUID, its previous Power Saving Mode values, and the adapters PulsePing changed. Empty means nothing to restore. Don't edit it by hand. | Empty |
+| `SpikeThresholdMs` | Latency (20–2000 ms) above which a probe counts as a spike. Has no button in the window yet. | `80` |
+| `MonitorGateway` | `1` pings the router alongside the target; `0` turns it off. | `1` |
+| `Language` | `en`, `si` (Sinhala) or `ta` (Tamil), set with the **Language** button. Takes effect after a restart. | `en` |
 
-The window's **Theme** button saves `Theme=System`, `Light` or `Dark`. Any other value means `System`.
+### Theme Configuration
 
-## Project structure
+The **Theme** button saves one of these values:
 
+| Value | Theme |
+| --- | --- |
+| `System` | Follows Windows' light/dark app mode |
+| `Light` | Light theme |
+| `Dark` | Dark theme |
+
+Any other value means `System`.
+
+---
+
+## Project Structure
+
+```text
+pulseping/
+├── build.bat                   One-click Windows build (compiler built into Windows)
+├── test.bat                    Builds and runs the automated tests
+├── build-installer.bat         Builds the app, then the installer (needs Inno Setup 6)
+├── build-linux.sh              Linux packages (needs the .NET 8 SDK)
+├── build-macos.sh              macOS command-line packages (needs a Mac)
+├── build-macos-app.sh          macOS desktop app .dmg and .zip (needs a Mac)
+│
+├── src/
+│   ├── PulsePing/              Windows app (.NET Framework 4.x, C# 5)
+│   │   ├── Controls/           Custom themed controls (graph, tiles, buttons, menus)
+│   │   ├── Properties/         Version number
+│   │   ├── Resources/          App icon
+│   │   ├── app.manifest        DPI awareness, runs without admin rights
+│   │   └── PulsePing.csproj
+│   ├── PulsePing.Linux/        pulseping command for Linux and macOS (.NET 8)
+│   └── PulsePing.Mac/          macOS desktop app (.NET 8 + Avalonia)
+│
+├── linux/                      install.sh, systemd user service, README.txt
+├── macos/                      install.sh, launchd agent, README.txt
+├── installer/                  Inno Setup script and release code signing
+├── winget/                     winget manifest templates
+├── tests/                      Automated tests (no test framework needed)
+├── docs/                       Website, screenshot, user guides, signing and winget docs
+├── .github/workflows/          CI builds, tests and releases
+│
+├── SECURITY.md
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
 ```
-build.bat                      One-click build (uses the compiler built into Windows)
-test.bat                       Builds and runs the automated tests
-src/PulsePing/
-  Program.cs                   Entry point, single-instance guard, --minimized switch
-  CommandLine.cs               Command line mode (--probe) for scripts
-  MainForm.cs                  Main window, tray icon, scheduling, router probe, sleep/wake
-  MiniForm.cs                  Always-on-top mini overlay
-  RegionCheckForm.cs           Valorant region estimate ranking
-  StatsCalculator.cs           P95, spikes, jitter, loss, verdict and router-vs-ISP diagnosis
-  Prober.cs                    HTTP HEAD / ICMP / TCP connect probe and timing
-  NetAdapter.cs                Network adapters to probe from (Adapter setting, --adapter)
-  WifiPower.cs                 Turn off / restore Wi-Fi power saving (power plan and Device Manager)
-  AppSettings.cs               Settings in %APPDATA%\PulsePing\settings.ini
-  StartupHelper.cs             "Start with Windows" (HKCU Run key), repaired if the .exe moves
-  ErrorReporter.cs             Writes unexpected errors to %APPDATA%\PulsePing\error.log
-  TargetPreset.cs              Built-in target presets (edit here to add more)
-  Theme.cs                     Light/dark palettes, fonts, drawing helpers, themed title bar
-  LogEntry.cs                  Log line model
-  Controls/                    Custom themed controls: LatencyGraph, MetricStrip, StatTile, Card,
-                               StatusPill, FlatButton, DarkComboBox, DarkCheckBox, DarkMenuRenderer
-  Properties/AssemblyInfo.cs   Version number
-  Resources/app.ico            App icon
-  app.manifest                 DPI awareness, runs without admin rights
-  PulsePing.csproj             For Visual Studio / dotnet build
-src/PulsePing.Linux/
-  Program.cs                   The Linux/macOS pulseping command: probe loop, router probe, output,
-                               signals, notifications
-  LinuxCli.cs                  Its options, presets, output text and parsers (tested on Windows too)
-  PulsePing.Linux.csproj       .NET 8 project; shares Prober, StatsCalculator, NetAdapter and TargetPreset
-src/PulsePing.Mac/
-  App.cs                       The Mac app (Avalonia): settings, engine events, menu bar icon, windows
-  MainWindow.cs                Main window: target/mode/interval, status, stat tiles, graph, log, options
-  LatencyGraph.cs              The live latency graph
-  MiniWindow.cs                The always-on-top mini view
-  PingMonitor.cs               The probe loop on a background thread (same logic as the pulseping command)
-  MacSystem.cs                 Router detection, notifications, start at login, keeping the Mac awake
-  MacSettings.cs               Settings saved as JSON in ~/Library/Application Support/PulsePing
-  Assets/                      App icon and the menu bar icons
-  PulsePing.Mac.csproj         .NET 8 + Avalonia project; shares the Windows app's probe, stats, presets and translations
-linux/                         install.sh, the systemd user service and README.txt for the Linux download
-build-linux.sh                 Builds the Linux packages (needs the .NET 8 SDK)
-macos/                         install.sh, the launchd agent and README.txt for the macOS download
-build-macos.sh                 Builds and signs the macOS command-line packages (needs a Mac and the .NET 8 SDK)
-build-macos-app.sh             Builds PulsePing.app as a signed .dmg and .zip (needs a Mac and the .NET 8 SDK)
-build-installer.bat            Builds dist\PulsePing.exe, then the installer if Inno Setup 6 is installed
-installer/PulsePing.iss        The per-user installer (Inno Setup script)
-installer/sign.ps1             Code signing for releases (Azure Artifact Signing or a PFX), skipped without secrets
-winget/                        winget manifest templates and update-manifests.ps1 (see docs/winget.md)
-docs/signing.md                How to set up code signing for releases
-docs/winget.md                 How to submit a release to winget
-tests/Tests.cs                 Automated tests (no test framework needed)
-docs/index.html                Project website (static page for GitHub Pages, served from /docs)
-docs/screenshot.png            Screenshot used in this README
-SECURITY.md                    How to report a security problem, and what the app does
-.github/workflows/build.yml    CI: Windows build, tests and installer, Linux and macOS builds and smoke tests;
-                               signs (when set up) and publishes releases on v* tags
-```
+
+### Windows App Source Files
+
+| File | Responsibility |
+| --- | --- |
+| `Program.cs` | Entry point, single-instance guard, `--minimized` switch |
+| `CommandLine.cs` | Command-line mode (`--probe`) for scripts |
+| `MainForm.cs` | Main window, tray icon, scheduling, router probe, sleep/wake |
+| `MiniForm.cs` | Always-on-top Mini View |
+| `RegionCheckForm.cs` | Valorant region estimate ranking |
+| `StatsCalculator.cs` | P95, spikes, jitter, loss, verdict and router-vs-ISP diagnosis |
+| `Prober.cs` | HTTP HEAD, ICMP and TCP Connect probes and timing |
+| `NetAdapter.cs` | Network adapters to probe from (Adapter setting, `--adapter`) |
+| `WifiPower.cs` | Turn off / restore Wi-Fi power saving |
+| `AppSettings.cs` | Settings in `%APPDATA%\PulsePing\settings.ini` |
+| `StartupHelper.cs` | "Start with Windows" (HKCU Run key), repaired if the `.exe` moves |
+| `ErrorReporter.cs` | Writes unexpected errors to `%APPDATA%\PulsePing\error.log` |
+| `TargetPreset.cs` | Built-in target presets (edit here to add more) |
+| `Theme.cs` | Light/dark palettes, fonts, drawing helpers, themed title bar |
+| `LogEntry.cs` | Log line model |
+
+### Linux and macOS Source Files
+
+| File | Responsibility |
+| --- | --- |
+| `PulsePing.Linux/Program.cs` | The `pulseping` command: probe loop, router probe, output, signals, notifications |
+| `PulsePing.Linux/LinuxCli.cs` | Its options, presets, output text and parsers (tested on Windows too) |
+| `PulsePing.Mac/App.cs` | The Mac app: settings, engine events, menu bar icon, windows |
+| `PulsePing.Mac/MainWindow.cs` | Main window: target, mode, interval, status, stat tiles, graph, log, options |
+| `PulsePing.Mac/LatencyGraph.cs` | The live latency graph |
+| `PulsePing.Mac/MiniWindow.cs` | The always-on-top Mini View |
+| `PulsePing.Mac/PingMonitor.cs` | The probe loop on a background thread |
+| `PulsePing.Mac/MacSystem.cs` | Router detection, notifications, start at login, keeping the Mac awake |
+| `PulsePing.Mac/MacSettings.cs` | Settings saved as JSON in `~/Library/Application Support/PulsePing` |
+
+The Linux/macOS command shares the Windows app's `Prober`, `StatsCalculator`, `NetAdapter` and `TargetPreset`. The macOS desktop app also shares its probes, statistics, presets and translations.
+
+### Build and Release Infrastructure
+
+| File | Responsibility |
+| --- | --- |
+| `installer/PulsePing.iss` | The per-user installer (Inno Setup script) |
+| `installer/sign.ps1` | Release code signing (Azure Artifact Signing or a PFX), skipped without secrets |
+| `winget/` | winget manifest templates and `update-manifests.ps1` |
+| `docs/signing.md` | How to set up code signing for releases |
+| `docs/winget.md` | How to submit a release to winget |
+| `docs/index.html` | Project website (GitHub Pages, served from `/docs`) |
+| `.github/workflows/build.yml` | CI: Windows build, tests and installer; Linux and macOS builds and smoke tests; signs (when set up) and publishes releases on `v*` tags |
+
+---
 
 ## Roadmap
 
-Ideas for future versions. Contributions are welcome.
+PulsePing is actively developed. Contributions, bug reports and feature suggestions are welcome.
 
-**Done**
+### Completed
 
-- [x] Target presets (Global, Sri Lankan operators) and three saved custom URLs
-- [x] Quick target switch from the tray menu, with automatic restart while running
-- [x] ICMP accepts `host:port` addresses (the port is ignored), e.g. game servers
-- [x] Count proxy and gateway errors (HTTP 502, 504, 407) as failed probes
-- [x] Repair the "Start with Windows" entry when the `.exe` is moved to another folder
-- [x] Ignore expected failures for a short time after the PC wakes from sleep
+- [x] Global and Sri Lankan operator target presets
+- [x] Three saved custom URLs
+- [x] Quick target switching from the system tray
+- [x] Automatic probe restart when changing targets
+- [x] ICMP support for `host:port` addresses (the port is ignored)
+- [x] Proxy and gateway errors (HTTP 502, 504 and 407) counted as failed probes
+- [x] Automatic repair of the Start with Windows entry when the `.exe` moves
+- [x] Expected failures ignored for a short time after the PC wakes from sleep
 - [x] Automated tests, run on every build
-- [x] Optional TCP-connect probe mode (for game servers that block ping)
-- [x] Gaming stability stats (P95, spikes) and router-vs-ISP diagnosis
-- [x] Export the log to CSV
-- [x] Compact always-on-top mini view
+- [x] TCP Connect probe mode
+- [x] Gaming stability statistics (P95 and spikes)
+- [x] Router-versus-ISP diagnosis
+- [x] CSV activity log export
+- [x] Always-on-top Mini View
 - [x] Command-line mode for scripts
-- [x] Light theme (follows Windows, or pick Light / Dark)
-- [x] Choose which network adapter or interface to probe from
-- [x] One-click toggle for Wi-Fi adapter power saving
-- [x] Linux command-line version, with a systemd service for keep-alive
-- [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
-- [x] macOS command-line version (Apple Silicon and Intel), with a launchd agent and notifications
-- [x] macOS app with live graph, menu bar icon, mini view, notifications and translations
-- [x] Per-user Windows installer (no admin rights), next to the portable `.exe`
+- [x] Light and dark themes
+- [x] Network adapter selection
+- [x] One-click Wi-Fi power-saving controls
+- [x] Linux command-line version with a systemd service
+- [x] Sinhala and Tamil translations
+- [x] macOS command-line version with a launchd agent and notifications
+- [x] macOS desktop application
+- [x] Per-user Windows installer (no admin rights)
 
-**Planned**
+### Planned
 
-- [ ] Monitor several targets at once and compare them
-- [ ] Auto-detect the current mobile operator and pick its preset
+- [ ] Monitor multiple targets at once and compare them
+- [ ] Automatically detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [ ] winget package and code-signed releases (the pipeline is ready; needs a signing account and a winget submission)
-- [ ] Notarized macOS app (needs an Apple Developer account)
+- [ ] winget package and code-signed releases
+- [ ] Notarized macOS application
+
+The release pipeline is already set up for code signing and winget; it needs a signing account and a winget submission. macOS notarization needs an Apple Developer account.
+
+---
 
 ## FAQ
 
-**Can PulsePing get me banned in online games?**
-Very unlikely. Anti-cheat systems (Vanguard, BattlEye, Easy Anti-Cheat and others) look for programs that read or change a game's memory, inject code, install drivers or tamper with game traffic. PulsePing does none of these. It never touches the game, runs without admin rights, and only sends its own small requests, like a browser tab in the background. The code is open, so you can check this yourself.
+<details>
+<summary><strong>Can PulsePing get me banned in online games?</strong></summary>
 
-**Are the Valorant region numbers my real in-game ping?**
-No, they're estimates. They ping Amazon (AWS) data centres in the cities where Valorant has servers. Riot routes game traffic over its own network, so your in-game ping can be different. They're still useful for comparing regions and spotting a bad connection before you queue.
+<br>
 
-**Is PulsePing a VPN or a speed booster?**
+Very unlikely. Anti-cheat systems such as Vanguard, BattlEye and Easy Anti-Cheat look for programs that read or change a game's memory, inject code, install drivers or tamper with game traffic.
 
-Neither. It doesn't hide your IP, unblock sites, give free data or raise your download speed above your package, and your traffic goes the same way as before. What it removes is the wake-up delay and the lag spikes after your connection has been idle for a few seconds. It works alongside a VPN, and can show how stable the VPN connection is.
+PulsePing does none of these. It never touches the game, runs without administrator rights, and only sends its own small requests, like a browser tab in the background. The project is open source, so you can check the code yourself.
 
-**Does it lower my ping to the game server?**
+</details>
+
+<details>
+<summary><strong>Are the Valorant region numbers my real in-game ping?</strong></summary>
+
+<br>
+
+No, they're estimates. PulsePing measures latency to Amazon (AWS) data centres in the cities where Valorant has servers. Riot routes game traffic over its own network, so your in-game ping can differ.
+
+They're still useful for comparing regions and spotting a bad connection before you queue.
+
+</details>
+
+<details>
+<summary><strong>Is PulsePing a VPN or a speed booster?</strong></summary>
+
+<br>
+
+Neither. It doesn't hide your IP address, unblock websites, give free data or raise your download speed above your package, and your traffic goes the same way as before.
+
+What it removes is the wake-up delay and the lag spikes after your connection has been idle for a few seconds. It works alongside a VPN, and can show how stable the VPN connection is.
+
+</details>
+
+<details>
+<summary><strong>Does it lower my ping to the game server?</strong></summary>
+
+<br>
+
 No. It stops your connection from going idle, which prevents sudden lag spikes. It can't shorten the route to a server.
 
-**Does it work with a VPN?**
-Yes, and it doesn't add lag: each probe is under 1 KB. With a VPN on, the latency shown includes the VPN detour, and the Sri Lankan carrier presets lose their point because traffic leaves the country through the VPN first. Use Google or Cloudflare with HTTP HEAD mode instead. Steady traffic can also keep some VPNs from stalling when idle.
+</details>
 
-**Windows SmartScreen warns me about the .exe. Why?**
-Releases aren't code-signed yet (the release pipeline is ready for it, see [docs/signing.md](docs/signing.md)). Click **More info**, then **Run anyway**, or build it yourself from source with `build.bat`.
+<details>
+<summary><strong>Does it work with a VPN?</strong></summary>
 
-**What does PulsePing send, and what does it store?**
-It sends only the probes you see in the log: an HTTP HEAD request, a ping or a TCP connection to the target you chose, and a ping to your own router. No data, no analytics, no update checks. It stores only its settings (`%APPDATA%\PulsePing\settings.ini`), an error log if something goes wrong, and a CSV file if you export one. Nothing leaves your PC except the probes.
+<br>
 
-**Why does it sign in to my company's proxy?**
-If your network uses a proxy that requires sign-in (common at work), PulsePing answers the proxy's sign-in request with your Windows account, the same way Edge and Chrome do. Windows handles this securely (your password is never sent), and it only happens with the proxy configured in Windows, never with the target websites.
+Yes, and it doesn't add lag: each probe is under 1 KB.
 
-**Something went wrong. Where are the logs?**
-Unexpected errors are saved to `%APPDATA%\PulsePing\error.log`. Please attach that file when you [open an issue](../../issues).
+With a VPN on, the latency shown includes the VPN detour, and the Sri Lankan carrier presets lose their point because traffic leaves the country through the VPN first. Use Google or Cloudflare with HTTP HEAD mode instead. Steady traffic can also keep some VPNs from stalling when idle.
+
+</details>
+
+<details>
+<summary><strong>Windows SmartScreen warns me about the executable. Why?</strong></summary>
+
+<br>
+
+Releases aren't code-signed yet. The release pipeline is ready for it; see [docs/signing.md](docs/signing.md).
+
+Select **More info → Run anyway**, or build the application yourself with `build.bat`.
+
+</details>
+
+<details>
+<summary><strong>What does PulsePing send, and what does it store?</strong></summary>
+
+<br>
+
+It sends only the probes you see in the log:
+
+- HTTP HEAD requests, ICMP pings or TCP connections to the target you chose.
+- ICMP pings to your own router.
+
+No data, no analytics, no telemetry and no update checks.
+
+It stores only:
+
+- Its settings, in `%APPDATA%\PulsePing\settings.ini`.
+- An error log, if something goes wrong.
+- CSV files, when you export one.
+
+Nothing leaves your PC except the probes.
+
+</details>
+
+<details>
+<summary><strong>Why does PulsePing sign in to my company's proxy?</strong></summary>
+
+<br>
+
+If your network uses a proxy that requires sign-in (common at work), PulsePing answers the proxy's sign-in request with your Windows account, the same way Edge and Chrome do.
+
+Windows handles this securely (your password is never sent), and it only happens with the proxy configured in Windows, never with the target websites.
+
+</details>
+
+<details>
+<summary><strong>Something went wrong. Where are the logs?</strong></summary>
+
+<br>
+
+Unexpected errors are saved to:
+
+```text
+%APPDATA%\PulsePing\error.log
+```
+
+Please attach that file when you [open an issue](../../issues).
+
+</details>
+
+---
 
 ## Credits
 
-- Inspired by **[Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger)** for Android by ZentixTeam, including the idea of carrier presets. PulsePing is an independent project and isn't affiliated with Z Pinger.
-- **[Pulitha Mohotti](https://github.com/i12hacku)**: probe and stats fixes, the modern UI, TCP Connect mode, command-line mode, the light theme, the network adapter picker, the v1.3 UI polish, the Wi-Fi power saving switch and the project website.
-- **[Kaveesha Nirooshan](https://github.com/knirooshan)**: gaming stats, router-vs-ISP diagnosis, Valorant region check, mini overlay and CSV export.
-- **[Umesh Tharuka](https://github.com/umeshtharukaofficial)**: Sinhala and Tamil translations and the Language menu.
-- **[Chiran Pathirana](https://github.com/chiranpathirana)**: PulsePing for Mac (the window app and the macOS `pulseping` command), desktop notifications and the loss-cause messages.
+PulsePing is an independent open-source project, made possible by its contributors and community feedback.
 
-Thank you to everyone who reported bugs and suggested ideas!
+### Inspiration
+
+Inspired by **[Z Pinger: Network Stabilizer](https://play.google.com/store/apps/details?id=com.zentix.zpinger)** for Android by ZentixTeam, including the idea of carrier presets. PulsePing is an independent project and isn't affiliated with Z Pinger.
+
+### Contributors
+
+| Contributor | Contributions |
+| --- | --- |
+| **[Pulitha Mohotti](https://github.com/i12hacku)** | Probe and statistics fixes, the modern UI, TCP Connect mode, command-line mode, the light theme, the network adapter picker, the v1.3 UI polish, the Wi-Fi power saving switch and the project website |
+| **[Kaveesha Nirooshan](https://github.com/knirooshan)** | Gaming statistics, router-versus-ISP diagnosis, Valorant region check, Mini View and CSV export |
+| **[Umesh Tharuka](https://github.com/umeshtharukaofficial)** | Sinhala and Tamil translations and the Language menu |
+| **[Chiran Pathirana](https://github.com/chiranpathirana)** | PulsePing for Mac (the desktop app and the macOS `pulseping` command), desktop notifications and the loss-cause messages |
+
+See everyone who has contributed code on the [contributors page](../../graphs/contributors). A special thank you to everyone who reported bugs, suggested improvements and helped make PulsePing better!
+
+---
 
 ## Security
 
-PulsePing runs without admin rights (only **Turn off** / **Restore Wi-Fi power saving** asks for them, for the Device Manager setting), never disables HTTPS certificate checks, and lets Windows choose the TLS version. Its release build runs with read-only permissions, uses GitHub Actions pinned to exact versions, and publishes a SHA-256 checksum with each release. To report a security problem, see [SECURITY.md](SECURITY.md).
+PulsePing is designed to run with minimal privileges:
+
+- Runs without administrator rights. Only **Turn off / Restore Wi-Fi power saving** asks for them, for the Device Manager setting.
+- Never disables HTTPS certificate checks.
+- Lets Windows choose the TLS version.
+- Release builds run with read-only permissions.
+- GitHub Actions are pinned to exact versions.
+- Every release publishes SHA-256 checksums.
+
+To report a security problem, please read [SECURITY.md](SECURITY.md).
+
+---
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and feature ideas go in [Issues](../../issues).
+Contributions are welcome! Whether you want to report a bug, suggest a feature, improve the documentation or contribute code, your help is appreciated.
+
+- **Bug reports and feature requests:** [GitHub Issues](../../issues)
+- **Contribution guidelines:** [CONTRIBUTING.md](CONTRIBUTING.md)
+
+Please read the contribution guidelines before opening a pull request.
+
+---
 
 ## License
 
-[MIT](LICENSE)
+PulsePing is released under the [MIT License](LICENSE). You're free to use, modify and distribute it under the terms of the license.
+
+---
+
+<p align="center">
+  <strong>PulsePing</strong>
+  <br>
+  Keep your connection alive. Stay connected.
+  <br><br>
+  <a href="https://github.com/Chathuranga97lj/pulseping">GitHub Repository</a> ·
+  <a href="https://chathuranga97lj.github.io/pulseping/">Official Website</a> ·
+  <a href="https://github.com/Chathuranga97lj/pulseping/releases/latest">Latest Release</a> ·
+  <a href="#table-of-contents">Back to top ↑</a>
+</p>
