@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Releases now include the installer and its SHA-256 checksum, and CI builds the installer on every push.
 - Code signing for the Windows exe, the installer and its uninstaller, with timestamps, through Azure Artifact Signing (formerly Trusted Signing) or a PFX certificate. It runs for release tags once signing secrets are set, and is skipped with a log line otherwise. See `docs/signing.md`.
 - winget manifests for `PulsePing.PulsePing` (user scope, silent install), filled in with each release's version and installer checksum, and a guide to submitting them (`docs/winget.md`).
+- A **Download** section on the website with a card for Windows, macOS and Linux. Each button downloads the right file from the latest release and shows its size, and the card for the visitor's own system is marked. The header's Download button now jumps to it.
 
 ### Fixed
 - When every probe to the target fails (or 80% or more do) while the router answers, the diagnosis now says "Target not answering, router is fine (… ms) — ISP or mobile data down, or the target blocks this mode" instead of blaming spikes on the ISP or game route. Thanks to Pulitha Mohotti.
