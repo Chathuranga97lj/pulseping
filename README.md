@@ -39,13 +39,18 @@ It was inspired by mobile "network stabilizer" apps, which keep a phone's 4G/5G 
 - **Start with Windows**: opens minimized to the tray and starts pinging automatically.
 - **Keep PC awake** (optional) while pinging.
 - **Command line mode** for scripts: run a few probes with no window and get a summary and an exit code. See [Command line](#command-line).
-- **Tiny and portable**: a single `.exe` under 200 KB. No installer, no runtime to install, no telemetry.
+- **Tiny and portable**: a single `.exe` under 200 KB. No runtime to install, no telemetry. Run it from anywhere, or use the optional per-user installer.
 
 ## Download
 
-Get `PulsePing.exe` from the [Releases](../../releases) page (or the [website](https://chathuranga97lj.github.io/pulseping/)) and run it. Windows SmartScreen may warn you because the app isn't code-signed yet. Click **More info**, then **Run anyway**.
+From the [Releases](../../releases) page (or the [website](https://chathuranga97lj.github.io/pulseping/)), get either:
 
-**Check your download (optional):** each release lists the SHA-256 checksum of `PulsePing.exe`, and also attaches it as `PulsePing.exe.sha256`. In the folder where you saved the file, run:
+- **`PulsePing-<version>-setup.exe`**, the installer: installs PulsePing for your Windows user only, with no admin rights, to `%LOCALAPPDATA%\Programs\PulsePing`, and adds a Start menu shortcut and an entry in **Settings → Apps** to uninstall it. Uninstalling also removes "Start with Windows" and asks before deleting your settings.
+- **`PulsePing.exe`**, the portable app: save it anywhere and run it. Nothing is installed.
+
+Both are the same app and use the same settings (`%APPDATA%\PulsePing\settings.ini`). If Windows SmartScreen warns you because a release isn't code-signed, click **More info**, then **Run anyway**.
+
+**Check your download (optional):** each release lists the SHA-256 checksums of `PulsePing.exe` and the installer, and also attaches them as `.sha256` files. In the folder where you saved the file, run:
 
 ```bat
 certutil -hashfile PulsePing.exe SHA256
@@ -174,6 +179,8 @@ build.bat
 ```
 
 The app is written to `dist\PulsePing.exe`. Run `test.bat` to build and run the automated tests.
+
+**The installer:** install [Inno Setup 6](https://jrsoftware.org/isdl.php) (6.3 or later, free) and run `build-installer.bat`. It builds the app, then `dist\PulsePing-<version>-setup.exe`. Without Inno Setup it builds only the app and says it skipped the installer.
 
 **Alternative:** open `src/PulsePing/PulsePing.csproj` in Visual Studio or Rider, or run `dotnet build src/PulsePing`.
 
@@ -316,12 +323,18 @@ build-linux.sh                 Builds the Linux packages (needs the .NET 8 SDK)
 macos/                         install.sh, the launchd agent and README.txt for the macOS download
 build-macos.sh                 Builds and signs the macOS command-line packages (needs a Mac and the .NET 8 SDK)
 build-macos-app.sh             Builds PulsePing.app as a signed .dmg and .zip (needs a Mac and the .NET 8 SDK)
+build-installer.bat            Builds dist\PulsePing.exe, then the installer if Inno Setup 6 is installed
+installer/PulsePing.iss        The per-user installer (Inno Setup script)
+installer/sign.ps1             Code signing for releases (Azure Artifact Signing or a PFX), skipped without secrets
+winget/                        winget manifest templates and update-manifests.ps1 (see docs/winget.md)
+docs/signing.md                How to set up code signing for releases
+docs/winget.md                 How to submit a release to winget
 tests/Tests.cs                 Automated tests (no test framework needed)
 docs/index.html                Project website (static page for GitHub Pages, served from /docs)
 docs/screenshot.png            Screenshot used in this README
 SECURITY.md                    How to report a security problem, and what the app does
-.github/workflows/build.yml    CI: Windows build and tests, Linux and macOS builds and smoke tests;
-                               publishes releases on v* tags
+.github/workflows/build.yml    CI: Windows build, tests and installer, Linux and macOS builds and smoke tests;
+                               signs (when set up) and publishes releases on v* tags
 ```
 
 ## Roadmap
@@ -349,13 +362,14 @@ Ideas for future versions. Contributions are welcome.
 - [x] Translations (Sinhala, Tamil) - pick from the Language menu in the header
 - [x] macOS command-line version (Apple Silicon and Intel), with a launchd agent and notifications
 - [x] macOS app with live graph, menu bar icon, mini view, notifications and translations
+- [x] Per-user Windows installer (no admin rights), next to the portable `.exe`
 
 **Planned**
 
 - [ ] Monitor several targets at once and compare them
 - [ ] Auto-detect the current mobile operator and pick its preset
 - [ ] More carrier presets for other countries
-- [ ] Installer / winget package and code-signed releases
+- [ ] winget package and code-signed releases (the pipeline is ready; needs a signing account and a winget submission)
 - [ ] Notarized macOS app (needs an Apple Developer account)
 
 ## FAQ
@@ -377,7 +391,7 @@ No. It stops your connection from going idle, which prevents sudden lag spikes. 
 Yes, and it doesn't add lag: each probe is under 1 KB. With a VPN on, the latency shown includes the VPN detour, and the Sri Lankan carrier presets lose their point because traffic leaves the country through the VPN first. Use Google or Cloudflare with HTTP HEAD mode instead. Steady traffic can also keep some VPNs from stalling when idle.
 
 **Windows SmartScreen warns me about the .exe. Why?**
-The app isn't code-signed yet. Click **More info**, then **Run anyway**, or build it yourself from source with `build.bat`.
+Releases aren't code-signed yet (the release pipeline is ready for it, see [docs/signing.md](docs/signing.md)). Click **More info**, then **Run anyway**, or build it yourself from source with `build.bat`.
 
 **What does PulsePing send, and what does it store?**
 It sends only the probes you see in the log: an HTTP HEAD request, a ping or a TCP connection to the target you chose, and a ping to your own router. No data, no analytics, no update checks. It stores only its settings (`%APPDATA%\PulsePing\settings.ini`), an error log if something goes wrong, and a CSV file if you export one. Nothing leaves your PC except the probes.
