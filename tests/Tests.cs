@@ -252,6 +252,43 @@ namespace PulsePing.Tests
 
             string ispMsg = StatsCalculator.Diagnose(targetBad, gwGood, true, "Wi-Fi");
             True(ispMsg.IndexOf("ISP") >= 0, "clean router blames ISP/route: " + ispMsg);
+            Equal("Router is clean (" + gwGood.Avg.ToString("0.0") + " ms) \u2014 spikes are on your ISP or game route", ispMsg,
+                "router-clean-but-spiky wording is unchanged");
+
+            // every probe to the target fails while the router answers: the target isn't answering, no spikes to blame
+            StabilityStats targetDead = StatsCalculator.Compute(new double[]
+            {
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN,
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN
+            }, 80);
+            string deadMsg = StatsCalculator.Diagnose(targetDead, gwGood, true, "Wi-Fi");
+            Equal("Target not answering, router is fine (" + gwGood.Avg.ToString("0.0") + " ms) \u2014 ISP or mobile data down, or the target blocks this mode", deadMsg,
+                "all failed with router OK says the target isn't answering");
+            True(deadMsg.IndexOf("spikes") < 0, "all failed does not blame spikes: " + deadMsg);
+            True(deadMsg.Length <= 110, "all-failed diagnosis fits the window's diagnosis line: " + deadMsg.Length);
+
+            // 90% loss with the router fine is also "not answering"
+            StabilityStats targetMostlyDead = StatsCalculator.Compute(new double[]
+            {
+                double.NaN, double.NaN, double.NaN, 40, double.NaN,
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN
+            }, 80);
+            string mostlyMsg = StatsCalculator.Diagnose(targetMostlyDead, gwGood, true, "Wi-Fi");
+            True(mostlyMsg.StartsWith("Target not answering"), "90% loss with router OK says not answering: " + mostlyMsg);
+
+            // all failed and the router fails too: still the local router message
+            StabilityStats gwDead = StatsCalculator.Compute(new double[]
+            {
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN,
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN
+            }, 25);
+            string bothDeadMsg = StatsCalculator.Diagnose(targetDead, gwDead, true, "Wi-Fi");
+            Equal("Local Wi-Fi / router instability detected (router unreachable)", bothDeadMsg,
+                "all failed with router down blames the local link");
+
+            // all failed with no router probe: unchanged generic wording
+            string noGwMsg = StatsCalculator.Diagnose(targetDead, new StabilityStats(), false, "Wi-Fi");
+            Equal("Unstable connection \u2014 high loss or latency spikes", noGwMsg, "all failed without router keeps generic wording");
 
             string wifiMsg = StatsCalculator.Diagnose(targetBad, gwBad, true, "Wi-Fi");
             True(wifiMsg.IndexOf("Wi-Fi") >= 0 && wifiMsg.IndexOf("router") >= 0, "spiky router blames local Wi-Fi/router: " + wifiMsg);
