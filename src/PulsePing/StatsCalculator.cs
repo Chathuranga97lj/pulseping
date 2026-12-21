@@ -32,6 +32,9 @@ namespace PulsePing
 
     static class StatsCalculator
     {
+        /// <summary>Target loss at or above this, with a healthy router, means the target isn't answering.</summary>
+        public const double TargetNotAnsweringLossPercent = 80.0;
+
         public static StabilityStats Compute(IList<double> samples, double spikeThresholdMs)
         {
             StabilityStats s = new StabilityStats();
@@ -129,6 +132,15 @@ namespace PulsePing
                         ? "router unreachable"
                         : "router P95 " + FormatMs(gateway.P95);
                     return "Local " + link + " / router instability detected (" + gwDetail + ")";
+                }
+
+                // Nothing (or almost nothing) gets through to the target while the router answers:
+                // there are no spikes to blame. Most often the internet behind the router is down
+                // (mobile data used up, ISP outage); otherwise the target doesn't answer this mode.
+                if (target.OkCount == 0 || target.LossPercent >= TargetNotAnsweringLossPercent)
+                {
+                    return "Target not answering, router is fine (" + FormatMs(gateway.Avg) +
+                           ") \u2014 ISP or mobile data down, or the target blocks this mode";
                 }
 
                 if ((target.Verdict == QueueVerdict.Spiky || target.Verdict == QueueVerdict.Unstable) &&
