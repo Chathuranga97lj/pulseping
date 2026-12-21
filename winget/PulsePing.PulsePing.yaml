@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+# Template: update-manifests.ps1 fills in __VERSION__ and writes the result to dist\winget\<version>\.
+
+PackageIdentifier: PulsePing.PulsePing
+PackageVersion: __VERSION__
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.10.0

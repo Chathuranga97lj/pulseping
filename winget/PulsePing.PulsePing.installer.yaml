@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# Template: update-manifests.ps1 fills in __VERSION__, __SHA256__ and __RELEASE_DATE__.
+
+PackageIdentifier: PulsePing.PulsePing
+PackageVersion: __VERSION__
+Platform:
+  - Windows.Desktop
+MinimumOSVersion: 10.0.0.0
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+InstallerSwitches:
+  Silent: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-
+  SilentWithProgress: /SILENT /SUPPRESSMSGBOXES /NORESTART /SP-
+UpgradeBehavior: install
+ProductCode: '{6B0E2C1A-6F3D-4F0B-9E57-5C2B7D4A1E90}_is1'
+ReleaseDate: __RELEASE_DATE__
+AppsAndFeaturesEntries:
+  - DisplayName: PulsePing
+    Publisher: PulsePing contributors
+    ProductCode: '{6B0E2C1A-6F3D-4F0B-9E57-5C2B7D4A1E90}_is1'
+Installers:
+  - Architecture: x86
+    InstallerUrl: https://github.com/Chathuranga97lj/pulseping/releases/download/v__VERSION__/PulsePing-__VERSION__-setup.exe
+    InstallerSha256: __SHA256__
+ManifestType: installer
+ManifestVersion: 1.10.0
