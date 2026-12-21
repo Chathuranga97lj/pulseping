@@ -570,6 +570,64 @@
   .faq .ans { padding: 0 22px 20px; color: var(--text-2); font-size: 15.5px; max-width: 68ch; }
   .faq .ans p + p { margin-top: 10px; }
 
+  /* Downloads: one card per platform, the visitor's own system marked */
+  .downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .dl-card {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 44px 26px 28px; border-radius: 22px;
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+      var(--panel);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent);
+  }
+  [data-theme="light"] .dl-card { box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.04); }
+  .dl-card::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 40px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+    opacity: 0; transition: opacity var(--t-ui) var(--ease-out);
+  }
+  .dl-card.is-mine { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+  .dl-card .mine {
+    position: absolute; top: 14px; right: 14px; display: none; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 600; color: var(--accent);
+    padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .dl-card .mine::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .dl-card.is-mine .mine { display: inline-flex; }
+  .os-ico {
+    width: 104px; height: 104px; display: grid; place-items: center; margin-bottom: 22px; color: var(--text);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  }
+  .os-ico svg { width: 64px; height: 64px; overflow: visible; transition: transform 420ms var(--ease-out); }
+  .dl-card h3 { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .dl-card .req { margin-top: 8px; color: var(--text-2); font-size: 15px; max-width: 30ch; min-height: 3em; }
+  .dl-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; width: 100%; max-width: 250px; }
+  .dl-btns [hidden] { display: none; }
+  .dl-btns .btn { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .dl-btns .sz { margin-left: auto; font-weight: 500; opacity: .72; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .dl-card .note { margin-top: auto; padding-top: 18px; font-size: 13.5px; color: var(--dim); max-width: 34ch; }
+  .dl-card .note a { color: var(--text-2); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+  .dl-card .note a:hover { color: var(--text); text-decoration-color: currentColor; }
+  .dl-card code { font-size: .92em; }
+  .dl-foot { margin-top: 26px; display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; color: var(--dim); font-size: 14.5px; }
+  .js .downloads.reveal { opacity: 1; transform: none; }
+  .js .downloads.reveal .dl-card { opacity: 0; transform: translateY(18px); transition: opacity var(--t-reveal) var(--ease-out), transform var(--t-reveal) var(--ease-out), border-color var(--t-ui) var(--ease-out), box-shadow var(--t-ui) var(--ease-out); }
+  .js .downloads.reveal.in .dl-card { opacity: 1; transform: none; }
+  .js .downloads.reveal.in .dl-card:nth-child(2) { transition-delay: 80ms, 80ms, 0s, 0s; }
+  .js .downloads.reveal.in .dl-card:nth-child(3) { transition-delay: 160ms, 160ms, 0s, 0s; }
+  @media (hover: hover) {
+    .dl-card:hover, .js .downloads.reveal.in .dl-card:hover { transform: translateY(-3px); border-color: transparent; box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--accent) 60%, transparent); transition-delay: 0s; }
+    .dl-card:hover::after { opacity: 1; }
+    .dl-card:hover .os-ico svg { transform: translateY(-3px) scale(1.04); }
+  }
+  @media (max-width: 880px) {
+    .downloads { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+    .dl-card .req { min-height: 0; }
+    .dl-card.is-mine { order: -1; }
+  }
+
   /* Closing CTA: a glow rising from a live trace, and the graph grid fading out behind */
   .closing {
     position: relative; isolation: isolate; overflow: hidden; text-align: center;
@@ -704,6 +762,9 @@
     .js .reveal .mini-trace .trace { stroke-dasharray: none; stroke-dashoffset: 0; transition: none; }
     .js .closing.reveal .bgline .trace { stroke-dasharray: none; stroke-dashoffset: 0; transition: none; }
     .js .closing.reveal .live-dot { opacity: 1; transition: none; }
+    .js .downloads.reveal .dl-card { opacity: 1; transform: none; transition: none; }
+    .os-ico svg { transition: none; }
+    .dl-card:hover, .js .downloads.reveal.in .dl-card:hover, .dl-card:hover .os-ico svg { transform: none; }
     .live-dot { animation: none; }
     .faq details[open] .ans { animation: none; }
     .btn:active { transform: none; }
@@ -742,7 +803,7 @@
         <svg class="i-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
         <svg class="i-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
-      <a class="btn btn-sm btn-primary btn-dl" href="https://github.com/Chathuranga97lj/pulseping/releases" aria-label="Download PulsePing">
+      <a class="btn btn-sm btn-primary btn-dl" href="#download" aria-label="Download PulsePing">
         <svg aria-hidden="true"><use href="#i-download"/></svg><span class="label">Download</span>
       </a>
     </div>
@@ -1088,6 +1149,62 @@ Press Ctrl+C to stop.
     </div>
   </section>
 
+  <!-- ================= Downloads ================= -->
+  <section id="download" aria-labelledby="download-title">
+    <div class="wrap">
+      <div class="intro">
+        <p class="kicker">Download</p>
+        <h2 id="download-title">Pick your platform.</h2>
+        <p>PulsePing is free on Windows, Mac and Linux. Every file comes from the latest GitHub release, built from this source code, with a SHA-256 checksum next to it.</p>
+      </div>
+      <div class="downloads reveal">
+        <article class="dl-card" data-os="windows">
+          <span class="mine">Your system</span>
+          <div class="os-ico" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="52" height="34" rx="4"/><path d="M14 31h7l4-9 6 15 5-11 3 5h10"/><path d="M26 43l-2 10M38 43l2 10M20 54h24"/></svg>
+          </div>
+          <h3>Windows</h3>
+          <p class="req">Windows 10 and 11. One small .exe, nothing else to install.</p>
+          <div class="dl-btns">
+            <a class="btn btn-primary" data-asset="^PulsePing\.exe$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest/download/PulsePing.exe"><svg aria-hidden="true"><use href="#i-download"/></svg>Portable .exe</a>
+            <a class="btn" data-asset="^PulsePing-.+-setup\.exe$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest" hidden><svg aria-hidden="true"><use href="#i-download"/></svg>Installer</a>
+          </div>
+          <p class="note">SmartScreen may warn the first time: choose More info, then Run anyway.</p>
+        </article>
+        <article class="dl-card" data-os="mac">
+          <span class="mine">Your system</span>
+          <div class="os-ico" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="12" width="42" height="29" rx="3"/><path d="M11 19h42"/><circle cx="46" cy="15.5" r=".9" fill="currentColor"/><path d="M18 33h6l3-6 4 10 3-6 2 2h10"/><path d="M4 46h56l-3 5H7z"/></svg>
+          </div>
+          <h3>macOS</h3>
+          <p class="req">macOS 12 or later. The app, with a menu bar icon.</p>
+          <div class="dl-btns">
+            <a class="btn btn-primary" data-asset="-macOS-arm64\.dmg$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Apple Silicon</a>
+            <a class="btn btn-primary" data-asset="-macOS-x64\.dmg$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Intel</a>
+          </div>
+          <p class="note">Prefer the terminal? Get the <code>pulseping</code> command for <a data-asset="^pulseping-osx-arm64\.tar\.gz$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest/download/pulseping-osx-arm64.tar.gz">Apple Silicon</a> or <a data-asset="^pulseping-osx-x64\.tar\.gz$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest/download/pulseping-osx-x64.tar.gz">Intel</a>.</p>
+        </article>
+        <article class="dl-card" data-os="linux">
+          <span class="mine">Your system</span>
+          <div class="os-ico" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="52" height="44" rx="5"/><path d="M6 19h52"/><path d="M16 30l7 6-7 6M28 43h12"/></svg>
+          </div>
+          <h3>Linux</h3>
+          <p class="req">The <code>pulseping</code> terminal command. No .NET needed.</p>
+          <div class="dl-btns">
+            <a class="btn btn-primary" data-asset="^pulseping-linux-x64\.tar\.gz$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest/download/pulseping-linux-x64.tar.gz"><svg aria-hidden="true"><use href="#i-download"/></svg>x64</a>
+            <a class="btn btn-primary" data-asset="^pulseping-linux-arm64\.tar\.gz$" href="https://github.com/Chathuranga97lj/pulseping/releases/latest/download/pulseping-linux-arm64.tar.gz"><svg aria-hidden="true"><use href="#i-download"/></svg>arm64</a>
+          </div>
+          <p class="note">x64 for most PCs, arm64 for a Raspberry Pi or other ARM board. <a href="https://github.com/Chathuranga97lj/pulseping#linux">Install steps</a></p>
+        </article>
+      </div>
+      <div class="dl-foot">
+        <span>Latest release: <strong class="dl-version">v1.5.0</strong></span>
+        <a class="more" href="https://github.com/Chathuranga97lj/pulseping/releases/latest">All files and checksums<svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= Privacy ================= -->
   <section id="privacy" aria-labelledby="privacy-title">
     <div class="wrap">
@@ -1275,7 +1392,7 @@ Press Ctrl+C to stop.
           <li><a href="#tools">Features</a></li>
           <li><a href="#faq">FAQ</a></li>
           <li><a href="https://github.com/Chathuranga97lj/pulseping/blob/main/docs/USER_GUIDE.md">User guide</a></li>
-          <li><a href="https://github.com/Chathuranga97lj/pulseping/releases">Download</a></li>
+          <li><a href="#download">Download</a></li>
         </ul>
       </div>
       <div>
@@ -1329,6 +1446,48 @@ Press Ctrl+C to stop.
       else apply();
     });
     sync();
+  })();
+
+  // Downloads: mark the visitor's own system, then point each button at the
+  // exact file in the latest release and show its size. Without the API the
+  // buttons keep their static links.
+  (function () {
+    var ua = navigator.userAgent, os = null;
+    if (/Windows/.test(ua)) os = "windows";
+    else if (/Macintosh|Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua)) os = "mac";
+    else if (/Linux|X11/.test(ua) && !/Android/.test(ua)) os = "linux";
+    if (os) {
+      var mine = document.querySelector('.dl-card[data-os="' + os + '"]');
+      if (mine) mine.classList.add("is-mine");
+    }
+    var links = document.querySelectorAll("[data-asset]");
+    if (!links.length || !window.fetch) return;
+    function size(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+    fetch("https://api.github.com/repos/Chathuranga97lj/pulseping/releases/latest")
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (rel) {
+        var assets = rel.assets || [];
+        if (rel.tag_name) {
+          var v = document.querySelectorAll(".dl-version");
+          for (var i = 0; i < v.length; i++) v[i].textContent = rel.tag_name;
+        }
+        for (var j = 0; j < links.length; j++) {
+          var a = links[j], re = new RegExp(a.getAttribute("data-asset"));
+          for (var k = 0; k < assets.length; k++) {
+            if (!re.test(assets[k].name)) continue;
+            a.href = assets[k].browser_download_url;
+            a.title = assets[k].name;
+            a.hidden = false;
+            if (a.classList.contains("btn")) {
+              var s = document.createElement("span");
+              s.className = "sz"; s.textContent = size(assets[k].size);
+              a.appendChild(s);
+            }
+            break;
+          }
+        }
+      })
+      .catch(function () {});
   })();
 
   // Scroll reveal: each block animates in once, then stops being observed.
